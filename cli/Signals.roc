@@ -212,7 +212,6 @@ Signals :: [].{
 			PortsBusy({ first, last }) => { code: 1, text: "Ports ${first.to_str()} to ${last.to_str()} are all in use. Stop the server that holds them, or choose another port with --port N." }
 			InitWouldOverwrite(path) => { code: 1, text: "${path} already exists, so init changed nothing: it only creates files that are not there yet. Choose a new directory, for example `roc signals.roc init my-app`." }
 			UnknownComponent(name) => { code: 2, text: "The component kit has no \"${name}\". It has ${Str.join_with(Kit.names, ", ")}." }
-			UnpublishedComponent(name) => { code: 2, text: "\"${name}\" needs the ui package, which roc-signals does not publish yet, so it only builds in the roc-signals repository. You can add ${Str.join_with(Kit.names, ", ")}." }
 			NoToolToCopy(dir) => { code: 1, text: "init copies signals.roc into the new app, but there is no signals.roc in this directory, so ${dir} was not created. Run init from the directory that holds signals.roc." }
 			other => { code: 1, text: "signals.roc stopped on an error it did not expect: ${Str.inspect(other)}" }
 		}

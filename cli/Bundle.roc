@@ -39,6 +39,9 @@ Bundle := [].{
 	## The release's platform bundle, which `init` names in `main.roc`.
 	platform_url = "../platform/main.roc"
 
+	## The release's `ui` package, which some kit components need.
+	ui_url = "../ui/main.roc"
+
 	## The Roc nightly the release was built and tested with.
 	nightly = "development"
 
