@@ -1432,7 +1432,8 @@ reproduction lives in the issue, not in this repository.
 
 `cli/` is a Roc package on basic-cli; `Signals.roc` reads the command line
 and puts every failure into words, and one module serves each command
-(`Init.roc`, `Serve.roc`, `Dist.roc` for `build`, `Specs.roc` for `test`).
+(`Init.roc`, `Kit.roc` for `add`, `Serve.roc`, `Dist.roc` for `build`,
+`Specs.roc` for `test`).
 The tool's basic-cli dependency in `cli/main.roc` supplies PIE-compatible
 native inputs ([basic-cli#549](https://github.com/roc-lang/basic-cli/pull/549)).
 It is separate from the scripts' platform dependency, which must remain
@@ -1444,11 +1445,12 @@ What a copy of the tool ships with is `cli/Bundle.roc`: the release's
 version, platform URL and compiler, the spec runner's targets, the runtime
 files it serves, and the files `init` writes, which are the documentation's
 counter in `www/samples/counter/` (its region markers removed, and the
-platform path in `main.roc` replaced by the release's URL). The release
+platform path in `main.roc` replaced by the release's URL), and the component
+kit that `add` copies, from `examples/component-kit/kit/`. The release
 generates its own `Bundle.roc` and bundles it with copies of those files;
 the checked-in one is the development copy, which imports them from the
 working tree, and `check` fails when it is not what the release would
-generate. A new runtime file or scaffold file therefore needs only the
+generate. A new runtime, scaffold or kit file therefore needs only the
 script's lists and a regenerated `cli/Bundle.roc` (`check` writes the
 expected file beside the build).
 

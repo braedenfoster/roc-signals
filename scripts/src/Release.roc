@@ -293,6 +293,10 @@ Release := [].{
 		\\- **Typed request builders:** `Engine.raw` and `Engine.ask_of` leave the public API; `Engine.gather` now takes `(input -> Ask(output, error))`.
 		\\- **Internal fault class (class 8):** Protocol 26 appends `"internal"` as fault class 8 (`WorkFault.Internal`), distinguishing platform invariant bugs from `app_crash`. Every crash literal in `engine/` and `platform/` carries a host fault prefix, enforced by `check`.
 		\\
+		\\## Component kit
+		\\
+		\\`roc signals.roc add button dialog` copies components into your app, to use and to change: `Badge`, `Button`, `Card`, `Dialog`, `Field`, `Input`, `Select` and `Tabs`, with a light and a dark theme.
+		\\
 		\\## Breaking: Html elements take props records
 		\\
 		\\Every `Html` element now takes one props record and its children. The paired functions for static text, signals and attributes are gone. A field that takes a signal also takes a literal, and a text literal is a child.
