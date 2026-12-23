@@ -57,7 +57,7 @@ Compiler :: [].{
 		profile_target = if (entry == "dev.roc") "store-page" else target
 		profile = { compiler, target: profile_target, requested: opt }
 		actual = CompilerProfile.effective(profile)
-		cache = CompilerProfile.build_cache(compiler)
+		cache = CompilerProfile.build_cache({ compiler, target: profile_target })
 		if !cache.notice.is_empty() {
 			Stdout.line!(cache.notice)?
 		}

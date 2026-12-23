@@ -2,7 +2,7 @@ import assert from "node:assert/strict";
 import { appLowering, buildCache, effectiveProfile, profileNotice, parseProfiles, rows } from "../compiler-profile.mjs";
 
 // The checked-in table parses on import; each row names a purpose a lookup reads.
-const purposes = ["wasm32", "native-fuzz", "native-walk", "app-build", "app-lowering", "native-lowering", "wasm-dev-lowering"];
+const purposes = ["wasm32", "native-fuzz", "native-walk", "app-build", "app-lowering", "native-lowering", "wasm-dev-lowering", "store-page"];
 for (const row of rows) assert.ok(purposes.includes(row.target), `compiler profile row for ${row.compiler} names no purpose: ${row.target}`);
 
 // The rules, on one row of each kind for a compiler no table names.
