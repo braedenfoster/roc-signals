@@ -108,7 +108,7 @@ fixture = read_rows(
 
 ## The checked-in table parses, and each row names a purpose a lookup reads.
 expect {
-	purposes = ["wasm32", "native-fuzz", "native-walk", "app-build", "app-lowering", "native-lowering", "wasm-dev-lowering"]
+	purposes = ["wasm32", "native-fuzz", "native-walk", "app-build", "app-lowering", "native-lowering", "wasm-dev-lowering", "store-page"]
 	read_rows(profile_data).is_ok() and rows.all(|row| purposes.contains(row.target))
 }
 

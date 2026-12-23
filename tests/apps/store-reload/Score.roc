@@ -10,13 +10,13 @@ Score := [Scoreboard].{
 		boost : Engine.HandlerOf(ctx, Engine.Click),
 	} -> Engine.Elem(ctx)
 	view = |{ count, bonus, result, add, boost }| Html.div(
-		"score",
+		{ class: "score" },
 		[
-			Html.p_s(count, [Engine.test_id("count")]),
-			Html.p_s(bonus.map(U32.to_str), [Engine.test_id("bonus")]),
-			Html.p_s(result, [Engine.test_id("score")]),
-			Html.button("Add count", [Engine.test_id("add")], add),
-			Html.button("Add bonus", [Engine.test_id("boost")], boost),
+			Html.p({ attrs: [Engine.test_id("count")] }, [Html.text(count)]),
+			Html.p({ attrs: [Engine.test_id("bonus")] }, [Html.text(bonus.map(U32.to_str))]),
+			Html.p({ attrs: [Engine.test_id("score")] }, [Html.text(result)]),
+			Html.button({ on_click: add, attrs: [Engine.test_id("add")] }, ["Add count"]),
+			Html.button({ on_click: boost, attrs: [Engine.test_id("boost")] }, ["Add bonus"]),
 		],
 	)
 

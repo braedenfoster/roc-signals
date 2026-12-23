@@ -48,7 +48,7 @@ a `State` and attached to an element:
 | `st.set_value(f)` | the state and the event's payload |
 | `st.set_value_by(v, f)` | the state, `v`'s value and the payload |
 
-The handler's declaration chooses its payload kind. `Html.text_input` and
+The handler's declaration chooses its payload kind. `Html.input` and
 `textarea` deliver the control's text on `input`. `Html.checkbox` delivers
 its Boolean checked state on `change`. `Html.select` delivers `Chose(value)`
 from its current offered choices, or `NotOffered` when a removed or foreign
@@ -211,7 +211,7 @@ an authored close button agree:
 
 {{ sample(file="dialogs.roc", region="dialog") }}
 
-`Html.dialog(label, props, attrs, children)` defaults to `modal: Modal`;
+`Html.dialog(props, children)` defaults to `modal: Modal`;
 choose `NonModal` for an inline dialog. The element stays mounted while
 closed, but its content has one scope that exists only while open. Closing
 hides the dialog before disposing that content, so the browser can restore
@@ -287,7 +287,7 @@ does not cut an IME composition. Use it only when replacing the user's draft
 is the intended action; ordinary updates keep the guard.
 
 A select's choices are application values. Supply a selected-value signal,
-an offered-list signal and `Html.Choices(a)` with stable `key` and `label`
+an offered-list signal and, as `option`, `Html.Choices(a)` with stable `key` and `label`
 functions. The helper owns ordinary keyed option rows; duplicate keys are
 contract errors. An empty key is a real empty option value, not a sentinel.
 On change it finds the key in the current offered list, in O(choices), and
@@ -331,7 +331,7 @@ payload type:
 `on_pointer_up` and `on_pointer_cancel`. Capture and pacing have their own
 attach functions; they are not fields of `Engine.Policy`.
 
-`Html.zone(key)` and `zone_s(signal)` set `Engine.Prop.pointer_zone`.
+`Html.zone(key)`, with a literal or a signal, sets `Engine.Prop.pointer_zone`.
 The nearest zone beneath the actual point gives `pointer.at` as
 `In({ zone, x, y })`, with `x` and `y` in 1/10000 of its box: 5000 is
 halfway. Outside the mount, over no zone or over a zone with no positive

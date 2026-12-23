@@ -525,7 +525,7 @@ ConduitApp := [].{
 			"a",
 			[
 				Engine.class("border border-zinc-400 px-2 py-0.5 font-mono text-xs text-zinc-600 no-underline"),
-				Html.href_s(
+				Html.href_maybe(
 					key.map(ConduitApp.tag_url).map(
 						|authored| match Web.Link.from_str(authored) {
 							Ok(destination) => Present(destination)
@@ -551,7 +551,7 @@ ConduitApp := [].{
 			[
 				Engine.keep_current(fst.signal().map(|s| s.req), ConduitApp.plan_submit, fst.on_result(ConduitApp.react_row_fav)),
 				Html.div(
-					"mb-3 flex flex-wrap items-center gap-2 text-sm text-zinc-500",
+					{ class: "mb-3 flex flex-wrap items-center gap-2 text-sm text-zinc-500" },
 					[
 						Links.link_s(author, "font-medium text-emerald-700", author.map(ConduitApp.profile_url)),
 						Engine.text_s(art.map(|a| Format.display_date(a.created_at))),
@@ -561,7 +561,7 @@ ConduitApp := [].{
 					"a",
 					[
 						Engine.class("block text-2xl font-semibold tracking-normal text-zinc-900 no-underline"),
-						Html.href_s(
+						Html.href_maybe(
 							art.map(|a| ConduitApp.article_url(a.slug)).map(
 								|authored| match Web.Link.from_str(authored) {
 									Ok(destination) => Present(destination)
@@ -573,9 +573,9 @@ ConduitApp := [].{
 					],
 					[Engine.text_s(shown.map(|a| a.title))],
 				),
-				Html.p_s(shown.map(|a| a.description), [Engine.class("mt-2 leading-7 text-zinc-600")]),
+				Html.p({ class: "mt-2 leading-7 text-zinc-600" }, [Html.text(shown.map(|a| a.description))]),
 				Html.div(
-					"mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-zinc-500",
+					{ class: "mt-4 flex flex-wrap items-center justify-between gap-3 text-sm text-zinc-500" },
 					[
 						Engine.when(
 							session.map(ConduitApp.is_signed_in),
@@ -589,14 +589,18 @@ ConduitApp := [].{
 						Engine.element("div", [Engine.attr("aria-label", "Tags"), Engine.class("flex flex-wrap gap-1")], [Engine.each(art.map(|a| Engine.Rows.distinct(a.tag_list, |t| t)), |row| ConduitApp.tag_pill(row))]),
 					],
 				),
-				Html.p_s(
-					fst.signal().map(
-						|s| match s.result {
-							FavoriteRejected(message) => message
-							_ => ""
-						},
-					),
-					[Engine.class("mt-3 text-sm text-red-700 empty:hidden")],
+				Html.p(
+					{ class: "mt-3 text-sm text-red-700 empty:hidden" },
+					[
+						Html.text(
+							fst.signal().map(
+								|s| match s.result {
+									FavoriteRejected(message) => message
+									_ => ""
+								},
+							),
+						),
+					],
 				),
 			],
 		)
@@ -643,7 +647,7 @@ ConduitApp := [].{
 				),
 				Engine.when(
 					current.map(ConduitApp.is_failed),
-					|| Html.p_s(current.map(ConduitApp.failure), [Engine.class(Styles.status_error)]),
+					|| Html.p({ class: Engine.const(Styles.status_error) }, [Html.text(current.map(ConduitApp.failure))]),
 					|| Engine.text(""),
 				),
 				Engine.when(
@@ -653,7 +657,7 @@ ConduitApp := [].{
 							_ => False
 						},
 					),
-					|| Html.p("No articles are here... yet.", "border border-dashed border-zinc-400 bg-white p-8 text-center text-zinc-500"),
+					|| Html.p({ class: "border border-dashed border-zinc-400 bg-white p-8 text-center text-zinc-500" }, ["No articles are here... yet."]),
 					|| Engine.text(""),
 				),
 				Engine.element("div", [Engine.class("grid gap-4")], [Engine.each(articles.map(|list| Engine.Rows.distinct(list, |a| a.slug)), |row| ConduitApp.preview_row(row))]),
@@ -677,7 +681,7 @@ ConduitApp := [].{
 							"a",
 							[
 								Engine.class_s(cls),
-								Html.href_s(
+								Html.href_maybe(
 									key.map(ConduitApp.key_url).map(
 										|authored| match Web.Link.from_str(authored) {
 											Ok(destination) => Present(destination)
@@ -708,23 +712,22 @@ ConduitApp := [].{
 		active = "border-b-2 border-emerald-600 px-4 py-3 font-medium text-emerald-700 no-underline"
 		idle = "border-b-2 border-transparent px-4 py-3 text-zinc-500 no-underline"
 		Html.section(
-			"Home",
-			"pb-12",
+			{ label: "Home", class: "pb-12" },
 			[
 				ConduitApp.load_site(w.map(ConduitApp.feed_req), ConduitApp.store_feed),
 				ConduitApp.load_site(Engine.const(Pages.tags_request), ConduitApp.store_tags),
 				Html.div(
-					"bg-emerald-700 px-5 py-12 text-center text-white sm:py-16",
+					{ class: "bg-emerald-700 px-5 py-12 text-center text-white sm:py-16" },
 					[
 						ConduitApp.heading("conduit", "text-5xl font-bold tracking-normal text-white sm:text-6xl"),
-						Html.p("A place to share your knowledge.", "mt-3 text-lg text-emerald-50 sm:text-xl"),
+						Html.p({ class: "mt-3 text-lg text-emerald-50 sm:text-xl" }, ["A place to share your knowledge."]),
 					],
 				),
 				Html.div(
-					"mx-auto grid w-full max-w-6xl gap-8 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_16rem]",
+					{ class: "mx-auto grid w-full max-w-6xl gap-8 px-5 py-10 sm:px-8 lg:grid-cols-[minmax(0,1fr)_16rem]" },
 					[
 						Html.div(
-							"min-w-0",
+							{ class: "min-w-0" },
 							[
 								Engine.element(
 									"nav",
@@ -738,17 +741,21 @@ ConduitApp := [].{
 										Links.link_c("Global Feed", feed.map(|f| if (f.source == Global and f.tag == AllTags) active else idle), ConduitApp.home_url),
 									],
 								),
-								Html.p_s(
-									feed.map(
-										|f| match f.source {
-											Yours => "Your Feed"
-											Global => match f.tag {
-												Tagged(tag) => "Tag: ${tag}"
-												AllTags => "Global Feed"
-											}
-										},
-									),
-									[Engine.class("text-sm font-medium text-emerald-700")],
+								Html.p(
+									{ class: "text-sm font-medium text-emerald-700" },
+									[
+										Html.text(
+											feed.map(
+												|f| match f.source {
+													Yours => "Your Feed"
+													Global => match f.tag {
+														Tagged(tag) => "Tag: ${tag}"
+														AllTags => "Global Feed"
+													}
+												},
+											),
+										),
+									],
 								),
 								ConduitApp.feed_view({ current: w.map2(mv, ConduitApp.feed_remote), stored: mv.map(|m| m.loads.feed.value) }),
 								ConduitApp.pagination({}),
@@ -758,15 +765,15 @@ ConduitApp := [].{
 							"aside",
 							[Engine.class("h-fit border border-zinc-950 bg-zinc-50 p-5")],
 							[
-								Html.p("Popular Tags", "mb-3 font-semibold text-zinc-900"),
+								Html.p({ class: "mb-3 font-semibold text-zinc-900" }, ["Popular Tags"]),
 								Engine.when(
 									tags.map(ConduitApp.is_loading),
-									|| Html.p("Loading tags...", ""),
+									|| Html.p({}, ["Loading tags..."]),
 									|| Engine.when(
 										tags.map(ConduitApp.is_failed),
-										|| Html.p("Tags are unavailable.", "text-red-700"),
+										|| Html.p({ class: "text-red-700" }, ["Tags are unavailable."]),
 										|| Html.div(
-											"flex flex-wrap gap-1",
+											{ class: "flex flex-wrap gap-1" },
 											[
 												Engine.each(
 													tags.map(
@@ -798,13 +805,12 @@ ConduitApp := [].{
 		af = st.signal().map(|m| m.auth)
 		title = if (is_register) "Sign up" else "Sign in"
 		Html.section(
-			title,
-			Styles.narrow_page,
+			{ label: Engine.const(title), class: Engine.const(Styles.narrow_page) },
 			[
 				ConduitApp.submit_site(af.map(|a| a.sub), Engine.react(ConduitApp.auth_answered)),
 				ConduitApp.heading(title, "text-center text-4xl font-semibold tracking-normal text-zinc-950"),
 				Html.div(
-					"mb-7 mt-2 text-center",
+					{ class: "mb-7 mt-2 text-center" },
 					[
 						if is_register {
 							Links.link("Have an account?", "font-medium text-emerald-700", Locations.to_url(Locations.login_location))
@@ -838,21 +844,24 @@ ConduitApp := [].{
 		mv = st.signal()
 		sf = mv.map(|m| m.settings)
 		Html.section(
-			"Settings",
-			Styles.narrow_page,
+			{ label: "Settings", class: Engine.const(Styles.narrow_page) },
 			[
 				ConduitApp.submit_site(sf.map(|f| f.sub), Engine.react(|sent, res| [st.update(|m| ConduitApp.react_settings(m, sent, res))])),
 				ConduitApp.heading("Settings", "text-center text-4xl font-semibold tracking-normal text-zinc-950"),
-				Html.p_s(AppStore.cells.session.signal().map(|x| "Signed in as ${ConduitApp.username_of(x)}"), [Engine.class("mb-7 mt-2 text-center text-sm text-zinc-500")]),
+				Html.p({ class: "mb-7 mt-2 text-center text-sm text-zinc-500" }, [Html.text(AppStore.cells.session.signal().map(|x| "Signed in as ${ConduitApp.username_of(x)}"))]),
 				ConduitApp.error_list(sf.map(|s| ConduitApp.auth_errors(s.result))),
-				Html.p_s(
-					sf.map(
-						|s| match s.result {
-							AuthAccepted(_) => "Settings saved."
-							_ => ""
-						},
-					),
-					[Engine.class("font-medium text-emerald-700")],
+				Html.p(
+					{ class: "font-medium text-emerald-700" },
+					[
+						Html.text(
+							sf.map(
+								|s| match s.result {
+									AuthAccepted(_) => "Settings saved."
+									_ => ""
+								},
+							),
+						),
+					],
 				),
 				Engine.element(
 					"form",
@@ -889,8 +898,7 @@ ConduitApp := [].{
 
 	editor_new_page : {} -> Elem(Engine.StoreRoot(_))
 	editor_new_page = |{}| Html.section(
-		"New article",
-		Styles.wide_page,
+		{ label: "New article", class: Engine.const(Styles.wide_page) },
 		[
 			ConduitApp.submit_site(ConduitApp.pages.signal().map(|m| m.editor.sub), Engine.react(ConduitApp.editor_answered)),
 			ConduitApp.heading("New article", "mb-8 text-center text-4xl font-semibold tracking-normal text-zinc-950"),
@@ -911,25 +919,24 @@ ConduitApp := [].{
 			},
 		)
 		Html.section(
-			"Edit article",
-			Styles.wide_page,
+			{ label: "Edit article", class: Engine.const(Styles.wide_page) },
 			[
 				ConduitApp.load_site(w.map(ConduitApp.edit_req), ConduitApp.store_edit),
 				ConduitApp.submit_site(mv.map(|m| m.editor.sub), Engine.react(ConduitApp.editor_answered)),
 				ConduitApp.heading("Edit article", "mb-8 text-center text-4xl font-semibold tracking-normal text-zinc-950"),
 				Engine.when(
 					article.map(ConduitApp.is_loading),
-					|| Html.p("Loading article...", ""),
+					|| Html.p({}, ["Loading article..."]),
 					|| Engine.when(
 						article.map(ConduitApp.is_failed),
-						|| Html.p_s(article.map(ConduitApp.failure), [Engine.class("text-red-700")]),
+						|| Html.p({ class: "text-red-700" }, [Html.text(article.map(ConduitApp.failure))]),
 						|| Html.div(
-							"mb-4 space-y-1 border border-zinc-950 bg-zinc-50 p-3 text-sm text-zinc-700",
+							{ class: "mb-4 space-y-1 border border-zinc-950 bg-zinc-50 p-3 text-sm text-zinc-700" },
 							[
-								Html.p_s("Current title: ${current(|a| a.title)}", []),
-								Html.p_s(current(|a| "Current description: ${a.description}"), []),
-								Html.p_s(current(|a| "Current body: ${a.body}"), []),
-								Html.p_s(current(|a| "Current tags: ${Str.join_with(a.tag_list, ", ")}"), []),
+								Html.p({}, ["Current title: ${current(|a| a.title)}"]),
+								Html.p({}, [Html.text(current(|a| "Current description: ${a.description}"))]),
+								Html.p({}, [Html.text(current(|a| "Current body: ${a.body}"))]),
+								Html.p({}, [Html.text(current(|a| "Current tags: ${Str.join_with(a.tag_list, ", ")}"))]),
 							],
 						),
 					),
@@ -960,24 +967,23 @@ ConduitApp := [].{
 		active = "border-b-2 border-emerald-600 px-4 py-3 font-medium text-emerald-700 no-underline"
 		idle = "border-b-2 border-transparent px-4 py-3 text-zinc-500 no-underline"
 		Html.section(
-			"Profile",
-			Styles.page,
+			{ label: "Profile", class: Engine.const(Styles.page) },
 			[
 				ConduitApp.load_site(w.map2(mv, ConduitApp.profile_req), ConduitApp.store_profile),
 				ConduitApp.load_site(w.map(ConduitApp.articles_req), ConduitApp.store_articles),
 				ConduitApp.submit_site(mv.map(|m| m.prof.follow), Engine.react(|sent, res| [st.update(|m| ConduitApp.react_follow(m, sent, res))])),
 				Engine.when(
 					profile.map(ConduitApp.is_loading),
-					|| Html.p("Loading profile...", "border border-zinc-950 bg-white p-6 text-zinc-500"),
+					|| Html.p({ class: "border border-zinc-950 bg-white p-6 text-zinc-500" }, ["Loading profile..."]),
 					|| Engine.when(
 						profile.map(ConduitApp.is_failed),
-						|| Html.p_s(profile.map(ConduitApp.failure), [Engine.class(Styles.status_error)]),
+						|| Html.p({ class: Engine.const(Styles.status_error) }, [Html.text(profile.map(ConduitApp.failure))]),
 						|| Engine.element(
 							"div",
 							[Engine.attr("data-conduit", "profile"), Engine.class("mb-8 border border-zinc-950 bg-white p-6 text-center sm:p-8")],
 							[
 								Engine.element("h2", [Engine.class("text-3xl font-semibold tracking-normal text-zinc-950")], [Engine.text_s("@${field(|p| p.username)}")]),
-								Html.p_s(field(|p| p.bio), [Engine.class("mx-auto mt-2 max-w-2xl leading-7 text-zinc-600")]),
+								Html.p({ class: "mx-auto mt-2 max-w-2xl leading-7 text-zinc-600" }, [Html.text(field(|p| p.bio))]),
 								Engine.when(
 									w.map2(
 										mv,
@@ -998,14 +1004,18 @@ ConduitApp := [].{
 									),
 									|| Engine.text(""),
 								),
-								Html.p_s(
-									mv.map(
-										|m| match m.prof.follow_result {
-											FollowRejected(message) => message
-											_ => ""
-										},
-									),
-									[Engine.class("text-red-700")],
+								Html.p(
+									{ class: "text-red-700" },
+									[
+										Html.text(
+											mv.map(
+												|m| match m.prof.follow_result {
+													FollowRejected(message) => message
+													_ => ""
+												},
+											),
+										),
+									],
 								),
 							],
 						),
@@ -1016,7 +1026,7 @@ ConduitApp := [].{
 					[Engine.attr("aria-label", "Profile tabs"), Engine.class("flex border-b border-zinc-200")],
 					[
 						Html.div(
-							"flex",
+							{ class: "flex" },
 							[
 								Links.link_s("My Articles", if (favorites) idle else active, username.map(ConduitApp.profile_url)),
 								Links.link_s("Favorited Articles", if (favorites) active else idle, username.map(|u| Locations.to_url(Locations.profile_favorites_location(u)))),
@@ -1031,12 +1041,11 @@ ConduitApp := [].{
 
 	not_found_page : {} -> Elem(Engine.StoreRoot(_))
 	not_found_page = |{}| Html.section(
-		"Page not found",
-		Styles.page,
+		{ label: "Page not found", class: Engine.const(Styles.page) },
 		[
 			ConduitApp.heading("Page not found", Styles.heading),
-			Html.p("This address does not match any conduit page.", "mt-3 text-zinc-600"),
-			Html.div("mt-6", [Links.link("Take me home", Styles.secondary_button, ConduitApp.home_url)]),
+			Html.p({ class: "mt-3 text-zinc-600" }, ["This address does not match any conduit page."]),
+			Html.div({ class: "mt-6" }, [Links.link("Take me home", Styles.secondary_button, ConduitApp.home_url)]),
 		],
 	)
 
@@ -1072,7 +1081,7 @@ ConduitApp := [].{
 						Engine.when(
 							session.map(|s| s.is_signed_in()),
 							|| Html.div(
-								"inline-flex",
+								{ class: "inline-flex" },
 								[
 									Links.link("New Article", item, Locations.to_url(Locations.to_location(EditorNew))),
 									Links.link("Settings", item, Locations.to_url(Locations.to_location(Settings))),
@@ -1080,7 +1089,7 @@ ConduitApp := [].{
 								],
 							),
 							|| Html.div(
-								"inline-flex",
+								{ class: "inline-flex" },
 								[
 									Links.link("Sign in", item, Locations.to_url(Locations.login_location)),
 									Links.link("Sign up", item, Locations.to_url(Locations.register_location)),
@@ -1113,7 +1122,7 @@ ConduitApp := [].{
 		session = AppStore.cells.session.signal()
 		loc = AppStore.cells.loc.signal()
 		Html.div(
-			Styles.shell,
+			{ class: Engine.const(Styles.shell) },
 			[
 				## Root effects: popstate, history push, guard redirect, title, session storage.
 				Engine.watch(
@@ -1144,7 +1153,7 @@ ConduitApp := [].{
 				Engine.when(
 					AppStore.cells.ready.signal(),
 					|| Engine.watch_changes(session, ConduitApp.storage_plan, Engine.ignore({})),
-					|| Html.div("hidden", []),
+					|| Html.div({ class: "hidden" }, []),
 				),
 				Engine.watch_changes(
 					AppStore.cells.incoming.signal(),
@@ -1155,7 +1164,7 @@ ConduitApp := [].{
 					Engine.react(|s, _| [AppStore.cells.session.set(s), AppStore.cells.incoming.set(Anonymous)]),
 				),
 				ConduitApp.header({}),
-				Html.div(Styles.main, [Engine.switch(loc.map(|url| Route.kind(Locations.of_url(url))), ConduitApp.all_kinds, |k| ConduitApp.page(k))]),
+				Html.div({ class: Engine.const(Styles.main) }, [Engine.switch(loc.map(|url| Route.kind(Locations.of_url(url))), ConduitApp.all_kinds, |k| ConduitApp.page(k))]),
 				Engine.element(
 					"footer",
 					[Engine.class(Styles.footer)],

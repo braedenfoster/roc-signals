@@ -92,7 +92,7 @@ ServicesApp := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"services",
+			{ class: "services" },
 			[
 				Engine.watch(
 					Engine.const({}),
@@ -114,18 +114,18 @@ ServicesApp := [].{
 						},
 					),
 				),
-				Html.p_s(v.map(|s| if (s.online) "online" else "offline"), [Engine.test_id("online")]),
-				Html.p_s(v.map(|s| if (s.visible) "visible" else "hidden"), [Engine.test_id("visible")]),
-				Html.p_s(v.map(|s| if (s.storage_available) "storage available" else "storage unavailable"), [Engine.test_id("storage")]),
+				Html.p({ attrs: [Engine.test_id("online")] }, [Html.text(v.map(|s| if (s.online) "online" else "offline"))]),
+				Html.p({ attrs: [Engine.test_id("visible")] }, [Html.text(v.map(|s| if (s.visible) "visible" else "hidden"))]),
+				Html.p({ attrs: [Engine.test_id("storage")] }, [Html.text(v.map(|s| if (s.storage_available) "storage available" else "storage unavailable"))]),
 				Engine.when(
 					v.map(|s| s.visible),
 					|| Engine.element("span", [], [Engine.watch(Engine.const({}), |_| [Engine.interval(5000)], st.on_result(|s, _, _| { ..s, polls: s.polls + 1 }))]),
 					|| Engine.text(""),
 				),
-				Html.p_s(v.map(|s| s.polls.to_str()), [Engine.test_id("polls")]),
+				Html.p({ attrs: [Engine.test_id("polls")] }, [Html.text(v.map(|s| s.polls.to_str()))]),
 				# The clock
-				Html.button("Start", [], st.update(|s| { ..s, running: True })),
-				Html.button("Stop", [], st.update(|s| { ..s, running: False })),
+				Html.button({ on_click: st.update(|s| { ..s, running: True }) }, ["Start"]),
+				Html.button({ on_click: st.update(|s| { ..s, running: False }) }, ["Stop"]),
 				Engine.when(
 					v.map(|s| s.running),
 					|| Engine.element(
@@ -139,74 +139,71 @@ ServicesApp := [].{
 					),
 					|| Engine.text(""),
 				),
-				Html.p_s(v.map(|s| s.ticks.to_str()), [Engine.test_id("ticks")]),
+				Html.p({ attrs: [Engine.test_id("ticks")] }, [Html.text(v.map(|s| s.ticks.to_str()))]),
 				# Real clicks
-				Html.radio("Small", "size", "s", v.map(|s| s.size), [], st.update(|s| { ..s, size: "s" })),
-				Html.radio("Medium", "size", "m", v.map(|s| s.size), [], st.update(|s| { ..s, size: "m" })),
-				Html.p_s(v.map(|s| s.size), [Engine.test_id("size")]),
-				Html.checkbox(Engine.const("Agree"), v.map(|s| s.agree), [], st.set_value(|s, p| { ..s, agree: p })),
+				Html.radio({ label: "Small", group: "size", value: "s", selected: v.map(|s| s.size), on_change: st.update(|s| { ..s, size: "s" }) }),
+				Html.radio({ label: "Medium", group: "size", value: "m", selected: v.map(|s| s.size), on_change: st.update(|s| { ..s, size: "m" }) }),
+				Html.p({ attrs: [Engine.test_id("size")] }, [Html.text(v.map(|s| s.size))]),
+				Html.checkbox({ label: "Agree", checked: v.map(|s| s.agree), on_change: st.set_value(|s, p| { ..s, agree: p }) }),
 				Engine.element("button", [Html.aria_label("Press"), ServicesApp.press(st, "focus"), ServicesApp.press(st, "mousedown"), ServicesApp.press(st, "mouseup"), ServicesApp.press(st, "click")], [Engine.text("Press")]),
-				Html.p_s(v.map(|s| Str.join_with(s.presses, ",")), [Engine.test_id("presses")]),
+				Html.p({ attrs: [Engine.test_id("presses")] }, [Html.text(v.map(|s| Str.join_with(s.presses, ",")))]),
 				# A form
 				Html.form(
-					"Order",
-					[Html.on_submit(st.update(|s| { ..s, submitted: s.submitted + 1 }))],
+					{ label: "Order", on_submit: st.update(|s| { ..s, submitted: s.submitted + 1 }) },
 					[
-						Html.text_input(Engine.const("Note"), "text", v.map(|s| s.note), [], st.set_value(|s, t| { ..s, note: t })),
-						Html.text_input(Engine.const("Email"), "email", v.map(|s| s.email), [], st.set_value(|s, t| { ..s, email: t })),
-						Html.submit_button("Place order", []),
+						Html.input({ label: "Note", value: v.map(|s| s.note), on_input: st.set_value(|s, t| { ..s, note: t }) }),
+						Html.input({ label: "Email", type: "email", value: v.map(|s| s.email), on_input: st.set_value(|s, t| { ..s, email: t }) }),
+						Html.button({ type: Submit }, ["Place order"]),
 					],
 				),
-				Html.p_s(v.map(|s| s.submitted.to_str()), [Engine.test_id("submitted")]),
+				Html.p({ attrs: [Engine.test_id("submitted")] }, [Html.text(v.map(|s| s.submitted.to_str()))]),
 				# Selects: each mounts its options with an `each` after the
 				# select's value is set, one row per option.
-				Html.select(
-					Engine.const("Fruit"),
-					v.map(|s| s.fruit),
-					Engine.const(Engine.Rows.distinct(["apple", "pear"], |fruit| fruit)),
-					{ key: |fruit| fruit, label: |fruit| if (fruit == "apple") "Apple" else "Pear" },
-					[],
-					st.set_value(
+				Html.select({
+					label: "Fruit",
+					value: v.map(|s| s.fruit),
+					choices: Engine.const(Engine.Rows.distinct(["apple", "pear"], |fruit| fruit)),
+					option: { key: |fruit| fruit, label: |fruit| if (fruit == "apple") "Apple" else "Pear" },
+					on_change: st.set_value(
 						|s, picked| match picked {
 							Chose(fruit) => { ..s, fruit }
 							NotOffered => s
 						},
 					),
-				),
-				Html.p_s(v.map(|s| s.fruit), [Engine.test_id("fruit")]),
-				Html.select(
-					Engine.const("Shade"),
-					v.map(|s| s.shade),
-					Engine.const(Engine.Rows.distinct(["amber", "teal", "plum"], |shade| shade)),
-					{ key: |shade| shade, label: |shade| shade },
-					[],
-					st.set_value(
+				}),
+				Html.p({ attrs: [Engine.test_id("fruit")] }, [Html.text(v.map(|s| s.fruit))]),
+				Html.select({
+					label: "Shade",
+					value: v.map(|s| s.shade),
+					choices: Engine.const(Engine.Rows.distinct(["amber", "teal", "plum"], |shade| shade)),
+					option: { key: |shade| shade, label: |shade| shade },
+					on_change: st.set_value(
 						|s, picked| match picked {
 							Chose(shade) => { ..s, shade }
 							NotOffered => s
 						},
 					),
-				),
+				}),
 				# HTTP results as typed errors
-				Html.button("Fetch", [], st.update(|s| { ..s, fetches: s.fetches + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, fetches: s.fetches + 1 }) }, ["Fetch"]),
 				Engine.watch_changes(
 					v.map(|s| s.fetches),
 					|n| [Engine.http_body({ url: "/api/item/${n.to_str()}", timeout: Ms(100) })],
 					st.on_result(|s, _, r| { ..s, fetched: ServicesApp.shown(r) }),
 				),
-				Html.p_s(v.map(|s| s.fetched), [Engine.test_id("fetched")]),
+				Html.p({ attrs: [Engine.test_id("fetched")] }, [Html.text(v.map(|s| s.fetched))]),
 				# A controlled input whose value the app rewrites (trimmed):
 				# the rewrite waits for blur while the control has focus.
-				Html.text_input(Engine.const("Trimmed"), "text", v.map(|s| s.trimmed), [], st.set_value(|s, t| { ..s, trimmed: t.trim() })),
-				Html.p_s(v.map(|s| s.trimmed), [Engine.test_id("trimmed")]),
+				Html.input({ label: "Trimmed", value: v.map(|s| s.trimmed), on_input: st.set_value(|s, t| { ..s, trimmed: t.trim() }) }),
+				Html.p({ attrs: [Engine.test_id("trimmed")] }, [Html.text(v.map(|s| s.trimmed))]),
 				# Default actions
-				Html.link("Jump", "#jump", []),
-				Html.link("Next pointer document", "/pointer-next-document", [Engine.on_pointer(Down, Engine.handle(|_| [])), Engine.on_pointer(Up, Engine.handle(|_| []))]),
+				Html.link({ href: "#jump" }, ["Jump"]),
+				Html.link({ href: "/pointer-next-document", attrs: [Engine.on_pointer(Down, Engine.handle(|_| [])), Engine.on_pointer(Up, Engine.handle(|_| []))] }, ["Next pointer document"]),
 				Engine.element("a", [Engine.attr("href", "#stay"), Engine.on_with("click", { prevent: True }, st.update(|s| { ..s, prevented: s.prevented + 1 }))], [Engine.text("Stay")]),
-				Html.p_s(v.map(|s| s.prevented.to_str()), [Engine.test_id("prevented")]),
+				Html.p({ attrs: [Engine.test_id("prevented")] }, [Html.text(v.map(|s| s.prevented.to_str()))]),
 				Engine.element("input", [Html.aria_label("Commit"), Engine.attr("type", "text"), Html.on_change(st.set_value(|s, t| { ..s, committed: t }))], []),
-				Html.p_s(v.map(|s| s.committed), [Engine.test_id("committed")]),
-				Html.button("Delay", [], st.update(|s| { ..s, delays: s.delays + 1 })),
+				Html.p({ attrs: [Engine.test_id("committed")] }, [Html.text(v.map(|s| s.committed))]),
+				Html.button({ on_click: st.update(|s| { ..s, delays: s.delays + 1 }) }, ["Delay"]),
 				Engine.watch_changes(
 					v.map(|s| s.delays),
 					|_| [Engine.timer(1000)],
@@ -220,7 +217,7 @@ ServicesApp := [].{
 						},
 					),
 				),
-				Html.p_s(v.map(|s| s.delayed), [Engine.test_id("delayed")]),
+				Html.p({ attrs: [Engine.test_id("delayed")] }, [Html.text(v.map(|s| s.delayed))]),
 				ServicesApp.two_states({}),
 				ServicesApp.transition_probe({}),
 			],
@@ -236,7 +233,7 @@ ServicesApp := [].{
 			[],
 			[
 				Engine.watch(st.signal(), |_| [Engine.command(ViewTransition(["services"]))], st.on_result(|s, _, _| s)),
-				Html.button("Animate turn", [], st.update(|n| n + 1)),
+				Html.button({ on_click: st.update(|n| n + 1) }, ["Animate turn"]),
 			],
 		),
 	)
@@ -252,9 +249,9 @@ ServicesApp := [].{
 				"div",
 				[],
 				[
-					Html.p_s(s1.lift().signal().map(|x| "s1=${x}"), [Engine.test_id("s1")]),
-					Html.p_s(s2.signal().map(|x| "s2=${x}"), [Engine.test_id("s2")]),
-					Html.button("Both", [], s1.lift().update(|_| "a").also(s2.update(|_| "b"))),
+					Html.p({ attrs: [Engine.test_id("s1")] }, [Html.text(s1.lift().signal().map(|x| "s1=${x}"))]),
+					Html.p({ attrs: [Engine.test_id("s2")] }, [Html.text(s2.signal().map(|x| "s2=${x}"))]),
+					Html.button({ on_click: s1.lift().update(|_| "a").also(s2.update(|_| "b")) }, ["Both"]),
 				],
 			),
 		),
@@ -268,11 +265,11 @@ ServicesApp := [].{
 			"div",
 			[],
 			[
-				Html.p_s(Engine.const(boot.now_ms.to_str()), [Engine.test_id("boot-time")]),
-				Html.p_s(Engine.const(boot.seed.to_str()), [Engine.test_id("boot-seed")]),
-				Html.p_s(Engine.const(Str.join_with(boot.languages, ",")), [Engine.test_id("boot-languages")]),
-				Html.p_s(Engine.const(boot.zone.name()), [Engine.test_id("boot-zone")]),
-				Html.p_s(st.signal().map(|s| s.clock.to_str()), [Engine.test_id("sample-time")]),
+				Html.p({ attrs: [Engine.test_id("boot-time")] }, [Engine.text(boot.now_ms.to_str())]),
+				Html.p({ attrs: [Engine.test_id("boot-seed")] }, [Engine.text(boot.seed.to_str())]),
+				Html.p({ attrs: [Engine.test_id("boot-languages")] }, [Engine.text(Str.join_with(boot.languages, ","))]),
+				Html.p({ attrs: [Engine.test_id("boot-zone")] }, [Engine.text(boot.zone.name())]),
+				Html.p({ attrs: [Engine.test_id("sample-time")] }, [Html.text(st.signal().map(|s| s.clock.to_str()))]),
 				Engine.watch(
 					st.signal().map(|s| s.request),
 					|_| [Engine.timer(0)],
@@ -295,7 +292,7 @@ ServicesApp := [].{
 						},
 					),
 				),
-				Html.button("Sample clock", [], st.update(|s| { ..s, request: s.request + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, request: s.request + 1 }) }, ["Sample clock"]),
 			],
 		),
 	)
@@ -308,10 +305,10 @@ ServicesApp := [].{
 			"main",
 			[],
 			[
-				Html.button("Guard on", [], state.update(|value| { ..value, enabled: True })),
-				Html.button("Guard off", [], state.update(|value| { ..value, enabled: False })),
-				Html.button("Dispose guard", [], state.update(|value| { ..value, mounted: False })),
-				Html.button("Mount guard", [], state.update(|value| { ..value, mounted: True })),
+				Html.button({ on_click: state.update(|value| { ..value, enabled: True }) }, ["Guard on"]),
+				Html.button({ on_click: state.update(|value| { ..value, enabled: False }) }, ["Guard off"]),
+				Html.button({ on_click: state.update(|value| { ..value, mounted: False }) }, ["Dispose guard"]),
+				Html.button({ on_click: state.update(|value| { ..value, mounted: True }) }, ["Mount guard"]),
 				Engine.when(state.signal().map(|value| value.mounted), || Engine.guard_leave(state.signal().map(|value| value.enabled)), || Engine.text("")),
 				Engine.element(
 					"div",
@@ -332,8 +329,8 @@ ServicesApp := [].{
 					],
 					[],
 				),
-				Html.p_s(state.signal().map(|value| value.pasted), [Engine.test_id("pasted")]),
-				Html.link("Leave link", "/after-leaving", []),
+				Html.p({ attrs: [Engine.test_id("pasted")] }, [Html.text(state.signal().map(|value| value.pasted))]),
+				Html.link({ href: "/after-leaving" }, ["Leave link"]),
 			],
 		),
 	)
@@ -358,7 +355,7 @@ ServicesApp := [].{
 						},
 					),
 				),
-				Html.p_s(state.signal(), [Engine.test_id("storage-change")]),
+				Html.p({ attrs: [Engine.test_id("storage-change")] }, [Html.text(state.signal())]),
 			],
 		),
 	)

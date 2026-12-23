@@ -27,7 +27,7 @@ empty_note : Signal(Ctx, List(Message)) -> Elem(Ctx)
 empty_note = |messages|
 	Engine.when(
 		messages.map(|l| l.is_empty()),
-		|| Html.p("No messages.", "empty"),
+		|| Html.p({ class: "empty" }, ["No messages."]),
 		|| Engine.text(""),
 	)
 
@@ -43,8 +43,8 @@ tabs = |model|
 		[Inbox, Archive],
 		|tab|
 			match tab {
-				Inbox => Html.h2("Inbox", "tab-title")
-				Archive => Html.h2("Archive", "tab-title")
+				Inbox => Html.h2({ class: "tab-title" }, ["Inbox"])
+				Archive => Html.h2({ class: "tab-title" }, ["Archive"])
 			},
 	)
 
@@ -58,7 +58,7 @@ inbox = |model| {
 	messages = model.signal().map(|m| m.messages)
 	selected = Engine.keyed(model.signal().map(|m| m.selected), "selected", "")
 	Html.ul(
-		[],
+		{},
 		[
 			Engine.each(
 				messages.map(|list| Engine.Rows.distinct(list, |m| m.id)),
@@ -81,10 +81,10 @@ message_row = |model0, row, is_selected| {
 	model = model0.lift_row()
 	id = row.key()
 	Html.li(
-		[Engine.class_s(is_selected)],
+		{ class: is_selected },
 		[
-			Html.button_s(row.field(|m| m.subject), [], model.update_by(id, |m, k| { ..m, selected: k })),
-			Html.checkbox(row.field(|m| "Star ${m.subject}"), row.field(|m| m.starred), [], model.set_value_by(id, star)),
+			Html.button({ on_click: model.update_by(id, |m, k| { ..m, selected: k }) }, [Html.text(row.field(|m| m.subject))]),
+			Html.checkbox({ label: row.field(|m| "Star ${m.subject}"), checked: row.field(|m| m.starred), on_change: model.set_value_by(id, star) }),
 		],
 	)
 }
@@ -104,10 +104,10 @@ expandable = |row|
 		|open| {
 			subject = row.field(|m| m.subject).lift()
 			Html.div(
-				"message",
+				{ class: "message" },
 				[
-					Html.button_s(open.signal().map(|o| if (o) "Hide" else "Show"), [], open.update(|o| !o)),
-					Engine.when(open.signal(), || Html.p_s(subject, []), || Engine.text("")),
+					Html.button({ on_click: open.update(|o| !o) }, [Html.text(open.signal().map(|o| if (o) "Hide" else "Show"))]),
+					Engine.when(open.signal(), || Html.p({}, [Html.text(subject)]), || Engine.text("")),
 				],
 			)
 		},
@@ -123,10 +123,10 @@ expandable = |row|
 stars : State(ctx, U8) -> Elem(ctx)
 stars = |rating|
 	Html.div(
-		"stars",
+		{ class: "stars" },
 		[
-			Html.button_s(rating.signal().map(|n| "${n.to_str()} of 5"), [], rating.update(|_| 5)),
-			Html.button("Clear", [], rating.update(|_| 0)),
+			Html.button({ on_click: rating.update(|_| 5) }, [Html.text(rating.signal().map(|n| "${n.to_str()} of 5"))]),
+			Html.button({ on_click: rating.update(|_| 0) }, ["Clear"]),
 		],
 	)
 
@@ -135,7 +135,7 @@ stars = |rating|
 page : State(Ctx, Model) -> Elem(Ctx)
 page = |model|
 	Html.div(
-		"mail",
+		{ class: "mail" },
 		[
 			tabs(model),
 			inbox(model),

@@ -92,12 +92,12 @@ Stats := {}.{
 					"section",
 					[Engine.attr("aria-label", "Statistics"), Engine.attr("data-panel", "statistics"), Engine.class("panel")],
 					[
-						Html.div("panel-head", [Html.h2("Statistics", "panel-title"), Html.p_s(summary, [Engine.test_id("stat-summary"), Engine.class("hint numeric")])]),
+						Html.div({ class: "panel-head" }, [Html.h2({ class: "panel-title" }, ["Statistics"]), Html.p({ class: "hint numeric", attrs: [Engine.test_id("stat-summary")] }, [Html.text(summary)])]),
 						Html.div(
-							"panel-body",
+							{ class: "panel-body" },
 							[
 								Html.div(
-									"stat-grid",
+									{ class: "stat-grid" },
 									[
 										tile({ caption: "Words", id: "stat-words", value: found.map(|c| c.words.to_str()) }),
 										tile({ caption: "Characters", id: "stat-characters", value: found.map(|c| c.characters.to_str()) }),
@@ -106,14 +106,14 @@ Stats := {}.{
 									],
 								),
 								Html.div(
-									"field sm:max-w-xs",
+									{ class: "field sm:max-w-xs" },
 									[
-										Html.p("Reading speed", "field-label"),
-										Html.select(
-											Engine.const("Reading speed"),
-											speed.signal(),
-											Engine.const(Engine.Rows.distinct([100, 200, 300], |wpm| wpm.to_str())),
-											{
+										Html.p({ class: "field-label" }, ["Reading speed"]),
+										Html.select({
+											label: "Reading speed",
+											value: speed.signal(),
+											choices: Engine.const(Engine.Rows.distinct([100, 200, 300], |wpm| wpm.to_str())),
+											option: {
 												key: |wpm| wpm.to_str(),
 												label: |wpm| match wpm {
 													100 => "Careful (100 wpm)"
@@ -121,10 +121,10 @@ Stats := {}.{
 													_ => "Average (200 wpm)"
 												},
 											},
-											[Engine.class("input")],
-											speed.set_value(Stats.speed_picked),
-										),
-										Html.p("The estimate is a fan-in of the word count and this speed; it never touches the preview or the outline.", "hint"),
+											on_change: speed.set_value(Stats.speed_picked),
+											class: "input",
+										}),
+										Html.p({ class: "hint" }, ["The estimate is a fan-in of the word count and this speed; it never touches the preview or the outline."]),
 									],
 								),
 							],
@@ -138,7 +138,7 @@ Stats := {}.{
 
 ## One tile: a caption over a number.
 tile : { caption : Str, id : Str, value : Signal(ctx, Str) } -> Elem(ctx)
-tile = |{ caption, id, value }| Html.div("stat", [Html.p(caption, "stat-label"), Html.p_s(value, [Engine.test_id(id), Engine.class("stat-value numeric")])])
+tile = |{ caption, id, value }| Html.div({ class: "stat" }, [Html.p({ class: "stat-label" }, [Engine.text(caption)]), Html.p({ class: "stat-value numeric", attrs: [Engine.test_id(id)] }, [Html.text(value)])])
 
 ## An empty document has nothing to count.
 expect Stats.counts("") == { words: 0, characters: 0 }

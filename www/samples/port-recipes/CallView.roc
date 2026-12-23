@@ -11,9 +11,9 @@ CallView := [].{
 	view = |props| Engine.state(
 		{ sent: Engine.outbox({}), pending: False, text: "Not requested" },
 		|state| Html.div(
-			"recipe-call",
+			{ class: "recipe-call" },
 			[
-				Html.button(props.label, [Html.disabled(state.signal().map(|s| s.pending))], state.update(|s| { ..s, sent: s.sent.post({}), pending: True, text: "Waiting…" })),
+				Html.button({ disabled: state.signal().map(|s| s.pending), on_click: state.update(|s| { ..s, sent: s.sent.post({}), pending: True, text: "Waiting…" }) }, [Engine.text(props.label)]),
 				Engine.on_post_by(
 					state.signal().map(|s| s.sent),
 					props.argument.lift(),
@@ -28,7 +28,7 @@ CallView := [].{
 						},
 					),
 				),
-				Html.p_s(state.signal().map(|s| s.text), [Engine.test_id(props.test_id)]),
+				Html.p({ attrs: [Engine.test_id(props.test_id)] }, [Html.text(state.signal().map(|s| s.text))]),
 			],
 		),
 	)

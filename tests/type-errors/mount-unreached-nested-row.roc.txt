@@ -6,7 +6,7 @@ import pf.Html
 rows : Engine.Rows(U64)
 rows = Engine.Rows.by_position([])
 main : Engine.Program
-main = Engine.program(|| Engine.each(Engine.const(rows), |_row| Html.div("", [Engine.when(Engine.const(Bool.True), || Engine.element("button", [Engine.on("click", Engine.does([])), Engine.on("click", Engine.does([]))], [Engine.text("not drawn")]), || Engine.text(""))])))
+main = Engine.program(|| Engine.each(Engine.const(rows), |_row| Html.div({}, [Engine.when(Engine.const(Bool.True), || Engine.element("button", [Engine.on("click", Engine.does([])), Engine.on("click", Engine.does([]))], [Engine.text("not drawn")]), || Engine.text(""))])))
 
 ## Force the default first page to mount during compilation.
 mounted : U64

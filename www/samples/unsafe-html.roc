@@ -14,11 +14,11 @@ view = || Engine.state(
 		[],
 		[
 			Html.unsafe_html("section", [Html.aria_label("Imported article")], Engine.const("<h2>Imported article</h2><p>HTML supplied by the application.</p>")),
-			Html.text_input("Destination", Text, destination.signal(), [], destination.set_value(|_, text| text)),
+			Html.input({ label: "Destination", type: Text, value: destination.signal(), on_input: destination.set_value(|_, text| text) }),
 			Engine.element(
 				"a",
 				[
-					Html.href_s(
+					Html.href_maybe(
 						destination.signal().map(
 							|authored| match Web.Link.from_str(authored) {
 								Ok(checked) => Present(checked)
@@ -29,7 +29,7 @@ view = || Engine.state(
 				],
 				[Engine.text("Open destination")],
 			),
-			Html.link("Guide", "/guide", []),
+			Html.link({ href: "/guide" }, ["Guide"]),
 		],
 	),
 )

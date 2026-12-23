@@ -90,7 +90,7 @@ StoreReload := [].{
 					Err(Missing) => store
 				},
 			),
-			|boot| Html.div("", cells.map(|Binding.({ observer, .. })| observer).append(view(boot))),
+			|boot| Html.div({}, cells.map(|Binding.({ observer, .. })| observer).append(view(boot))),
 		)
 	}
 }

@@ -202,7 +202,7 @@ run = |{ entry, events }| {
 				Core.element("button", [Core.attr("data-test", "clear"), Core.on("click", Core.store_handler(|_| [cells.held.set([])]))], []),
 				Core.element("span", [Core.attr("data-test", "count")], [Core.text_s(cells.count.signal().map(U64.to_str))]),
 				Core.element("span", [Core.attr("data-test", "ready")], [Core.placeholder(cells.ready.signal(), Core.text("waiting"), || Core.text("ready"))]),
-				Core.when(cells.open.signal(), || Core.controlled_dialog({ label: "Ingress", open: Core.const(True), on_close: Core.store_handler(|_| [cells.open.set(False)]), modal: Modal, attrs: [Core.attr("data-test", "dialog")], children: [] }), || Core.text("")),
+				Core.when(cells.open.signal(), || Core.controlled_dialog({ label: Core.attr("aria-label", "Ingress"), open: Core.const(True), on_close: Core.store_handler(|_| [cells.open.set(False)]), modal: Modal, attrs: [Core.attr("data-test", "dialog")], children: [] }), || Core.text("")),
 				Core.element(
 					"div",
 					[Core.attr("data-test", "rows")],

@@ -149,11 +149,11 @@ LabApp := [].{
 
 	## One label-and-number metric; the `test_id` sits on the value.
 	metric : Str, Str, Signal(ctx, Str) -> Elem(ctx)
-	metric = |id, label, value| Html.div("stat", [Html.p(label, "stat-label"), Html.p_s(value, [Engine.class("stat-value numeric"), Engine.test_id(id), Html.aria_label(label)])])
+	metric = |id, label, value| Html.div({ class: "stat" }, [Html.p({ class: "stat-label" }, [Engine.text(label)]), Html.p({ label: Engine.const(label), class: "stat-value numeric", attrs: [Engine.test_id(id)] }, [Html.text(value)])])
 
 	## A labelled number box that edits one parameter.
 	field : Str, Signal(ctx, Str), Engine.Handler(ctx) -> Elem(ctx)
-	field = |label, value, h| Html.div("field", [Html.p(label, "field-label"), Html.number_input(Engine.const(label), value, [Engine.class("input w-28")], h)])
+	field = |label, value, h| Html.div({ class: "field" }, [Html.p({ class: "field-label" }, [Engine.text(label)]), Html.input({ label: Engine.const(label), type: Number, value, on_input: h, class: "input w-28" })])
 
 	## One row of the job grid, handed its own job: what it is, where it
 	## is, and the two sites that ask for its work and for its strip's URL.
@@ -166,16 +166,16 @@ LabApp := [].{
 		number = index.map(|i| (i + 1).to_str())
 		phase = job.map(|j| j.phase)
 		Html.li(
-			[Engine.class("card flex flex-wrap items-center justify-between gap-2 py-2"), Html.aria_label_s(number.map(|k| "Job ${k}"))],
+			{ label: number.map(|k| "Job ${k}"), class: "card flex flex-wrap items-center justify-between gap-2 py-2" },
 			[
 				Html.div(
-					"grid min-w-0 gap-0.5",
+					{ class: "grid min-w-0 gap-0.5" },
 					[
-						Html.p_s(number.map(|k| "Job ${k}"), [Engine.class("card-title")]),
-						Html.p_s(job.map(|j| Lab.describe(j.task)), [Engine.class("hint numeric")]),
+						Html.p({ class: "card-title" }, [Html.text(number.map(|k| "Job ${k}"))]),
+						Html.p({ class: "hint numeric" }, [Html.text(job.map(|j| Lab.describe(j.task)))]),
 					],
 				),
-				Html.span_s(phase.map(Lab.phase_text), [Engine.class_s(phase.map(Lab.phase_class)), Engine.test_id_s(number.map(|k| "job-${k}"))]),
+				Html.span({ class: phase.map(Lab.phase_class), attrs: [Engine.test_id_s(number.map(|k| "job-${k}"))] }, [Html.text(phase.map(Lab.phase_text))]),
 				Engine.watch_latest(job.map(Lab.want_of), LabApp.plan, Engine.react_by(job, LabApp.answered)),
 				Engine.watch_latest(job.map(Lab.url_want), LabApp.plan_url, Engine.react_by(job, LabApp.url_answered)),
 			],
@@ -195,25 +195,24 @@ LabApp := [].{
 			jobs = cells.work.jobs.signal()
 			restart = |{}| Engine.handle_by({ typed, run: cells.run.signal(), going: jobs.map(Lab.active) }.Signal, |at, _| LabStore.edited(at))
 			Html.section(
-				"Run",
-				"panel grid gap-4 p-5",
+				{ label: "Run", class: "panel grid gap-4 p-5" },
 				[
-					Html.h2("Run", "panel-title"),
+					Html.h2({ class: "panel-title" }, ["Run"]),
 					Html.div(
-						"flex flex-wrap items-end gap-4",
+						{ class: "flex flex-wrap items-end gap-4" },
 						[
 							Html.div(
-								"field",
+								{ class: "field" },
 								[
-									Html.p("Workload", "field-label"),
-									Html.select(
-										Engine.const("Workload"),
-										typed.map(|f| f.workload),
-										Engine.const(Engine.Rows.distinct(Lab.workloads, Lab.workload_key)),
-										{ key: Lab.workload_key, label: Lab.workload_label },
-										[Engine.class("input")],
-										form.set_value(Lab.workload_picked).also(restart({})),
-									),
+									Html.p({ class: "field-label" }, ["Workload"]),
+									Html.select({
+										label: "Workload",
+										value: typed.map(|f| f.workload),
+										choices: Engine.const(Engine.Rows.distinct(Lab.workloads, Lab.workload_key)),
+										option: { key: Lab.workload_key, label: Lab.workload_label },
+										on_change: form.set_value(Lab.workload_picked).also(restart({})),
+										class: "input",
+									}),
 								],
 							),
 							LabApp.field("Jobs", typed.map(|f| f.jobs_text), form.set_value(|f, text| { ..f, jobs_text: text }).also(restart({}))),
@@ -221,19 +220,19 @@ LabApp := [].{
 							LabApp.field("Timeout (ms)", typed.map(|f| f.timeout_text), form.set_value(|f, text| { ..f, timeout_text: text }).also(restart({}))),
 						],
 					),
-					Html.p_s(typed.map(Lab.problem), [Engine.class("hint text-red-700"), Engine.test_id("problem")]),
+					Html.p({ class: "hint text-red-700", attrs: [Engine.test_id("problem")] }, [Html.text(typed.map(Lab.problem))]),
 					Html.div(
-						"toolbar",
+						{ class: "toolbar" },
 						[
-							Html.action_button(Engine.const("Start"), typed.map(|f| Lab.problem(f) != ""), [Engine.class("button-primary")], Engine.handle_by({ typed, run: cells.run.signal() }.Signal, |at, _| LabStore.started(at.typed, at.run))),
-							Html.action_button(Engine.const("Cancel"), jobs.map(|table| !Lab.active(table)), [Engine.class("button")], Engine.does(LabStore.cancelled)),
-							Html.action_button(Engine.const("Retry stopped jobs"), jobs.map(|table| !Lab.any_job(table, Lab.is_stopped)), [Engine.class("button")], Engine.does(LabStore.retried)),
-							Html.action_button(Engine.const("Reset"), jobs.map(|table| table.len() == 0), [Engine.class("button-ghost")], Engine.does([cells.work.reset])),
+							Html.button({ disabled: typed.map(|f| Lab.problem(f) != ""), class: "button-primary", on_click: Engine.handle_by({ typed, run: cells.run.signal() }.Signal, |at, _| LabStore.started(at.typed, at.run)) }, ["Start"]),
+							Html.button({ disabled: jobs.map(|table| !Lab.active(table)), class: "button", on_click: Engine.does(LabStore.cancelled) }, ["Cancel"]),
+							Html.button({ disabled: jobs.map(|table| !Lab.any_job(table, Lab.is_stopped)), class: "button", on_click: Engine.does(LabStore.retried) }, ["Retry stopped jobs"]),
+							Html.button({ disabled: jobs.map(|table| table.len() == 0), class: "button-ghost", on_click: Engine.does([cells.work.reset]) }, ["Reset"]),
 						],
 					),
 					Html.p(
-						"Weight sets each job's size: ${Lab.numbers_per_weight.to_str()} numbers to test, or ${Lab.pixels_per_weight.to_str()} pixels along a tile's side. For a picture, Jobs is its number of strips (at most ${Lab.max_strips.to_str()}) and Weight its width, ${Lab.pixels_per_draw_weight.to_str()} pixels each (at most ${Lab.max_draw_weight.to_str()}). At most ${Lab.window.to_str()} jobs are in flight at once (the program's bound of ${Lab.max_inflight.to_str()} requests, less the heartbeat's); the rest wait their turn. Changing a parameter during a run restarts it, and the old run's jobs stop.",
-						"hint",
+						{ class: "hint" },
+						[Engine.text("Weight sets each job's size: ${Lab.numbers_per_weight.to_str()} numbers to test, or ${Lab.pixels_per_weight.to_str()} pixels along a tile's side. For a picture, Jobs is its number of strips (at most ${Lab.max_strips.to_str()}) and Weight its width, ${Lab.pixels_per_draw_weight.to_str()} pixels each (at most ${Lab.max_draw_weight.to_str()}). At most ${Lab.window.to_str()} jobs are in flight at once (the program's bound of ${Lab.max_inflight.to_str()} requests, less the heartbeat's); the rest wait their turn. Changing a parameter during a run restarts it, and the old run's jobs stop.")],
 					),
 				],
 			)
@@ -245,10 +244,10 @@ LabApp := [].{
 	heartbeat = |_| Engine.state(
 		0.U64,
 		|beats| Html.div(
-			"stat",
+			{ class: "stat" },
 			[
-				Html.p("Heartbeat", "stat-label"),
-				Html.p_s(beats.signal().map(|n| n.to_str()), [Engine.class("stat-value numeric"), Engine.test_id("heartbeat"), Html.aria_label("Heartbeat")]),
+				Html.p({ class: "stat-label" }, ["Heartbeat"]),
+				Html.p({ label: "Heartbeat", class: "stat-value numeric", attrs: [Engine.test_id("heartbeat")] }, [Html.text(beats.signal().map(|n| n.to_str()))]),
 				Engine.watch(Engine.const({}), |_| [Engine.interval(LabApp.heartbeat_ms)], beats.on_result(|n, _, _| n + 1)),
 			],
 		),
@@ -256,12 +255,11 @@ LabApp := [].{
 
 	totals : Signal(ctx, Lab.Tally) -> Elem(ctx)
 	totals = |t| Html.section(
-		"Totals",
-		"panel grid gap-4 p-5",
+		{ label: "Totals", class: "panel grid gap-4 p-5" },
 		[
-			Html.h2("Totals", "panel-title"),
+			Html.h2({ class: "panel-title" }, ["Totals"]),
 			Html.div(
-				"stat-grid",
+				{ class: "stat-grid" },
 				[
 					LabApp.heartbeat({}),
 					LabApp.metric("done", "Done", t.map(|x| x.done.to_str())),
@@ -273,7 +271,7 @@ LabApp := [].{
 					LabApp.metric("checksum", "Checksum", t.map(Lab.checksum_text)),
 				],
 			),
-			Html.p_s(t.map(Lab.progress_text), [Engine.class("hint"), Engine.test_id("progress")]),
+			Html.p({ class: "hint", attrs: [Engine.test_id("progress")] }, [Html.text(t.map(Lab.progress_text))]),
 		],
 	)
 
@@ -304,7 +302,7 @@ LabApp := [].{
 	bands : {} -> Elem(ctx)
 		where [ctx.store : () -> Engine.Reach(ctx, _)]
 	bands = |{}| Html.div(
-		"grid",
+		{ class: "grid" },
 		[Engine.table_view(LabStore.cells.work.jobs, { query: Engine.const(Strips), plan: Lab.listed, window: Engine.const(Engine.every_row) }, LabApp.band)],
 	)
 
@@ -388,27 +386,29 @@ LabApp := [].{
 		where [ctx.store : () -> Engine.Reach(ctx, _)]
 	shown = |r, link, sum|
 		Html.div(
-			"grid gap-3",
+			{ class: "grid gap-3" },
 			[
 				Engine.when(
 					link.map(|l| LabApp.link_url(l) != ""),
 					|| Engine.element("img", [Engine.attr_s("src", link.map(LabApp.link_url)), Engine.attr("alt", "The Mandelbrot set, composed from its strips"), Engine.class("block w-full"), Engine.test_id("picture-image")], []),
 					|| LabApp.bands({}),
 				),
-				Html.p_s(r.map(LabApp.composed_text), [Engine.class("hint"), Engine.test_id("composed")]),
-				Html.p_s(sum.map(LabApp.sum_text), [Engine.class("hint break-all font-mono"), Engine.test_id("digest")]),
-				Html.action_button(
-					Engine.const("Save picture"),
-					r.map(|remote| remote.answered().is_err()),
-					[Engine.class("button justify-self-start")],
-					Engine.handle_by(
-						r,
-						|remote, _|
-							match remote.answered() {
-								Ok(file) => LabStore.saved(file)
-								Err(NoAnswer) => []
-							},
-					),
+				Html.p({ class: "hint", attrs: [Engine.test_id("composed")] }, [Html.text(r.map(LabApp.composed_text))]),
+				Html.p({ class: "hint break-all font-mono", attrs: [Engine.test_id("digest")] }, [Html.text(sum.map(LabApp.sum_text))]),
+				Html.button(
+					{
+						disabled: r.map(|remote| remote.answered().is_err()),
+						class: "button justify-self-start",
+						on_click: Engine.handle_by(
+							r,
+							|remote, _|
+								match remote.answered() {
+									Ok(file) => LabStore.saved(file)
+									Err(NoAnswer) => []
+								},
+						),
+					},
+					["Save picture"],
 				),
 			],
 		)
@@ -423,11 +423,10 @@ LabApp := [].{
 		jobs = cells.work.jobs.signal()
 		drawing = jobs.map(Lab.drawing)
 		Html.section(
-			"Picture",
-			"panel grid content-start gap-4 p-5",
+			{ label: "Picture", class: "panel grid content-start gap-4 p-5" },
 			[
-				Html.h2("Picture", "panel-title"),
-				Html.p_s(jobs.map(Lab.picture_text), [Engine.class("hint"), Engine.test_id("picture")]),
+				Html.h2({ class: "panel-title" }, ["Picture"]),
+				Html.p({ class: "hint", attrs: [Engine.test_id("picture")] }, [Html.text(jobs.map(Lab.picture_text))]),
 				Worker.resource_when(
 					Picture.compose,
 					jobs.map(Lab.composition),
@@ -446,8 +445,8 @@ LabApp := [].{
 				),
 				LabApp.metric("draw-ticks", "Page clock ticks while drawing, one per ${LabApp.clock_ms.to_u32().to_str()} ms", jobs.map2(cells.work.ticks.signal(), Lab.ticks_text)),
 				Html.p(
-					"Each strip is drawn by a worker and shown as soon as it arrives, so the picture fills in in the order the workers finish. The pool panel's links mount the page again with another pool size, which starts any drawing over. With the page's own thread (inline) no strip can be drawn: building a file needs a worker.",
-					"hint",
+					{ class: "hint" },
+					["Each strip is drawn by a worker and shown as soon as it arrives, so the picture fills in in the order the workers finish. The pool panel's links mount the page again with another pool size, which starts any drawing over. With the page's own thread (inline) no strip can be drawn: building a file needs a worker."],
 				),
 				# `latest`, not `watch`: the clock must stop when drawing does.
 				Engine.watch_latest(
@@ -463,29 +462,28 @@ LabApp := [].{
 	page = |{}| {
 		cells = LabStore.cells
 		Html.div(
-			"app-shell",
+			{ class: "app-shell" },
 			[
 				Html.section(
-					"Worker Lab",
-					"app-header",
+					{ label: "Worker Lab", class: "app-header" },
 					[
 						Engine.element("h1", [Engine.class("app-title")], [Engine.text("Worker Lab")]),
-						Html.p("Roc tasks counting primes and drawing the Mandelbrot set in Web Workers, while the page keeps its heartbeat.", "app-subtitle"),
+						Html.p({ class: "app-subtitle" }, ["Roc tasks counting primes and drawing the Mandelbrot set in Web Workers, while the page keeps its heartbeat."]),
 					],
 				),
 				LabApp.controls({}),
 				Engine.derive(cells.work.jobs.signal().map(Lab.tally), LabApp.totals),
 				Html.div(
-					"grid items-start gap-4 lg:grid-cols-2",
+					{ class: "grid items-start gap-4 lg:grid-cols-2" },
 					[
 						LabApp.picture({}),
 						Html.placeholder({}, "<div></div>", || Engine.element("worker-pool-panel", [Engine.class("block"), Engine.attr("role", "region"), Html.aria_label("Worker pool"), Engine.test_id("pool-panel")], [])),
 					],
 				),
 				Engine.on_post(cells.work.save.signal(), |file| [Engine.command(File.download(file, {}))], Engine.ignore({})),
-				Html.p_s(cells.work.refused.signal().map(|count| "Refused at the in-flight bound and retried: ${count.to_str()}"), [Engine.class("hint"), Engine.test_id("refused")]),
+				Html.p({ class: "hint", attrs: [Engine.test_id("refused")] }, [Html.text(cells.work.refused.signal().map(|count| "Refused at the in-flight bound and retried: ${count.to_str()}"))]),
 				Html.ul(
-					[Engine.class("grid gap-2"), Html.aria_label("Jobs")],
+					{ label: "Jobs", class: "grid gap-2" },
 					[Engine.table_view(cells.work.jobs, { query: Engine.const(Every), plan: Lab.listed, window: Engine.const(Engine.every_row) }, LabApp.job_row)],
 				),
 			],

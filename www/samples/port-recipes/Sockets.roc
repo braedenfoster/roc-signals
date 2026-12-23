@@ -83,17 +83,17 @@ Sockets := [].{
 		|state| {
 			v = state.signal()
 			Html.div(
-				"recipe",
+				{ class: "recipe" },
 				[
-					Html.button("Connect event stream", [], state.update(|s| Sockets.started(s, Sse))),
-					Html.button("Connect WebSocket", [], state.update(|s| Sockets.started(s, WebSocket))),
-					Html.button("Pause connection", [], state.update(|s| { ..s, following: False, message: "Connection paused" })),
-					Html.button("Send greeting", [], state.update(|s| { ..s, sent: s.sent.post({}) })),
+					Html.button({ on_click: state.update(|s| Sockets.started(s, Sse)) }, ["Connect event stream"]),
+					Html.button({ on_click: state.update(|s| Sockets.started(s, WebSocket)) }, ["Connect WebSocket"]),
+					Html.button({ on_click: state.update(|s| { ..s, following: False, message: "Connection paused" }) }, ["Pause connection"]),
+					Html.button({ on_click: state.update(|s| { ..s, sent: s.sent.post({}) }) }, ["Send greeting"]),
 					Engine.on_post(v.map(|s| s.sent), |_| [Engine.command(Sockets.ports.send.send({ connection: "primary", data: "hello" }))], Engine.ignore({})),
 					Engine.when(
 						v.map(|s| s.following),
 						|| Html.div(
-							"connection",
+							{ class: "connection" },
 							[
 								Engine.when(
 									v.map(
@@ -132,7 +132,7 @@ Sockets := [].{
 						),
 						|| Engine.text(""),
 					),
-					Html.p_s(v.map(|s| s.message), [Engine.test_id("socket-result")]),
+					Html.p({ attrs: [Engine.test_id("socket-result")] }, [Html.text(v.map(|s| s.message))]),
 				],
 			)
 		},

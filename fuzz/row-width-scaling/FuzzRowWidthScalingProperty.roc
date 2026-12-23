@@ -47,7 +47,7 @@ toggle = |list| if (list.len() > 4) list.drop_last(1) else list.append(4)
 ## element at most 255 children.
 groups = |width| (0.U64).until(width // 128).fold(
 	List.with_capacity(width // 128),
-	|acc, _| acc.append(Html.div("group", (0.U64).until(128).fold(List.with_capacity(128), |kids, _| kids.append(Html.p("x", "cell"))))),
+	|acc, _| acc.append(Html.div({ class: "group" }, (0.U64).until(128).fold(List.with_capacity(128), |kids, _| kids.append(Html.p({ class: "cell" }, ["x"]))))),
 )
 
 program : Input -> Engine.Program(_)

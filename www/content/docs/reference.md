@@ -113,24 +113,43 @@ Its bookkeeping belongs to the internal `OrderedTableCore` module.
 ## Html
 
 `Html` is a typed vocabulary over `Engine.element`. Every helper is generic in
-its context. Accessible names go in `aria-label`, which the spec locators
-match. A helper ending `_s` takes a signal where its plain counterpart
-takes a constant; `Html.p_s` takes reactive text, for example.
+its context. An element takes a props record and its children:
+
+```text
+Html.button({ class: "button", on_click: save }, ["Save"])
+Html.p({}, ["${count} items"])
+```
+
+- A field that takes a signal also takes a literal, which is static. Wrap a
+  computed `Str` in `Engine.const`.
+- A field you leave out adds nothing. A misspelt field does not compile.
+- `class` and `attrs` are fields of every element; `attrs` holds any other
+  attribute or handler. Give each attribute once.
+- `label` is the accessible name. It becomes `aria-label`, which the spec
+  locators match. Controls, forms, regions, dialogs and popovers require it.
+- A text literal is a child. `"${count} items"` follows the signal `count`,
+  `text(signal)` shows a signal alone, and `Engine.text(value)` shows a
+  computed `Str`.
+
+You can expose the names a view uses most, with
+`import pf.Html exposing [div, p]`. A parameter or local of the same name hides
+an exposed element without a warning, so write `Html.label`, `Html.input`,
+`Html.select` and `Html.form` in full.
 
 | Area | Helpers |
 |---|---|
-| Structure | `div`, `div_s`, `div_attrs`, `section`, `section_s`, `section_attrs`, `h1`, `h2`, `h2_s`, `h3`, `p`, `p_s`, `p_attrs`, `span_s`, `pre_s`, `ul`, `li`, `link`, `label_for` |
-| Controls | `button`, `button_s`, `icon_button`, `action_button`, `submit_button`, `text_input`, `number_input`, `textarea`, `checkbox`, `radio`, `select` (`Choices(a)`, `Chose(a)` or `NotOffered`), `form`, `file_input` (`FileInputProps`: `selection : [Single, Multiple] ?? Single`, `accept : [Any, Types(Str)] ?? Any`) |
-| Dialogs and popovers | `dialog`, `DialogProps(ctx)` (`open`, `on_close : HandlerOf(ctx, Bool)`, `modal : [Modal, NonModal] ?? Modal`); `popover`, `PopoverProps(ctx)` (`open`, `on_toggle : HandlerOf(ctx, Bool)`, `dismiss : [Auto, Manual] ?? Auto`); both open fields are `Signal(ctx, Bool)` |
+| Elements | `div`, `h1`, `h2`, `h3`, `p`, `span`, `pre`, `ul`, `li` (`Props(ctx)`: `class`, `label`, `attrs`, all optional); `section` (`label` required); `link` (`href : Web.Link`); `label` (`for_id`, the control's `id`); `text` |
+| Controls | `button` (`type`, `disabled`, `on_click`, all optional), `form` (`label`, `on_submit`), `input` (`label`, `value`, `on_input`, `type : InputType ?? Text`), `textarea` (`label`, `value`, `on_input`), `checkbox` (`label`, `checked`, `on_change`), `radio` (`label`, `group`, `value`, `selected`, `on_change`), `select` (`label`, `value`, `choices`, `option : Choices(a)`, `on_change` receiving `Chose(a)` or `NotOffered`), `file_input` (`label`, `on_files`, `selection : [Single, Multiple] ?? Single`, `accept : [Any, Types(Str)] ?? Any`); each also takes `disabled`, except `form` |
+| Dialogs and popovers | `dialog` (`label`, `open`, `on_close : HandlerOf(ctx, Bool)`, `modal : [Modal, NonModal] ?? Modal`); `popover` (`label`, `open`, `on_toggle : HandlerOf(ctx, Bool)`, `dismiss : [Auto, Manual] ?? Auto`); both open fields are `Signal(ctx, Bool)` |
 | Ordered values | `Order.pair`, `Order.asc`, `Order.desc`, `Order.directed`, `Order.utf8`, `Order.compare`; types whose `order_relative_to` also works with ordinary Roc sorting | [Tables and Table Views](@/docs/tables-and-views.md#the-query-is-data) |
 | URL values | `Url.parse`, checked literals, `append_path_segments`, `append_query_param`, `resolve`, `request_target`, `path_segments`, `query_pairs` | [Building URLs](@/docs/effects-and-browser.md#building-urls) |
 | Literals | `Html.Markup`, `Svg.Markup`, `Markup.to_elem` — [Markup Literals](@/docs/markup.md) |
-| Attributes | `boolean`, `Hidden`, `hidden`, `hidden_s`, `InputType`, `aria_label`, `aria_label_s`, `aria_describedby`, `aria_invalid`, `disabled`, `flag`, `flag_maybe` |
+| Attributes | `boolean`, `Hidden`, `hidden`, `href`, `href_maybe`, `InputType`, `aria_label`, `aria_describedby`, `aria_invalid`, `disabled`, `flag`, `flag_maybe` |
 | Events | `on_input`, `on_change`, `on_focus`, `on_blur`, `on_submit`, `on_cancel`, `on_drop_files`, `on_paste_files`, `on_pointer_down`, `on_pointer_down_capture`, `on_pointer_move`, `on_pointer_move_paced`, `on_pointer_up`, `on_pointer_cancel` |
 | Layout reports | `on_scroll`, `on_size`, `on_seen` (`SeenProps`: `ahead : Bool ?? False`) |
-| Zones | `zone`, `zone_s` (pointer-zone keys, with empty text marking no zone) |
+| Zones | `zone` (pointer-zone keys, with empty text marking no zone) |
 
-`section(name, class, children)` names a region for assistive technology
+`section({ label: name }, children)` names a region for assistive technology
 and the spec locators (`aria-label`); it renders no heading, so put one
 among the children for a visible title.
 
@@ -145,7 +164,7 @@ pictures refuse the wrapper even when empty. See [Markup](@/docs/markup.md).
 `Web.Link` checks link scheme policy. `from_str` returns
 `Try(Link, [UnsupportedScheme(Str)])`; literals use `from_quote`, `text` retains
 accepted authored text, and equality compares that text. `Html.link` requires it;
-`Html.href` and `Html.href_s` support custom layouts with explicit absence.
+`Html.href` and `Html.href_maybe` support custom layouts with explicit absence.
 
 ## Layout
 
@@ -340,8 +359,8 @@ without replacing the element, including in a row template.
 
 Raw Boolean attributes follow the same rule: both `""` and `"false"` remain
 present, and `"true"` remains that text. Use `Html.boolean` for a Boolean
-signal encoded as absence or present-empty, and `Html.hidden` or
-`Html.hidden_s` for `Shown`, `Hidden` and `UntilFound`.
+signal encoded as absence or present-empty, and `Html.hidden` for a signal of
+`Shown`, `Hidden` and `UntilFound`.
 `Html.flag_maybe` omits an attribute when false through explicit `Absent`.
 
 {{ sample(file="attributes/main.roc", region="presence") }}

@@ -7,7 +7,7 @@ import pf.Worker
 
 main : Engine.Program
 main =
-	Engine.program(|| Html.p("Payloads", "wire"))
+	Engine.program(|| Html.p({ class: "wire" }, ["Payloads"]))
 		.with_workers([area.registration(), warmest.registration(), checksum.registration()])
 
 # region structural

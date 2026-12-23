@@ -92,13 +92,13 @@ Todos := [TodoList].{
 		Engine.state(
 			All,
 			|showing| Html.div(
-				"list",
+				{ class: "list" },
 				[
-					Html.button("Show all", [], showing.update(|_| All)),
-					Html.button("Show open", [], showing.update(|_| Open)),
-					Html.button("Show done", [], showing.update(|_| Done)),
+					Html.button({ on_click: showing.update(|_| All) }, ["Show all"]),
+					Html.button({ on_click: showing.update(|_| Open) }, ["Show open"]),
+					Html.button({ on_click: showing.update(|_| Done) }, ["Show done"]),
 					Html.ul(
-						[],
+						{},
 						[
 							Engine.table_view(
 								Todos.cells.todos,
@@ -122,20 +122,23 @@ Todos := [TodoList].{
 		title = todo.signal().map(|held| held.title)
 		remove = title.map(|text| "Remove ${text}")
 		Html.li(
-			[],
+			{},
 			[
-				Html.checkbox(
-					title.map(|text| "Done: ${text}"),
-					todo.signal().map(|held| held.status == Done),
-					[],
-					todo.set_value(|held, checked| { ..held, status: if (checked) Done else Open }),
-				),
+				Html.checkbox({
+					label: title.map(|text| "Done: ${text}"),
+					checked: todo.signal().map(|held| held.status == Done),
+					on_change: todo.set_value(|held, checked| { ..held, status: if (checked) Done else Open }),
+				}),
 				Engine.text_s(title),
-				Html.icon_button(
-					"x",
-					remove,
-					[Engine.class("remove"), Engine.attr_s("title", remove)],
-					Engine.handle_by(key, |id, _| [Todos.cells.todos.update(|table| table.remove(id))]),
+				Html.button(
+					{
+						label: remove,
+						type: Button,
+						class: "remove",
+						attrs: [Engine.attr_s("title", remove)],
+						on_click: Engine.handle_by(key, |id, _| [Todos.cells.todos.update(|table| table.remove(id))]),
+					},
+					["x"],
 				),
 			],
 		)
@@ -149,19 +152,18 @@ Todos := [TodoList].{
 	view = |{}| {
 		todos = Todos.cells.todos.signal()
 		Html.div(
-			"todos",
+			{ class: "todos" },
 			[
 				Html.form(
-					"New todo",
-					[Html.on_submit(Engine.handle_by(Todos.adding({}), |at, _| Todos.added(at)))],
+					{ label: "New todo", on_submit: Engine.handle_by(Todos.adding({}), |at, _| Todos.added(at)) },
 					[
-						Html.text_input(Engine.const("Title"), "text", Todos.cells.draft.signal(), [], Engine.handle(|typed| [Todos.cells.draft.set(typed)])),
-						Html.submit_button("Add", []),
+						Html.input({ label: "Title", value: Todos.cells.draft.signal(), on_input: Engine.handle(|typed| [Todos.cells.draft.set(typed)]) }),
+						Html.button({ type: Submit }, ["Add"]),
 					],
 				),
 				Todos.list({}),
-				Engine.when(todos.map(|table| table.len() == 0), || Html.p("Nothing to do.", "empty"), || Engine.text("")),
-				Html.span_s(todos.map(Todos.remaining), [Engine.test_id("remaining")]),
+				Engine.when(todos.map(|table| table.len() == 0), || Html.p({ class: "empty" }, ["Nothing to do."]), || Engine.text("")),
+				Html.span({ attrs: [Engine.test_id("remaining")] }, [Html.text(todos.map(Todos.remaining))]),
 				# region persist
 				Engine.watch_changes(todos.map(Todos.encode), |text| [Engine.command(Engine.storage_set(Local, { key: "todos", value: text }))], Engine.ignore({})),
 				# endregion persist

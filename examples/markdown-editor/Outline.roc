@@ -159,18 +159,18 @@ Outline := {}.{
 				[Engine.attr("aria-label", "Table of contents"), Engine.attr("data-panel", "outline"), Engine.class("panel")],
 				[
 					Html.div(
-						"panel-head",
+						{ class: "panel-head" },
 						[
-							Html.h2("Table of contents", "panel-title"),
-							Html.div("check-row", [Html.checkbox(Engine.const("Number the outline"), numbered.signal(), [Engine.class("checkbox")], numbered.set_value(|_, checked| checked)), Html.p("Number the outline", "")]),
+							Html.h2({ class: "panel-title" }, ["Table of contents"]),
+							Html.div({ class: "check-row" }, [Html.checkbox({ label: "Number the outline", checked: numbered.signal(), on_change: numbered.set_value(|_, checked| checked), class: "checkbox" }), Html.p({}, ["Number the outline"])]),
 						],
 					),
 					Html.div(
-						"panel-body",
+						{ class: "panel-body" },
 						[
 							Engine.when(
 								found.map(|l| l.is_empty()),
-								|| Html.p("No headings yet: add a line that starts with a hash.", "empty-state"),
+								|| Html.p({ class: "empty-state" }, ["No headings yet: add a line that starts with a hash."]),
 								|| Engine.element("ul", [Engine.attr("data-panel", "outline-body"), Engine.class("grid gap-0.5")], [Engine.each(found.map2(numbered.signal(), |f, n| Engine.Rows.distinct(Outline.rows(f, n), |r| r.key)), row_view)]),
 							),
 						],
@@ -191,7 +191,7 @@ row_view = |row| Engine.element(
 			"a",
 			[
 				Engine.test_id_s(row.key()),
-				Html.href_s(
+				Html.href_maybe(
 					row.field(|r| r.href).map(
 						|authored| match Web.Link.from_str(authored) {
 							Ok(destination) => Present(destination)

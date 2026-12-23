@@ -90,16 +90,16 @@ Notes := [].{
 	panel = |st, tab| {
 		v = st.signal()
 		match tab {
-			Summary => Worker.resource_when(Notes.summary, v.map(|s| Notes.asked(s, {})), |r| Html.p_s(r.map(|x| Notes.show(x, |a| "${a.lines.to_str()} lines, ${a.chars.to_str()} characters")), [Engine.test_id("summary")]))
+			Summary => Worker.resource_when(Notes.summary, v.map(|s| Notes.asked(s, {})), |r| Html.p({ attrs: [Engine.test_id("summary")] }, [Html.text(r.map(|x| Notes.show(x, |a| "${a.lines.to_str()} lines, ${a.chars.to_str()} characters")))]))
 			Search =>
 				Html.div(
-					"search",
+					{ class: "search" },
 					[
-						Html.text_input(Engine.const("Word"), "search", v.map(|s| s.word), [], st.set_value(|s, word| { ..s, word })),
-						Worker.resource_when(Notes.search, v.map(|s| Notes.asked(s, s.word)), |r| Html.p_s(r.map(|x| Notes.show(x, |found| "lines ${Str.join_with(found.map(|n| n.to_str()), ", ")}")), [Engine.test_id("found")])),
+						Html.input({ label: "Word", type: "search", value: v.map(|s| s.word), on_input: st.set_value(|s, word| { ..s, word }) }),
+						Worker.resource_when(Notes.search, v.map(|s| Notes.asked(s, s.word)), |r| Html.p({ attrs: [Engine.test_id("found")] }, [Html.text(r.map(|x| Notes.show(x, |found| "lines ${Str.join_with(found.map(|n| n.to_str()), ", ")}")))])),
 					],
 				)
-			Longest => Worker.resource_when(Notes.longest, v.map(|s| Notes.asked(s, {})), |r| Html.p_s(r.map(|x| Notes.show(x, |line| line)), [Engine.test_id("longest")]))
+			Longest => Worker.resource_when(Notes.longest, v.map(|s| Notes.asked(s, {})), |r| Html.p({ attrs: [Engine.test_id("longest")] }, [Html.text(r.map(|x| Notes.show(x, |line| line)))]))
 		}
 	}
 	# endregion tabs
@@ -108,21 +108,21 @@ Notes := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"notes",
+			{ class: "notes" },
 			[
-				Html.file_input(
-					Engine.const("Notes file"),
-					{ accept: Types(".txt,text/plain") },
-					st.set_value(
+				Html.file_input({
+					label: "Notes file",
+					accept: Types(".txt,text/plain"),
+					on_files: st.set_value(
 						|s, { files, refused: _ }| match files {
 							[first, ..] => { ..s, doc: Loaded(first) }
 							[] => s
 						},
 					),
-				),
-				Html.button("Summary", [], st.update(|s| { ..s, tab: Summary })),
-				Html.button("Search", [], st.update(|s| { ..s, tab: Search })),
-				Html.button("Longest", [], st.update(|s| { ..s, tab: Longest })),
+				}),
+				Html.button({ on_click: st.update(|s| { ..s, tab: Summary }) }, ["Summary"]),
+				Html.button({ on_click: st.update(|s| { ..s, tab: Search }) }, ["Search"]),
+				Html.button({ on_click: st.update(|s| { ..s, tab: Longest }) }, ["Longest"]),
 				Engine.switch(v.map(|s| s.tab), [Summary, Search, Longest], |tab| Notes.panel(st, tab)),
 			],
 		)

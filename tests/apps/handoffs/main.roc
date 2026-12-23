@@ -32,24 +32,26 @@ launches = Engine.handoffs(
 )
 
 view = |route| Html.div(
-	"",
+	{},
 	[
 		Engine.element("p", [Engine.test_id("entry")], [Engine.text(route)]),
-		Html.p_s(cells.status.signal(), [Engine.test_id("status")]),
-		Html.p_s(cells.taps.signal().map(U64.to_str), [Engine.test_id("taps")]),
-		Html.p_s(cells.launch_count.signal().map(U64.to_str), [Engine.test_id("launch-count")]),
-		Html.p_s(cells.launch_phase.signal(), [Engine.test_id("launch-phase")]),
-		Html.button("Tap", [], Engine.does([cells.taps.update(|n| n + 1)])),
-		Html.button("Close file", [], Engine.does([cells.files.set([])])),
-		Html.button("Save file", [], Engine.does([cells.saves.update(|box| box.post({}))])),
-		Html.button("Open dialog", [], Engine.does([cells.modal.set(True)])),
+		Html.p({ attrs: [Engine.test_id("status")] }, [Html.text(cells.status.signal())]),
+		Html.p({ attrs: [Engine.test_id("taps")] }, [Html.text(cells.taps.signal().map(U64.to_str))]),
+		Html.p({ attrs: [Engine.test_id("launch-count")] }, [Html.text(cells.launch_count.signal().map(U64.to_str))]),
+		Html.p({ attrs: [Engine.test_id("launch-phase")] }, [Html.text(cells.launch_phase.signal())]),
+		Html.button({ on_click: Engine.does([cells.taps.update(|n| n + 1)]) }, ["Tap"]),
+		Html.button({ on_click: Engine.does([cells.files.set([])]) }, ["Close file"]),
+		Html.button({ on_click: Engine.does([cells.saves.update(|box| box.post({}))]) }, ["Save file"]),
+		Html.button({ on_click: Engine.does([cells.modal.set(True)]) }, ["Open dialog"]),
 		Html.dialog(
-			"Launch notice",
-			{ open: cells.modal.signal(), on_close: Engine.handle(|open| [cells.modal.set(open)]) },
-			[],
-			[Html.button("Close dialog", [], Engine.does([cells.modal.set(False)]))],
+			{
+				label: "Launch notice",
+				open: cells.modal.signal(),
+				on_close: Engine.handle(|open| [cells.modal.set(open)]),
+			},
+			[Html.button({ on_click: Engine.does([cells.modal.set(False)]) }, ["Close dialog"])],
 		),
-		Html.p_s(cells.refused.signal(), [Engine.test_id("refused")]),
+		Html.p({ attrs: [Engine.test_id("refused")] }, [Html.text(cells.refused.signal())]),
 		Html.placeholder(
 			{ ready: cells.taps.signal().map(|taps| taps > 0) },
 			"<p data-testid=\"opportunity\">Deferred</p>",

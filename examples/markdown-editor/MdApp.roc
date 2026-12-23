@@ -36,11 +36,11 @@ MdApp := [].{
 		|blocks| Engine.derive(
 			blocks.map(Outline.headings),
 			|spine| Html.div(
-				"app-shell app-shell-wide",
+				{ class: "app-shell app-shell-wide" },
 				[
-					Html.section("Markdown Editor", "app-header", [Html.h1("Markdown Editor", "app-title"), Html.p("One source string, four independently derived views.", "app-subtitle")]),
+					Html.section({ label: "Markdown Editor", class: "app-header" }, [Html.h1({ class: "app-title" }, ["Markdown Editor"]), Html.p({ class: "app-subtitle" }, ["One source string, four independently derived views."])]),
 					Stats.view({ source: AppStore.cells.source }, spine.map(|found| found.len())),
-					Html.div("grid gap-6 lg:grid-cols-2", [editor({}), Preview.view(blocks.lift())]),
+					Html.div({ class: "grid gap-6 lg:grid-cols-2" }, [editor({}), Preview.view(blocks.lift())]),
 					Outline.view(spine),
 					Engine.watch(
 						Engine.const({}),
@@ -66,17 +66,17 @@ MdApp := [].{
 
 ## A captioned row of buttons.
 button_group : Str, List(Elem(ctx)) -> Elem(ctx)
-button_group = |caption, buttons| Html.div("grid gap-2", [Html.p(caption, "hint"), Html.div("toolbar", buttons)])
+button_group = |caption, buttons| Html.div({ class: "grid gap-2" }, [Html.p({ class: "hint" }, [Engine.text(caption)]), Html.div({ class: "toolbar" }, buttons)])
 
 ## A button that replaces the document with a prepared one.
 load_button : { label : Str, class : Str, document : Str } -> Elem(ctx)
 	where [ctx.store : () -> Engine.Reach(ctx, _)]
-load_button = |{ label, class, document }| Html.button(label, [Engine.class(class)], Engine.does(AppStore.replaced(document)))
+load_button = |{ label, class, document }| Html.button({ class: Engine.const(class), on_click: Engine.does(AppStore.replaced(document)) }, [Engine.text(label)])
 
 ## A button that runs one of `Edit`'s commands on the document.
 edit_button : Str, (Str -> Str) -> Elem(ctx)
 	where [ctx.store : () -> Engine.Reach(ctx, _)]
-edit_button = |label, command| Html.button(label, [Engine.class("button button-sm")], Engine.does(AppStore.edited(command)))
+edit_button = |label, command| Html.button({ class: "button button-sm", on_click: Engine.does(AppStore.edited(command)) }, [Engine.text(label)])
 
 ## The editor panel: the source text and the buttons that change it. It
 ## composes the document decisions with persistence and copy controls. Its
@@ -87,16 +87,16 @@ editor = |{}| Engine.element(
 	"section",
 	[Engine.attr("aria-label", "Editor"), Engine.attr("data-panel", "editor"), Engine.class("panel flex flex-col")],
 	[
-		Html.div("panel-head", [Html.h2("Editor", "panel-title")]),
+		Html.div({ class: "panel-head" }, [Html.h2({ class: "panel-title" }, ["Editor"])]),
 		Html.div(
-			"panel-body content-start",
+			{ class: "panel-body content-start" },
 			[
 				Html.div(
-					"field",
+					{ class: "field" },
 					[
-						Html.p("Markdown source", "field-label"),
+						Html.p({ class: "field-label" }, ["Markdown source"]),
 						Engine.element("textarea", [Engine.attr("aria-label", "Markdown source"), Engine.ref("md.source"), Engine.prop_s(Engine.Prop.value, AppStore.cells.source.signal()), Engine.class("input textarea font-mono min-h-96 text-sm"), Engine.on("input", Engine.handle(AppStore.replaced))], []),
-						Html.p("Headings, lists, fenced code, quotes, and links all render live in the preview.", "hint"),
+						Html.p({ class: "hint" }, ["Headings, lists, fenced code, quotes, and links all render live in the preview."]),
 					],
 				),
 				persistence_controls({}),
@@ -168,14 +168,14 @@ readout = |name, value| Engine.element("p", [Engine.test_id(name), Engine.class(
 persistence_controls : {} -> Elem(ctx)
 	where [ctx.store : () -> Engine.Reach(ctx, _)]
 persistence_controls = |_| Html.div(
-	"grid gap-3",
+	{ class: "grid gap-3" },
 	[
 		button_group(
 			"Keep and copy",
 			[
-				Html.button("Save", [Engine.class("button button-primary button-sm")], Engine.handle_by(AppStore.cells.revision.signal(), |revision, _| AppStore.saved(revision))),
-				Html.button("Copy as markdown", [Engine.class("button button-sm")], Engine.does(AppStore.copied_as(Markdown))),
-				Html.button("Copy as HTML", [Engine.class("button button-sm")], Engine.does(AppStore.copied_as(Html))),
+				Html.button({ class: "button button-primary button-sm", on_click: Engine.handle_by(AppStore.cells.revision.signal(), |revision, _| AppStore.saved(revision)) }, ["Save"]),
+				Html.button({ class: "button button-sm", on_click: Engine.does(AppStore.copied_as(Markdown)) }, ["Copy as markdown"]),
+				Html.button({ class: "button button-sm", on_click: Engine.does(AppStore.copied_as(Html)) }, ["Copy as HTML"]),
 			],
 		),
 		readout("document-status", dirty({}).map(|unsaved| if (unsaved) "Unsaved changes" else "Saved")),
@@ -220,21 +220,23 @@ persistence_controls = |_| Html.div(
 				},
 			),
 			|| Html.div(
-				"grid gap-2",
+				{ class: "grid gap-2" },
 				[
-					Html.p("Another tab saved this document. Your unsaved text is still here.", "hint"),
+					Html.p({ class: "hint" }, ["Another tab saved this document. Your unsaved text is still here."]),
 					Html.div(
-						"toolbar",
+						{ class: "toolbar" },
 						[
 							Html.button(
-								"Load the other tab's version",
-								[Engine.class("button button-sm")],
-								Engine.handle_by(
-									{ revision: AppStore.cells.revision.signal(), elsewhere: AppStore.cells.elsewhere.signal() }.Engine.Signal,
-									|current, _| AppStore.took_theirs(current),
-								),
+								{
+									class: "button button-sm",
+									on_click: Engine.handle_by(
+										{ revision: AppStore.cells.revision.signal(), elsewhere: AppStore.cells.elsewhere.signal() }.Engine.Signal,
+										|current, _| AppStore.took_theirs(current),
+									),
+								},
+								["Load the other tab's version"],
 							),
-							Html.button("Keep mine", [Engine.class("button button-sm")], Engine.does(AppStore.kept_mine({}))),
+							Html.button({ class: "button button-sm", on_click: Engine.does(AppStore.kept_mine({})) }, ["Keep mine"]),
 						],
 					),
 				],

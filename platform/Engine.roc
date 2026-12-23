@@ -136,7 +136,7 @@ Engine := [].{
 	## nothing from the event.
 	##
 	## ```
-	## Html.button("Reset", [], Engine.does([cells.form.reset, cells.note.set("Started again")]))
+	## Html.button({ on_click: Engine.does([cells.form.reset, cells.note.set("Started again")]) }, ["Reset"])
 	## ```
 	##
 	## The list is built where the handler is made, once, so it cannot
@@ -760,8 +760,13 @@ Engine := [].{
 	## (`state`, `derive`, `resource`, `when`, `switch`, `remount_on`, `each`,
 	## `table_view` or an effect site).
 	## An `Elem` is a description; the engine mounts it once and afterwards updates
-	## only what reads a state or cell the turn wrote.
+	## only what reads a state or cell the turn wrote. Among an element's
+	## children, a text literal such as `"Save"` or `"${count} items"` is a
+	## text node, where `count` is a signal.
 	Elem(ctx) : SharedEngine.Elem(ctx)
+
+	## One hole of an interpolated child literal, made by `Signal.to_text_part`.
+	TextPart(ctx) : SharedEngine.TextPart(ctx)
 
 	## `state(init, body)` holds local state, starting at `init`, for the elements
 	## `body` builds. There is one instance per mount of the site (so one per row
@@ -1273,13 +1278,13 @@ Engine := [].{
 	## A dialog controlled by a signal: the record form of Html.dialog. It is
 	## shown while open is true. Closing it sends False to on_close; the app
 	## writes the state that open reads. Content lives while the dialog is open.
-	dialog_element : { label : Str, open : Signal(ctx, Bool), on_close : HandlerOf(ctx, Bool), modal : [Modal, NonModal], attrs : List(Attr(ctx)), children : List(Elem(ctx)) } -> Elem(ctx)
+	dialog_element : { label : Signal(ctx, Str), open : Signal(ctx, Bool), on_close : HandlerOf(ctx, Bool), modal : [Modal, NonModal], attrs : List(Attr(ctx)), children : List(Elem(ctx)) } -> Elem(ctx)
 	dialog_element = SharedEngine.dialog_element
 
 	## A popover controlled by a signal: the record form of Html.popover.
 	## Browser dismissal sends False to on_toggle so the app can change the
 	## state read by open. Content lives while the popover is open.
-	popover_element : { label : Str, open : Signal(ctx, Bool), on_toggle : HandlerOf(ctx, Bool), dismiss : [Auto, Manual], attrs : List(Attr(ctx)), children : List(Elem(ctx)) } -> Elem(ctx)
+	popover_element : { label : Signal(ctx, Str), open : Signal(ctx, Bool), on_toggle : HandlerOf(ctx, Bool), dismiss : [Auto, Manual], attrs : List(Attr(ctx)), children : List(Elem(ctx)) } -> Elem(ctx)
 	popover_element = SharedEngine.popover_element
 
 	## A static text node.

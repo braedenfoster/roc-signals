@@ -16,21 +16,25 @@ job = Worker.task({
 ## Render ordinary task answers without observing the page's evaluations.
 view : Engine.State(Engine.In(Engine.Root, I64), I64) -> Engine.Elem(Engine.In(Engine.Root, I64))
 view = |count| Html.div(
-	"job-only",
+	{ class: "job-only" },
 	[
-		Html.button("Increment", [], count.update(|previous| previous + 1)),
-		Html.button("Reset", [], count.update(|_previous| 0)),
+		Html.button({ on_click: count.update(|previous| previous + 1) }, ["Increment"]),
+		Html.button({ on_click: count.update(|_previous| 0) }, ["Reset"]),
 		Worker.resource(
 			job,
 			count.signal(),
-			|remote| Html.p_s(
-				remote.map(
-					|value| match value.answer {
-						Answered(text) => text
-						_ => "waiting"
-					},
-				),
-				[Engine.test_id("answer")],
+			|remote| Html.p(
+				{ attrs: [Engine.test_id("answer")] },
+				[
+					Html.text(
+						remote.map(
+							|value| match value.answer {
+								Answered(text) => text
+								_ => "waiting"
+							},
+						),
+					),
+				],
 			),
 		),
 	],

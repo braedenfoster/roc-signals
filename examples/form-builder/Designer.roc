@@ -52,47 +52,51 @@ Designer := [].{
 	view : Props(st) -> Elem(ctx)
 		where [ctx.store : () -> Engine.Reach(ctx, st)]
 	view = |props| Html.section(
-		"Field designer",
-		"panel",
+		{ label: "Field designer", class: "panel" },
 		[
 			Engine.on_post(props.focus.signal(), |name| [Engine.command(Focus(name))], Engine.ignore({})),
-			Html.div("panel-head", [Html.h2("Field designer", "panel-title"), Html.p("Definition", "hint")]),
+			Html.div({ class: "panel-head" }, [Html.h2({ class: "panel-title" }, ["Field designer"]), Html.p({ class: "hint" }, ["Definition"])]),
 			Html.div(
-				"panel-body",
+				{ class: "panel-body" },
 				[
 					Engine.when(
 						Schema.has_fields(props.fields),
 						|| Schema.each_field(props.fields, |key, field| editor(props, { key, field })),
-						|| Html.div("empty-state", [Html.p_attrs("No fields yet. Add a field to start designing.", [])]),
+						|| Html.div({ class: "empty-state" }, [Html.p({}, ["No fields yet. Add a field to start designing."])]),
 					),
 				],
 			),
 			Html.dialog(
-				"Confirm delete",
 				{
+					label: "Confirm delete",
 					open: props.confirm.signal().map(|choice| !choice.is_idle()),
 					on_close: Engine.handle(|open| if (open) [] else Designer.kept(props.confirm)),
+					class: "panel w-full max-w-md p-5",
+					attrs: [Engine.test_id("confirm-delete")],
 				},
-				[Engine.test_id("confirm-delete"), Engine.class("panel w-full max-w-md p-5")],
 				[
 					Html.div(
-						"grid gap-4",
+						{ class: "grid gap-4" },
 						[
-							Html.h2("Delete field?", "panel-title"),
-							Html.p_s(
-								props.confirm.signal().map(
-									|choice| match choice {
-										Idle => ""
-										Deleting(key) => "Delete field ${Form.id_of(key)}? Its definition will be removed."
-									},
-								),
-								[],
+							Html.h2({ class: "panel-title" }, ["Delete field?"]),
+							Html.p(
+								{},
+								[
+									Html.text(
+										props.confirm.signal().map(
+											|choice| match choice {
+												Idle => ""
+												Deleting(key) => "Delete field ${Form.id_of(key)}? Its definition will be removed."
+											},
+										),
+									),
+								],
 							),
 							Html.div(
-								"flex justify-end gap-2",
+								{ class: "flex justify-end gap-2" },
 								[
-									Html.button("Keep", [Engine.class("button"), Engine.attr("autofocus", "true")], Engine.does(Designer.kept(props.confirm))),
-									Html.button("Delete", [Engine.class("button-danger")], Engine.handle_by(props.confirm.signal(), |choice, _event| Designer.confirmed(props, choice))),
+									Html.button({ class: "button", attrs: [Engine.attr("autofocus", "true")], on_click: Engine.does(Designer.kept(props.confirm)) }, ["Keep"]),
+									Html.button({ class: "button-danger", on_click: Engine.handle_by(props.confirm.signal(), |choice, _event| Designer.confirmed(props, choice)) }, ["Delete"]),
 								],
 							),
 						],
@@ -110,37 +114,36 @@ editor = |props, { key, field }| {
 	named = |prefix| key.map(|number| "${prefix} ${Form.id_of(number)}")
 	defined = field.signal()
 	move = |toward| Engine.handle_by(key, |number, _event| Schema.moved(props.fields, { key: number, toward }))
-	Html.section_s(
-		named("Field"),
-		"card gap-3",
+	Html.section(
+		{ label: named("Field"), class: "card gap-3" },
 		[
 			Html.div(
-				"flex flex-wrap items-start justify-between gap-2",
+				{ class: "flex flex-wrap items-start justify-between gap-2" },
 				[
 					Html.div(
-						"grid min-w-0 gap-1",
+						{ class: "grid min-w-0 gap-1" },
 						[
 							Html.div(
-								"flex items-center gap-2",
+								{ class: "flex items-center gap-2" },
 								[
-									Html.p_s(defined.map(|now| Form.kind_title(now.kind)), [Engine.class_s(defined.map(|now| Form.kind_badge_class(now.kind)))]),
-									Html.p_s(defined.map(|now| now.label), [Engine.class("card-title truncate")]),
+									Html.p({ class: defined.map(|now| Form.kind_badge_class(now.kind)) }, [Html.text(defined.map(|now| Form.kind_title(now.kind)))]),
+									Html.p({ class: "card-title truncate" }, [Html.text(defined.map(|now| now.label))]),
 								],
 							),
-							Html.p_s(defined.map(Form.summary_text), [Engine.class_s(defined.map(Form.summary_tone)), Engine.test_id_s(key.map(|number| "field-${Form.id_of(number)}-summary"))]),
+							Html.p({ class: defined.map(Form.summary_tone), attrs: [Engine.test_id_s(key.map(|number| "field-${Form.id_of(number)}-summary"))] }, [Html.text(defined.map(Form.summary_text))]),
 						],
 					),
 					Html.div(
-						"flex shrink-0 items-center gap-1",
+						{ class: "flex shrink-0 items-center gap-1" },
 						[
-							Html.icon_button("↑", named("Move up"), [Engine.class("button button-sm"), Engine.attr_s("title", named("Move up"))], move(Earlier)),
-							Html.icon_button("↓", named("Move down"), [Engine.class("button button-sm"), Engine.attr_s("title", named("Move down"))], move(Later)),
-							Html.icon_button("✕", named("Delete"), [Engine.class("button-danger button-sm"), Engine.attr_s("title", named("Delete"))], Engine.handle_by(key, |number, _event| Designer.requested(props.confirm, number))),
+							Html.button({ label: named("Move up"), type: Button, class: "button button-sm", attrs: [Engine.attr_s("title", named("Move up"))], on_click: move(Earlier) }, ["↑"]),
+							Html.button({ label: named("Move down"), type: Button, class: "button button-sm", attrs: [Engine.attr_s("title", named("Move down"))], on_click: move(Later) }, ["↓"]),
+							Html.button({ label: named("Delete"), type: Button, class: "button-danger button-sm", attrs: [Engine.attr_s("title", named("Delete"))], on_click: Engine.handle_by(key, |number, _event| Designer.requested(props.confirm, number)) }, ["✕"]),
 						],
 					),
 				],
 			),
-			labelled("Label", Html.text_input(named("Label"), "text", defined.map(|now| now.label), [Engine.class("input"), Engine.attr("placeholder", "Work email")], field.set_value(Form.set_label))),
+			labelled("Label", Html.input({ label: named("Label"), value: defined.map(|now| now.label), on_input: field.set_value(Form.set_label), class: "input", attrs: [Engine.attr("placeholder", "Work email")] })),
 			Engine.state(
 				False,
 				|settings| {
@@ -150,41 +153,45 @@ editor = |props, { key, field }| {
 					local_definition = local_field.signal()
 					broken_rule = Html.aria_invalid(local_definition.map(|now| Form.rule_error(now) != ""))
 					Html.div(
-						"",
+						{},
 						[
-							Html.button_s(local_name("Settings"), [Engine.class("button button-sm"), Engine.ref_s(local_key.map(|number| "settings-${Form.id_of(number)}"))], settings.update(|_open| True)),
+							Html.button({ class: "button button-sm", attrs: [Engine.ref_s(local_key.map(|number| "settings-${Form.id_of(number)}"))], on_click: settings.update(|_open| True) }, [Html.text(local_name("Settings"))]),
 							Html.dialog(
-								"Field settings",
-								{ open: settings.signal(), on_close: settings.set_value(|_open, showing| showing) },
-								[Engine.test_id_s(local_key.map(|number| "settings-${Form.id_of(number)}")), Engine.class("panel w-full max-w-md p-5")],
+								{
+									label: "Field settings",
+									open: settings.signal(),
+									on_close: settings.set_value(|_open, showing| showing),
+									class: "panel w-full max-w-md p-5",
+									attrs: [Engine.test_id_s(local_key.map(|number| "settings-${Form.id_of(number)}"))],
+								},
 								[
 									Html.div(
-										"grid gap-4",
+										{ class: "grid gap-4" },
 										[
-											Html.p_s(local_name("Settings"), [Engine.class("panel-title")]),
+											Html.p({ class: "panel-title" }, [Html.text(local_name("Settings"))]),
 											Html.div(
-												"check-row",
+												{ class: "check-row" },
 												[
-													Html.checkbox(local_name("Required"), local_definition.map(|now| now.required), [Engine.class("checkbox")], local_field.set_value(|now, checked| Form.set_required(now, checked))),
+													Html.checkbox({ label: local_name("Required"), checked: local_definition.map(|now| now.required), on_change: local_field.set_value(|now, checked| Form.set_required(now, checked)), class: "checkbox" }),
 													Engine.text("Required"),
 												],
 											),
 											Engine.when(
 												local_definition.map(|now| Form.is_select(now.kind)),
-												|| labelled("Options", Html.text_input(local_name("Options"), "text", local_definition.map(|now| now.options_text), [Engine.class("input"), Engine.attr("placeholder", "Small, Medium, Large"), broken_rule], local_field.set_value(Form.set_options))),
+												|| labelled("Options", Html.input({ label: local_name("Options"), value: local_definition.map(|now| now.options_text), on_input: local_field.set_value(Form.set_options), class: "input", attrs: [Engine.attr("placeholder", "Small, Medium, Large"), broken_rule] })),
 												|| Html.div(
-													"grid gap-3 sm:grid-cols-2",
+													{ class: "grid gap-3 sm:grid-cols-2" },
 													[
-														labelled("Minimum", Html.number_input(local_name("Minimum"), local_definition.map(|now| now.min_text), [Engine.class("input"), Engine.attr("placeholder", "2"), broken_rule], local_field.set_value(Form.set_min))),
-														labelled("Maximum", Html.number_input(local_name("Maximum"), local_definition.map(|now| now.max_text), [Engine.class("input"), Engine.attr("placeholder", "40"), broken_rule], local_field.set_value(Form.set_max))),
+														labelled("Minimum", Html.input({ label: local_name("Minimum"), type: Number, value: local_definition.map(|now| now.min_text), on_input: local_field.set_value(Form.set_min), class: "input", attrs: [Engine.attr("placeholder", "2"), broken_rule] })),
+														labelled("Maximum", Html.input({ label: local_name("Maximum"), type: Number, value: local_definition.map(|now| now.max_text), on_input: local_field.set_value(Form.set_max), class: "input", attrs: [Engine.attr("placeholder", "40"), broken_rule] })),
 													],
 												),
 											),
 											Html.div(
-												"flex justify-end gap-2",
+												{ class: "flex justify-end gap-2" },
 												[
-													Html.button("Delete", [Html.aria_label_s(local_name("Delete from settings")), Engine.class("button-danger")], Engine.handle_by(local_key, |number, _event| Designer.requested(props.confirm, number))),
-													Html.button("Done", [Html.aria_label_s(local_name("Done")), Engine.class("button")], settings.update(|_open| False)),
+													Html.button({ label: local_name("Delete from settings"), class: "button-danger", on_click: Engine.handle_by(local_key, |number, _event| Designer.requested(props.confirm, number)) }, ["Delete"]),
+													Html.button({ label: local_name("Done"), class: "button", on_click: settings.update(|_open| False) }, ["Done"]),
 												],
 											),
 										],
@@ -201,4 +208,4 @@ editor = |props, { key, field }| {
 
 ## A control under its caption.
 labelled : Str, Elem(ctx) -> Elem(ctx)
-labelled = |caption, control| Html.div("field", [Html.p(caption, "field-label"), control])
+labelled = |caption, control| Html.div({ class: "field" }, [Html.p({ class: "field-label" }, [Engine.text(caption)]), control])

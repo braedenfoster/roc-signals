@@ -71,7 +71,7 @@ Notes := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"notes",
+			{ class: "notes" },
 			[
 				# Any tab's write moves the revision, which lists the notes again.
 				Engine.watch(
@@ -84,8 +84,8 @@ Notes := [].{
 						},
 					),
 				),
-				Html.text_input(Engine.const("Note"), "text", v.map(|s| s.draft), [], st.set_value(|s, t| { ..s, draft: t })),
-				Html.button("Save", [], st.update(Notes.saved)),
+				Html.input({ label: "Note", value: v.map(|s| s.draft), on_input: st.set_value(|s, t| { ..s, draft: t }) }),
+				Html.button({ on_click: st.update(Notes.saved) }, ["Save"]),
 				Engine.on_post(v.map(|s| s.stamping), |_| [Engine.timer(0)], st.on_result(|s, note, result| Notes.stamped(s, { note, result }))),
 				# Once stamped, hand the complete note to its storage call.
 				Engine.watch_changes(
@@ -98,10 +98,10 @@ Notes := [].{
 						},
 					),
 				),
-				Html.text_input(Engine.const("Filter"), "text", v.map(|s| s.prefix), [], st.set_value(|s, t| { ..s, prefix: t })),
+				Html.input({ label: "Filter", value: v.map(|s| s.prefix), on_input: st.set_value(|s, t| { ..s, prefix: t }) }),
 				# A newer filter or revision stops the older listing.
-				Port.resource(Notes.ports.list, v.map(|s| { prefix: s.prefix, revision: s.revision }), |r| Html.p_s(r.map(Notes.shown), [Engine.test_id("notes")])),
-				Html.p_s(v.map(|s| s.error), [Engine.test_id("error")]),
+				Port.resource(Notes.ports.list, v.map(|s| { prefix: s.prefix, revision: s.revision }), |r| Html.p({ attrs: [Engine.test_id("notes")] }, [Html.text(r.map(Notes.shown))])),
+				Html.p({ attrs: [Engine.test_id("error")] }, [Html.text(v.map(|s| s.error))]),
 			],
 		)
 	}

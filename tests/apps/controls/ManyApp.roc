@@ -24,8 +24,8 @@ ManyApp := [].{
 		"div",
 		[],
 		[
-			Html.button("Shrink", [], st.update(|s| { ..s, n: s.n // 4 })),
-			Html.button("Grow", [], st.update(|s| { ..s, n: 5000, gen: s.gen + 1 })),
+			Html.button({ on_click: st.update(|s| { ..s, n: s.n // 4 }) }, ["Shrink"]),
+			Html.button({ on_click: st.update(|s| { ..s, n: 5000, gen: s.gen + 1 }) }, ["Grow"]),
 			Engine.element("pre", [Engine.test_id("log")], [Engine.text_s(st.signal().map(|s| Str.join_with(s.log, "|")))]),
 			Engine.element(
 				"ul",

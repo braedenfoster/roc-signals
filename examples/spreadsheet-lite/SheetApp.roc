@@ -102,20 +102,19 @@ SheetApp := [].{
 			"div",
 			[Engine.attr("role", "gridcell"), Engine.attr_s("aria-selected", selected.map(|in_range| if (in_range) "true" else "false"))],
 			[
-				Html.text_input(
-					address,
-					"text",
-					cell.item().map2(SheetStore.cells.mode.signal(), Sheet.shown),
-					[
+				Html.input({
+					label: address,
+					value: cell.item().map2(SheetStore.cells.mode.signal(), Sheet.shown),
+					on_input: Engine.handle_by(index, |at, text| SheetStore.typed(at, text)),
+					class: cell.field(|held| held.out.kind).map2(selected, |kind, in_range| SheetApp.tone_class(kind, if (in_range) Selected else Unselected)),
+					attrs: [
 						Engine.test_id_s(address.map(|ref| "cell-${ref}")),
 						Engine.ref_s(address.map(|ref| "cell-${ref}")),
-						Engine.class_s(cell.field(|held| held.out.kind).map2(selected, |kind, in_range| SheetApp.tone_class(kind, if (in_range) Selected else Unselected))),
 						Engine.attr_s("data-kind", cell.field(|held| Sheet.CellKind.to_str(held.out.kind))),
 						Html.on_focus(Engine.handle_by({ index: index, source: cell.field(|held| held.source), keyboard: SheetStore.cells.keyboard.signal() }.Signal, |reading, _value| SheetStore.focused_source(reading.index, reading.source, reading.keyboard))),
 						Html.on_blur(Engine.does(SheetStore.blurred)),
 					],
-					Engine.handle_by(index, |at, text| SheetStore.typed(at, text)),
-				),
+				}),
 			],
 		)
 	}
@@ -141,15 +140,15 @@ SheetApp := [].{
 	## the value instead of being folded into it, so the assertion targets
 	## the value.
 	readout : Str, Signal(ctx, Str), Str -> Elem(ctx)
-	readout = |label, value, id| Html.div("grid min-w-0 gap-1", [Html.p(label, "label"), Html.p_s(value, [Engine.test_id(id), Engine.class("value break-words tabular-nums")])])
+	readout = |label, value, id| Html.div({ class: "grid min-w-0 gap-1" }, [Html.p({ class: "label" }, [Engine.text(label)]), Html.p({ class: "value break-words tabular-nums", attrs: [Engine.test_id(id)] }, [Html.text(value)])])
 
 	## One metric tile in the summary strip.
 	stat_tile : Str, Signal(ctx, Str), Str -> Elem(ctx)
-	stat_tile = |label, value, id| Html.div("stat", [Html.p(label, "stat-label"), Html.p_s(value, [Engine.test_id(id), Engine.class("stat-value")])])
+	stat_tile = |label, value, id| Html.div({ class: "stat" }, [Html.p({ class: "stat-label" }, [Engine.text(label)]), Html.p({ class: "stat-value", attrs: [Engine.test_id(id)] }, [Html.text(value)])])
 
 	## A button whose label says what a click will do.
 	switch_button : Signal(ctx, Str), Engine.HandlerOf(ctx, Engine.Click) -> Elem(ctx)
-	switch_button = |label, handler| Html.button_s(label, [Engine.attr("type", "button"), Engine.class("button button-sm")], handler)
+	switch_button = |label, handler| Html.button({ class: "button button-sm", attrs: [Engine.attr("type", "button")], on_click: handler }, [Html.text(label)])
 
 	## The formula bar: the selected cell as the sheet holds it now. It
 	## shows the source while that cell is being edited and the value
@@ -161,62 +160,60 @@ SheetApp := [].{
 	formula_bar = |{}| Engine.derive(
 		SheetStore.bar({}),
 		|bar| Html.section(
-			"Formula bar",
-			"panel",
+			{ label: "Formula bar", class: "panel" },
 			[
 				Html.div(
-					"panel-head",
+					{ class: "panel-head" },
 					[
 						Html.div(
-							"flex items-baseline gap-2",
+							{ class: "flex items-baseline gap-2" },
 							[
-								Html.p("Formula bar", "panel-title"),
-								Html.p_s(bar.map(|shown| shown.ref), [Engine.test_id("bar-cell"), Engine.class("text-base font-semibold tabular-nums text-zinc-950")]),
+								Html.p({ class: "panel-title" }, ["Formula bar"]),
+								Html.p({ class: "text-base font-semibold tabular-nums text-zinc-950", attrs: [Engine.test_id("bar-cell")] }, [Html.text(bar.map(|shown| shown.ref))]),
 							],
 						),
-						Html.p_s(
-							bar.map(|shown| if (shown.focus != Resting) "Editing" else "Showing value"),
-							[Engine.test_id("bar-mode"), Engine.class_s(bar.map(|shown| if (shown.focus != Resting) "badge badge-info" else "badge badge-neutral"))],
+						Html.p(
+							{ class: bar.map(|shown| if (shown.focus != Resting) "badge badge-info" else "badge badge-neutral"), attrs: [Engine.test_id("bar-mode")] },
+							[Html.text(bar.map(|shown| if (shown.focus != Resting) "Editing" else "Showing value"))],
 						),
 					],
 				),
 				Html.div(
-					"panel-body",
+					{ class: "panel-body" },
 					[
 						Html.div(
-							"field",
+							{ class: "field" },
 							[
-								Html.p("Contents of the selected cell", "field-label"),
-								Html.text_input(
-									Engine.const("Formula"),
-									"text",
-									bar.map(|shown| if (shown.focus != Resting) shown.source else shown.value),
-									[
+								Html.p({ class: "field-label" }, ["Contents of the selected cell"]),
+								Html.input({
+									label: "Formula",
+									value: bar.map(|shown| if (shown.focus != Resting) shown.source else shown.value),
+									on_input: Engine.handle_by(SheetStore.cells.selected.signal(), |at, text| SheetStore.typed(at, text)),
+									class: "input tabular-nums",
+									attrs: [
 										Engine.test_id("formula-bar"),
 										Engine.ref("formula-bar"),
 										Html.on_blur(Engine.does(SheetStore.blurred)),
-										Engine.class("input tabular-nums"),
 										Engine.attr("placeholder", "=B2+C2"),
 										Html.on_focus(Engine.handle_by({ index: SheetStore.cells.selected.signal(), source: bar.map(|shown| shown.source), keyboard: SheetStore.cells.keyboard.signal() }.Signal, |reading, _| SheetStore.focused_source(reading.index, reading.source, reading.keyboard))),
 										Engine.on_key({ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("Enter"), Engine.Chord.plain("Escape")])) }, SheetApp.key_handler(True)),
 									],
-									Engine.handle_by(SheetStore.cells.selected.signal(), |at, text| SheetStore.typed(at, text)),
-								),
-								Html.p("Typing here writes the selected cell. The grid keeps showing computed values.", "hint"),
+								}),
+								Html.p({ class: "hint" }, ["Typing here writes the selected cell. The grid keeps showing computed values."]),
 							],
 						),
 						Html.div(
-							"grid gap-3 sm:grid-cols-3",
+							{ class: "grid gap-3 sm:grid-cols-3" },
 							[
 								SheetApp.readout("Source", bar.map(|shown| if (shown.source.is_empty()) "(empty)" else shown.source), "bar-source"),
 								# The bar's value tone is read off the same `kind` tag
 								# as the cell's, so a red cell can never sit beside a
 								# black bar.
 								Html.div(
-									"grid min-w-0 gap-1",
+									{ class: "grid min-w-0 gap-1" },
 									[
-										Html.p("Value", "label"),
-										Html.p_s(bar.map(|shown| if (shown.value.is_empty()) "(empty)" else shown.value), [Engine.test_id("bar-value"), Engine.class_s(bar.map(|shown| SheetApp.value_tone_class(shown.kind)))]),
+										Html.p({ class: "label" }, ["Value"]),
+										Html.p({ class: bar.map(|shown| SheetApp.value_tone_class(shown.kind)), attrs: [Engine.test_id("bar-value")] }, [Html.text(bar.map(|shown| if (shown.value.is_empty()) "(empty)" else shown.value))]),
 									],
 								),
 								SheetApp.readout("Depends on", bar.map(|shown| shown.depends), "bar-depends"),
@@ -237,15 +234,14 @@ SheetApp := [].{
 		mode = SheetStore.cells.mode.signal()
 		listing = SheetStore.cells.listing.signal()
 		Html.section(
-			"Sheet controls",
-			"panel",
+			{ label: "Sheet controls", class: "panel" },
 			[
 				Html.div(
-					"panel-head",
+					{ class: "panel-head" },
 					[
-						Html.p("Sheet controls", "panel-title"),
+						Html.p({ class: "panel-title" }, ["Sheet controls"]),
 						Html.div(
-							"toolbar",
+							{ class: "toolbar" },
 							[
 								SheetApp.switch_button(mode.map(mode_button), Engine.does(SheetStore.mode_switched)),
 								SheetApp.switch_button(listing.map(rows_button), Engine.does(SheetStore.rows_switched)),
@@ -257,12 +253,12 @@ SheetApp := [].{
 					],
 				),
 				Html.div(
-					"panel-body",
+					{ class: "panel-body" },
 					[
-						Html.p("Extend the selection with Shift and an arrow key. Paste tab-separated cells into the grid. Formula references stay as written.", "hint"),
-						Html.p_s(SheetStore.cells.range_status.signal(), [Engine.test_id("range-status"), Engine.attr("role", "status"), Engine.class("hint")]),
+						Html.p({ class: "hint" }, ["Extend the selection with Shift and an arrow key. Paste tab-separated cells into the grid. Formula references stay as written."]),
+						Html.p({ class: "hint", attrs: [Engine.test_id("range-status"), Engine.attr("role", "status")] }, [Html.text(SheetStore.cells.range_status.signal())]),
 						Html.div(
-							"stat-grid",
+							{ class: "stat-grid" },
 							[
 								SheetApp.stat_tile("Selection", { table: sheet, index: SheetStore.cells.selected.signal(), keyboard: SheetStore.cells.keyboard.signal() }.Signal.map(|reading| SheetStore.selection(reading.table, reading.keyboard.anchor, reading.index)), "stat-selection"),
 								SheetApp.stat_tile("Selected cell", SheetStore.cells.selected.signal().map(Cells.ref_of), "stat-selected"),
@@ -283,17 +279,16 @@ SheetApp := [].{
 	grid : {} -> Elem(ctx)
 		where [ctx.store : () -> Engine.Reach(ctx, _)]
 	grid = |{}| Html.section(
-		"Sheet grid",
-		"panel",
+		{ label: "Sheet grid", class: "panel" },
 		[
-			Html.div("panel-head", [Html.p("Sheet grid", "panel-title"), Html.p("Numbers right-aligned, text left-aligned, errors in red.", "hint")]),
+			Html.div({ class: "panel-head" }, [Html.p({ class: "panel-title" }, ["Sheet grid"]), Html.p({ class: "hint" }, ["Numbers right-aligned, text left-aligned, errors in red."])]),
 			Html.div(
-				"panel-body",
+				{ class: "panel-body" },
 				[
 					# The cell area scrolls sideways inside the panel; the
 					# page itself never grows a horizontal scrollbar.
 					Html.div(
-						"table-scroll",
+						{ class: "table-scroll" },
 						[
 							Engine.element(
 								"div",
@@ -327,11 +322,10 @@ SheetApp := [].{
 		[Engine.class(SheetApp.page_class), Engine.on_document_key({ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("`").with_ctrl(), Engine.Chord.plain("Escape")])) }, Engine.handle_by({ index: SheetStore.cells.selected.signal(), keyboard: SheetStore.cells.keyboard.signal() }.Signal, |reading, key| if (key.heard == Engine.Chord.plain("`").with_ctrl()) SheetStore.mode_switched else [SheetStore.cells.keyboard.set({ ..reading.keyboard, anchor: reading.index })]))],
 		[
 			Html.section(
-				"Spreadsheet Lite",
-				"app-header",
+				{ label: "Spreadsheet Lite", class: "app-header" },
 				[
 					Engine.element("h1", [Engine.class("app-title")], [Engine.text("Spreadsheet Lite")]),
-					Html.p("A quarterly budget on an 8 by 12 sheet, where every formula is a dependency edge. Editing a cell recomputes only the cells that transitively depend on it.", "app-subtitle"),
+					Html.p({ class: "app-subtitle" }, ["A quarterly budget on an 8 by 12 sheet, where every formula is a dependency edge. Editing a cell recomputes only the cells that transitively depend on it."]),
 				],
 			),
 			Engine.on_post(SheetStore.cells.keyboard.signal().map(|keyboard| keyboard.commands), |commands| commands.map(Engine.command), Engine.ignore({})),

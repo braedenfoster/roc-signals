@@ -293,6 +293,17 @@ Release := [].{
 		\\- **Typed request builders:** `Engine.raw` and `Engine.ask_of` leave the public API; `Engine.gather` now takes `(input -> Ask(output, error))`.
 		\\- **Internal fault class (class 8):** Protocol 26 appends `"internal"` as fault class 8 (`WorkFault.Internal`), distinguishing platform invariant bugs from `app_crash`. Every crash literal in `engine/` and `platform/` carries a host fault prefix, enforced by `check`.
 		\\
+		\\## Breaking: Html elements take props records
+		\\
+		\\Every `Html` element now takes one props record and its children. The paired functions for static text, signals and attributes are gone. A field that takes a signal also takes a literal, and a text literal is a child.
+		\\
+		\\- `Html.p("Hi", "muted")` becomes `Html.p({ class: "muted" }, ["Hi"])`, and `Html.p_s(signal, attrs)` becomes `Html.p({ attrs }, [Html.text(signal)])`. The same applies to `div`, `section`, the headings, `span_s` and `pre_s`.
+		\\- `Html.button(label, attrs, handler)` becomes `Html.button({ attrs, on_click: handler }, [label])`. It replaces `button_s`, `action_button` (use `disabled`), `icon_button` (use `label` and `type: Button`) and `submit_button` (use `type: Submit`).
+		\\- `Html.text_input` and `Html.number_input` become `Html.input`. `Html.label_for` becomes `Html.label`. `textarea`, `checkbox`, `radio`, `select`, `file_input`, `form`, `link`, `dialog` and `popover` keep their names and take named fields.
+		\\- `aria_label`, `aria_describedby`, `zone` and `hidden` take a signal or, for text, a literal. `aria_label_s`, `zone_s` and `hidden_s` are removed, and `href_s` is now `href_maybe`.
+		\\- `Html.Static.text` is now `Html.Static.from_text`, and `Html.InputType.text` is now `Html.InputType.to_str`.
+		\\- `Engine.dialog_element` and `Engine.popover_element` take a signal or a literal as `label`.
+		\\
 		\\## Engine performance and non-terminal service frames
 		\\
 		\\- **256-cell exact read signatures and zero-copy `Engine.state`:** Store-cell read signatures widen from 64 bits to 256 exact bits (4 inline words, zero heap allocation), eliminating mod-64 false-positive wakeups for medium and large stores. `Root(store)` is transiently boxed across turns so nested `Engine.state` / `Row` / `ViewRow` traversals never copy large stores by value, and layer sites skip passes that do not intersect their reads.
@@ -335,7 +346,7 @@ Release := [].{
 		\\
 		\\## Checked links and typed clicks
 		\\
-		\\`Html.link` requires `Web.Link`. Literal destinations are checked during compilation; computed destinations use `Web.Link.from_str` and explicitly handle `UnsupportedScheme`. `Html.href` and `Html.href_s` support custom layouts and explicit absence. Raw attributes keep their semantics.
+		\\`Html.link` requires `Web.Link`. Literal destinations are checked during compilation; computed destinations use `Web.Link.from_str` and explicitly handle `UnsupportedScheme`. `Html.href` and `Html.href_maybe` support custom layouts and explicit absence. Raw attributes keep their semantics.
 		\\
 		\\`Engine.on_click` and button helpers receive `Engine.Click`, carrying modifiers and nearest-link authored href, target and download presence. Use `on_click_with` for synchronous policies. Generic `on("click", ...)` retains its text payload.
 		\\

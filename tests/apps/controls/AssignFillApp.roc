@@ -26,7 +26,7 @@ AssignFillApp := [].{
 			logged = |{ label, kind, on_input, extra }| Engine.element(
 				"input",
 				[
-					Html.aria_label(label),
+					Html.aria_label(Engine.const(label)),
 					Engine.attr("type", kind),
 					Engine.on("focus", state.set_value(|current, value| add_log(current, "${label}:focus:${value}"))),
 					Engine.on("input", state.set_value(|current, value| add_log(on_input(current, value), "${label}:input:${value}"))),
@@ -39,8 +39,8 @@ AssignFillApp := [].{
 				"section",
 				[],
 				[
-					Html.button("Park focus", [], Engine.does([])),
-					Html.button("Clear log", [], state.update(|current| { ..current, log: [] })),
+					Html.button({ on_click: Engine.does([]) }, ["Park focus"]),
+					Html.button({ on_click: state.update(|current| { ..current, log: [] }) }, ["Clear log"]),
 					# Seven assignment types: five controlled + two uncontrolled (testing browser defaults).
 					logged({ label: "Date", kind: "date", on_input: |current, value| { ..current, date: value }, extra: [Engine.attr("maxlength", "3"), Engine.prop_s(Engine.Prop.value, state.signal().map(|current| current.date))] }),
 					logged({ label: "Time", kind: "time", on_input: |current, value| { ..current, time: value }, extra: [Engine.prop_s(Engine.Prop.value, state.signal().map(|current| current.time))] }),

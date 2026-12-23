@@ -71,12 +71,12 @@ Steps := [Steps].{
 	row = |key, step| {
 		steps = Steps.cells.steps
 		Html.li(
-			[Engine.test_id_s(key)],
+			{ attrs: [Engine.test_id_s(key)] },
 			[
-				Html.span_s(step.signal().map(|s| if (s.done) "${s.title} (done)" else s.title), []),
-				Html.button_s(key.map(|k| "Up ${k}"), [], Engine.handle_by({ key, table: steps.signal() }.Engine.Signal, |{ key: k, table }, _| Steps.move_up(table, k))),
-				Html.button_s(key.map(|k| "Down ${k}"), [], Engine.handle_by({ key, table: steps.signal() }.Engine.Signal, |{ key: k, table }, _| Steps.move_down(table, k))),
-				Html.button_s(key.map(|k| "Finish ${k}"), [], step.update(|s| { ..s, done: True })),
+				Html.span({}, [Html.text(step.signal().map(|s| if (s.done) "${s.title} (done)" else s.title))]),
+				Html.button({ on_click: Engine.handle_by({ key, table: steps.signal() }.Engine.Signal, |{ key: k, table }, _| Steps.move_up(table, k)) }, [Html.text(key.map(|k| "Up ${k}"))]),
+				Html.button({ on_click: Engine.handle_by({ key, table: steps.signal() }.Engine.Signal, |{ key: k, table }, _| Steps.move_down(table, k)) }, [Html.text(key.map(|k| "Down ${k}"))]),
+				Html.button({ on_click: step.update(|s| { ..s, done: True }) }, [Html.text(key.map(|k| "Finish ${k}"))]),
 			],
 		)
 	}
@@ -89,14 +89,14 @@ Steps := [Steps].{
 	view = |{}| {
 		steps = Steps.cells.steps
 		Html.div(
-			"plan",
+			{ class: "plan" },
 			[
-				Html.button("Open steps", [], Engine.does([Steps.cells.show.set(Open)])),
-				Html.button("Every step", [], Engine.does([Steps.cells.show.set(Every)])),
-				Html.button("Add Review", [], Engine.does([Steps.add_after("Test", "Review")])),
-				Html.button("Undo", [], Engine.handle_by(steps.signal(), |table, _| Steps.undo(table))),
+				Html.button({ on_click: Engine.does([Steps.cells.show.set(Open)]) }, ["Open steps"]),
+				Html.button({ on_click: Engine.does([Steps.cells.show.set(Every)]) }, ["Every step"]),
+				Html.button({ on_click: Engine.does([Steps.add_after("Test", "Review")]) }, ["Add Review"]),
+				Html.button({ on_click: Engine.handle_by(steps.signal(), |table, _| Steps.undo(table)) }, ["Undo"]),
 				Html.ul(
-					[Engine.test_id("steps")],
+					{ attrs: [Engine.test_id("steps")] },
 					[
 						Engine.ordered_view_where(
 							steps,

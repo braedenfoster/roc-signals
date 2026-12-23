@@ -74,7 +74,7 @@ Scores := [League].{
 		where [ctx.store : () -> Engine.Reach(ctx, _)]
 	board = |{}|
 		Html.ul(
-			[Engine.test_id("board")],
+			{ attrs: [Engine.test_id("board")] },
 			[
 				Engine.table_view_counted(
 					Scores.cells.league.players,
@@ -110,7 +110,7 @@ Scores := [League].{
 							Engine.table_view(
 								Scores.cells.league.players,
 								{ query: Engine.const({ show: Everyone, order: Highest }), plan: Scores.plan, window: Scores.cells.scroll_window.signal() },
-								|_key, player| Html.p_s(player.signal().map(|held| "Scrolled ${held.name} ${held.points.to_str()}"), [Engine.attr("style", "height:28px;line-height:28px;margin:0")]),
+								|_key, player| Html.p({ attrs: [Engine.attr("style", "height:28px;line-height:28px;margin:0")] }, [Html.text(player.signal().map(|held| "Scrolled ${held.name} ${held.points.to_str()}"))]),
 							),
 						],
 					),
@@ -134,19 +134,18 @@ Scores := [League].{
 		# the table knows nothing of.
 		cheer = Engine.state(
 			0.U64,
-			|cheers| Html.button_s(
-				cheers.signal().map2(name.lift(), |count, who| "Cheer ${who} (${count.to_str()})"),
-				[],
-				cheers.update(|count| count + 1),
+			|cheers| Html.button(
+				{ on_click: cheers.update(|count| count + 1) },
+				[Html.text(cheers.signal().map2(name.lift(), |count, who| "Cheer ${who} (${count.to_str()})"))],
 			),
 		)
 		# endregion cheers
 		Html.li(
-			[],
+			{},
 			[
-				Html.span_s(player.signal().map(|held| "${held.name} ${held.points.to_str()}"), []),
-				Html.button_s(name.map(|who| "Point to ${who}"), [], player.update(|held| { ..held, points: held.points + 1 })),
-				Html.button_s(name.map(|who| "Remove ${who}"), [], Engine.handle_by(key, |id, _| [Scores.cells.league.players.update(|table| table.remove(id))])),
+				Html.span({}, [Html.text(player.signal().map(|held| "${held.name} ${held.points.to_str()}"))]),
+				Html.button({ on_click: player.update(|held| { ..held, points: held.points + 1 }) }, [Html.text(name.map(|who| "Point to ${who}"))]),
+				Html.button({ on_click: Engine.handle_by(key, |id, _| [Scores.cells.league.players.update(|table| table.remove(id))]) }, [Html.text(name.map(|who| "Remove ${who}"))]),
 				cheer,
 			],
 		)
@@ -188,19 +187,19 @@ Scores := [League].{
 		players = Scores.cells.league.players
 		window = Scores.cells.window
 		Html.div(
-			"toolbar",
+			{ class: "toolbar" },
 			[
-				Html.button("Everyone", [], Engine.does(Scores.shown(Everyone))),
-				Html.button("Red team", [], Engine.does(Scores.shown(Team(Red)))),
-				Html.button("Lowest first", [], Engine.does([Scores.cells.listing.update(|listing| { ..listing, order: Lowest })])),
-				Html.button("Next three", [], Engine.does([window.update(|at| { ..at, start: at.start + 3 })])),
-				Html.button("First three", [], Engine.does([window.update(|at| { ..at, start: 0 })])),
-				Html.button("Add player", [], Engine.handle_by(Scores.cells.league.next.signal(), |key, _| Scores.joined(key))),
-				Html.button("Point to the first three", [], Engine.does([players.update(|table| Scores.awarded(table, [1, 2, 3]))])),
-				Html.button("Clear the points", [], Engine.does([players.update(|table| table.update_all(|_, player| { ..player, points: 0 }))])),
-				Html.button("New season", [], Engine.does([Scores.cells.league.reset])),
-				Html.button("Show scrolled scores", [], Engine.does([Scores.cells.scrolled.set(True)])),
-				Html.button("Pick players", [], Engine.does([Scores.cells.picking.set(True)])),
+				Html.button({ on_click: Engine.does(Scores.shown(Everyone)) }, ["Everyone"]),
+				Html.button({ on_click: Engine.does(Scores.shown(Team(Red))) }, ["Red team"]),
+				Html.button({ on_click: Engine.does([Scores.cells.listing.update(|listing| { ..listing, order: Lowest })]) }, ["Lowest first"]),
+				Html.button({ on_click: Engine.does([window.update(|at| { ..at, start: at.start + 3 })]) }, ["Next three"]),
+				Html.button({ on_click: Engine.does([window.update(|at| { ..at, start: 0 })]) }, ["First three"]),
+				Html.button({ on_click: Engine.handle_by(Scores.cells.league.next.signal(), |key, _| Scores.joined(key)) }, ["Add player"]),
+				Html.button({ on_click: Engine.does([players.update(|table| Scores.awarded(table, [1, 2, 3]))]) }, ["Point to the first three"]),
+				Html.button({ on_click: Engine.does([players.update(|table| table.update_all(|_, player| { ..player, points: 0 }))]) }, ["Clear the points"]),
+				Html.button({ on_click: Engine.does([Scores.cells.league.reset]) }, ["New season"]),
+				Html.button({ on_click: Engine.does([Scores.cells.scrolled.set(True)]) }, ["Show scrolled scores"]),
+				Html.button({ on_click: Engine.does([Scores.cells.picking.set(True)]) }, ["Pick players"]),
 			],
 		)
 	}
@@ -220,7 +219,7 @@ Scores := [League].{
 				Engine.table_view(
 					Scores.cells.league.players,
 					{ query: Engine.const({ show: Everyone, order: Highest }), plan: Scores.plan, window: Engine.const({ start: 0, count: 3 }) },
-					|_key, player| Html.span_s(player.signal().map(|held| "${held.name} "), []),
+					|_key, player| Html.span({}, [Html.text(player.signal().map(|held| "${held.name} "))]),
 				),
 			],
 		)
@@ -235,14 +234,14 @@ Scores := [League].{
 	picks = |{}| {
 		picked = Engine.keyed_table(Scores.cells.picked, |held| if (held.is_ok()) "picked" else "")
 		Html.ul(
-			[Engine.test_id("picks")],
+			{ attrs: [Engine.test_id("picks")] },
 			[
 				Engine.table_view(
 					Scores.cells.league.players,
 					{ query: Engine.const({ show: Everyone, order: Highest }), plan: Scores.plan, window: Engine.const(Engine.every_row) },
 					|key, player| Html.li(
-						[Engine.class_s(picked.select()), Engine.test_id_s(key.map(|id| "pick-${id.to_str()}"))],
-						[Html.button_s(player.signal().map(|held| "Pick ${held.name}"), [], Engine.handle_by(key, |id, _| [Scores.cells.picked.update(|table| Scores.toggled(table, id))]))],
+						{ class: picked.select(), attrs: [Engine.test_id_s(key.map(|id| "pick-${id.to_str()}"))] },
+						[Html.button({ on_click: Engine.handle_by(key, |id, _| [Scores.cells.picked.update(|table| Scores.toggled(table, id))]) }, [Html.text(player.signal().map(|held| "Pick ${held.name}"))])],
 					),
 				),
 			],
@@ -259,12 +258,12 @@ Scores := [League].{
 	## evaluated on every write of the table.
 	size : {} -> Elem(ctx)
 		where [ctx.store : () -> Engine.Reach(ctx, _)]
-	size = |{}| Html.p_s(Scores.cells.league.players.signal().map(|table| "${table.len().to_str()} players"), [Engine.test_id("size")])
+	size = |{}| Html.p({ attrs: [Engine.test_id("size")] }, [Html.text(Scores.cells.league.players.signal().map(|table| "${table.len().to_str()} players"))])
 	# endregion reader
 
 	## The page: the buttons, the count, the podium and the board.
 	view : {} -> Elem(Engine.StoreRoot(_))
-	view = |{}| Html.div("scores", [Scores.toolbar({}), Scores.size({}), Scores.podium({}), Scores.board({}), Engine.when(Scores.cells.scrolled.signal(), || Scores.scroll_board({}), || Engine.text("")), Engine.when(Scores.cells.picking.signal(), || Scores.picks({}), || Engine.text(""))])
+	view = |{}| Html.div({ class: "scores" }, [Scores.toolbar({}), Scores.size({}), Scores.podium({}), Scores.board({}), Engine.when(Scores.cells.scrolled.signal(), || Scores.scroll_board({}), || Engine.text("")), Engine.when(Scores.cells.picking.signal(), || Scores.picks({}), || Engine.text(""))])
 }
 
 # region expects

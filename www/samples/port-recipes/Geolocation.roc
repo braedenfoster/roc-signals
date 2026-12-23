@@ -26,15 +26,15 @@ Geolocation := [].{
 
 	view : {} -> Engine.Elem(ctx)
 	view = |_| Html.div(
-		"recipe",
+		{ class: "recipe" },
 		[
 			CallView.view({ label: "Find location", test_id: "location-result", port: Geolocation.ports.locate, argument: Engine.const({}), show: show }),
 			Engine.state(
 				{ following: False, text: "Location watch stopped" },
 				|state| Html.div(
-					"location-watch",
+					{ class: "location-watch" },
 					[
-						Html.button("Toggle location watch", [], state.update(|s| { ..s, following: !s.following })),
+						Html.button({ on_click: state.update(|s| { ..s, following: !s.following }) }, ["Toggle location watch"]),
 						Engine.when(
 							state.signal().map(|s| s.following),
 							|| Engine.watch(
@@ -51,7 +51,7 @@ Geolocation := [].{
 							),
 							|| Engine.text(""),
 						),
-						Html.p_s(state.signal().map(|s| s.text), [Engine.test_id("position-result")]),
+						Html.p({ attrs: [Engine.test_id("position-result")] }, [Html.text(state.signal().map(|s| s.text))]),
 					],
 				),
 			),

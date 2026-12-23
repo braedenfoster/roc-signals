@@ -29,10 +29,10 @@ Display := [].{
 	view = |_| Engine.state(
 		{ fullscreen: False, awake: False, wake: Engine.outbox({}) },
 		|state| Html.div(
-			"recipe",
+			{ class: "recipe" },
 			[
 				CommandView.view({ label: "Enter fullscreen", port: Display.ports.fullscreen, argument: Engine.const({}) }),
-				Html.button("Toggle wake lock", [], state.update(|s| { ..s, wake: s.wake.post(!s.awake) })),
+				Html.button({ on_click: state.update(|s| { ..s, wake: s.wake.post(!s.awake) }) }, ["Toggle wake lock"]),
 				Engine.on_post(state.signal().map(|s| s.wake), |wanted| [Engine.command(Display.ports.wake.send(wanted))], Engine.ignore({})),
 				Engine.watch(
 					Engine.const({}),
@@ -54,8 +54,8 @@ Display := [].{
 						},
 					),
 				),
-				Html.p_s(state.signal().map(|s| if (s.fullscreen) "Fullscreen" else "Windowed"), [Engine.test_id("fullscreen-result")]),
-				Html.p_s(state.signal().map(|s| if (s.awake) "Wake lock held" else "Wake lock released"), [Engine.test_id("wake-result")]),
+				Html.p({ attrs: [Engine.test_id("fullscreen-result")] }, [Html.text(state.signal().map(|s| if (s.fullscreen) "Fullscreen" else "Windowed"))]),
+				Html.p({ attrs: [Engine.test_id("wake-result")] }, [Html.text(state.signal().map(|s| if (s.awake) "Wake lock held" else "Wake lock released"))]),
 			],
 		),
 	)

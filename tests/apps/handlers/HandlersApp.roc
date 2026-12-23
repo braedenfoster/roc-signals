@@ -40,7 +40,7 @@ HandlersApp := [].{
 
 	## A line naming a value, read by a reader with test id `name`.
 	reader : Str, Signal(ctx, Str) -> Elem(ctx)
-	reader = |name, v| Html.p_s(v.map(|s| "${name}=${s}"), [Engine.test_id(name)])
+	reader = |name, v| Html.p({ attrs: [Engine.test_id(name)] }, [Html.text(v.map(|s| "${name}=${s}"))])
 
 	## A packaged picker with private open state. Its owner passes down what
 	## to do when a date is picked; the click closes the picker as well.
@@ -48,7 +48,7 @@ HandlersApp := [].{
 	picker = |picked| Engine.state(
 		True,
 		|open| Html.div(
-			"picker",
+			{ class: "picker" },
 			[
 				HandlersApp.reader("picker", open.signal().map(|o| if (o) "open" else "closed")),
 				Engine.element("button", [Engine.on_click(open.update(|_| False).also(picked.lift()))], [Engine.text("Pick 3rd")]),
@@ -62,12 +62,12 @@ HandlersApp := [].{
 	owner = |date| Engine.state(
 		0.I64,
 		|other| Html.div(
-			"owner",
+			{ class: "owner" },
 			[
 				HandlersApp.reader("date", date.lift().signal()),
 				HandlersApp.reader("other", other.signal().map(|n| n.to_str())),
 				HandlersApp.picker(date.lift().update(|_| "3rd")),
-				Html.button("Both", [], date.lift().update(|d| "${d}!").also(other.update(|n| n + 1))),
+				Html.button({ on_click: date.lift().update(|d| "${d}!").also(other.update(|n| n + 1)) }, ["Both"]),
 			],
 		),
 	)
@@ -77,10 +77,10 @@ HandlersApp := [].{
 	counter = |_| Engine.state(
 		0.I64,
 		|n| Html.div(
-			"counter",
+			{ class: "counter" },
 			[
 				HandlersApp.reader("n", n.signal().map(|v| v.to_str())),
-				Html.button("n+1, then double", [], n.update(|v| v.plus_wrap(1)).also(n.update(|v| v.times_wrap(2)))),
+				Html.button({ on_click: n.update(|v| v.plus_wrap(1)).also(n.update(|v| v.times_wrap(2))) }, ["n+1, then double"]),
 			],
 		),
 	)
@@ -90,7 +90,7 @@ HandlersApp := [].{
 	answers = |count| Engine.state(
 		"",
 		|log| Html.div(
-			"answers",
+			{ class: "answers" },
 			[
 				HandlersApp.reader("count", count.lift().signal().map(|v| v.to_str())),
 				HandlersApp.reader("log", log.signal()),
@@ -114,10 +114,10 @@ HandlersApp := [].{
 				|inner| {
 					seen = inner.signal().map2(doubled.lift(), |i, d| "${i.to_str()}/${d.to_str()}")
 					Html.div(
-						"pair",
+						{ class: "pair" },
 						[
 							HandlersApp.reader("pair", seen),
-							Html.button("Raise both", [], inner.update(|n| n + 1).also(outer.lift().lift().update(|n| n + 1))),
+							Html.button({ on_click: inner.update(|n| n + 1).also(outer.lift().lift().update(|n| n + 1)) }, ["Raise both"]),
 							Engine.watch_changes(seen, |text| [Engine.command(Engine.title("pair ${text}")), Engine.timer(10)], Engine.ignore({})),
 						],
 					)
@@ -140,7 +140,7 @@ HandlersApp := [].{
 	mixed = |_| Engine.state(
 		0.I64,
 		|outer| Html.div(
-			"mixed",
+			{ class: "mixed" },
 			[
 				Engine.state(0.I64, |aside| HandlersApp.reader("aside", aside.signal().map(|n| n.to_str()))),
 				Engine.state(
@@ -150,10 +150,10 @@ HandlersApp := [].{
 						|doubled| {
 							seen = outer.lift().lift().signal().map2(doubled, |o, d| "${o.to_str()}/${d.to_str()}")
 							Html.div(
-								"pairing",
+								{ class: "pairing" },
 								[
 									HandlersApp.reader("mixed", seen),
-									Html.button("Raise outer and inner", [], inner.lift().update(|n| n + 1).also(outer.lift().lift().update(|n| n + 1))),
+									Html.button({ on_click: inner.lift().update(|n| n + 1).also(outer.lift().lift().update(|n| n + 1)) }, ["Raise outer and inner"]),
 									Engine.watch_changes(seen, |text| [Engine.command(Engine.title("mixed ${text}")), Engine.timer(10)], Engine.ignore({})),
 								],
 							)
@@ -184,17 +184,17 @@ HandlersApp := [].{
 				Engine.each(
 					rows.signal().map(|list| Engine.Rows.distinct(list, |row| row.id)),
 					|r| Html.li(
-						[],
+						{},
 						[
 							Engine.state(
 								0.I64,
 								|clicks| {
 									seen = clicks.signal().map2(r.field(|row| row.stars).lift(), |c, s| "${c.to_str()}/${s.to_str()}")
 									Html.div(
-										"rated",
+										{ class: "rated" },
 										[
-											Html.p_s(seen, [Engine.test_id_s(r.key().lift())]),
-											Html.button_s(r.key().lift().map(|k| "Rate ${k}"), [], clicks.update(|n| n + 1).also(rows.lift_row().lift().update_by(r.key().lift(), HandlersApp.starred))),
+											Html.p({ attrs: [Engine.test_id_s(r.key().lift())] }, [Html.text(seen)]),
+											Html.button({ on_click: clicks.update(|n| n + 1).also(rows.lift_row().lift().update_by(r.key().lift(), HandlersApp.starred)) }, [Html.text(r.key().lift().map(|k| "Rate ${k}"))]),
 											Engine.watch_changes(seen.map2(r.key().lift(), |text, k| "${k} ${text}"), |text| [Engine.command(Engine.title("rated ${text}")), Engine.timer(10)], Engine.ignore({})),
 										],
 									)
@@ -217,15 +217,15 @@ HandlersApp := [].{
 			outer.signal().map(|o| o.shown == Open),
 			|| Engine.state(
 				0.I64,
-				|inner| Html.button("Close", [], inner.update(|n| n + 1).also(outer.lift().update(|o| { ..o, shown: Closed }))),
+				|inner| Html.button({ on_click: inner.update(|n| n + 1).also(outer.lift().update(|o| { ..o, shown: Closed })) }, ["Close"]),
 			),
 			|| Engine.derive(
 				Engine.const(0.I64),
 				|_| Html.div(
-					"closed",
+					{ class: "closed" },
 					[
 						HandlersApp.reader("presses", outer.lift().signal().map(|o| o.presses.to_str())),
-						Html.button("Press", [], outer.lift().update(|o| { ..o, presses: o.presses + 1 })),
+						Html.button({ on_click: outer.lift().update(|o| { ..o, presses: o.presses + 1 }) }, ["Press"]),
 					],
 				),
 			),
@@ -236,7 +236,7 @@ HandlersApp := [].{
 	program = Engine.program_boot(
 		{},
 		|boot| Html.div(
-			"handlers",
+			{ class: "handlers" },
 			[
 				HandlersApp.presses({}),
 				HandlersApp.menus({}),
@@ -264,7 +264,7 @@ HandlersApp := [].{
 			[Engine.on_document_key({ on: Up, keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("Enter")])) }, ups.update(|n| n + 1))],
 			[
 				Engine.element("a", [Html.aria_label("Next keyboard document"), Engine.attr("href", "/next-keyboard-document")], [Engine.text("Next keyboard document")]),
-				Html.p_s(ups.signal().map(|n| n.to_str()), [Engine.test_id("document-key-ups")]),
+				Html.p({ attrs: [Engine.test_id("document-key-ups")] }, [Html.text(ups.signal().map(|n| n.to_str()))]),
 				Engine.element("p", [Engine.test_id("keyboard-document-url")], [Engine.text(url)]),
 			],
 		),
@@ -285,10 +285,10 @@ HandlersApp := [].{
 				],
 				[
 					Engine.element("span", [Engine.on_document_key({ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("F4")])) }, append("shell"))], []),
-					Html.p_s(state.signal().map(|s| s.log), [Engine.test_id("key-log")]),
+					Html.p({ attrs: [Engine.test_id("key-log")] }, [Html.text(state.signal().map(|s| s.log))]),
 					Engine.element("button", [Engine.test_id("key-inner"), Engine.on_key({ keymap: state.signal().map(|s| if (s.inner) Engine.Keymap.prevent([Engine.Chord.plain("F3")]) else Engine.Keymap.prevent([])) }, append("inner"))], [Engine.text("Key target")]),
-					Html.button("Toggle keymap", [], state.update(|s| { ..s, inner: !s.inner })),
-					Html.button("Toggle shortcut scope", [], state.update(|s| { ..s, modal: !s.modal })),
+					Html.button({ on_click: state.update(|s| { ..s, inner: !s.inner }) }, ["Toggle keymap"]),
+					Html.button({ on_click: state.update(|s| { ..s, modal: !s.modal }) }, ["Toggle shortcut scope"]),
 					Engine.when(state.signal().map(|s| s.modal), || Engine.element("aside", [Engine.on_document_key({ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("F4")])) }, append("modal"))], [Engine.text("Shortcut scope")]), || Engine.text("")),
 					Engine.each(Engine.const(Engine.Rows.distinct(["one", "two"], |key| key)), |row| Engine.element("button", [Engine.test_id_s(row.key().map(|key| "key-row-${key}")), Engine.on_key({ keymap: row.key().map(|key| Engine.Keymap.prevent([Engine.Chord.plain(if (key == "one") "F5" else "F6")])) }, state.lift_row().update(|s| { ..s, log: "${s.log}row;" }))], [Engine.text_s(row.key())])),
 					Engine.element("div", [Html.aria_label("Keyboard editable"), Engine.attr("contenteditable", "true")], [Engine.text("Editable host")]),
@@ -311,12 +311,12 @@ HandlersApp := [].{
 			logged = |label| events.update(|log| "${log}${label};")
 			heard = ["pointerdown", "mousedown", "focus", "pointerup", "mouseup", "auxclick", "click"].map(|event| Engine.on(event, logged(event.text())))
 			Html.div(
-				"",
+				{},
 				[
 					Engine.element("button", heard.concat([Html.aria_label("Menu target"), Engine.on("contextmenu", logged("contextmenu"))]), [Engine.text("Menu target")]),
 					Engine.element("p", [Html.aria_label("Own menu target"), Engine.on_with("contextmenu", { prevent: Bool.True }, logged("own-menu"))], [Engine.text("Own menu target")]),
 					Engine.element("button", [Html.aria_label("Disabled menu target"), Engine.attr("disabled", ""), Engine.on("contextmenu", logged("disabled"))], [Engine.text("Disabled menu target")]),
-					Html.p_s(events.signal(), [Engine.test_id("menu-events")]),
+					Html.p({ attrs: [Engine.test_id("menu-events")] }, [Html.text(events.signal())]),
 				],
 			)
 		},
@@ -328,16 +328,16 @@ HandlersApp := [].{
 	composer = |_props| Engine.state(
 		{ draft: "", sent: "" },
 		|state| Html.div(
-			"",
+			{},
 			[
-				Html.textarea(
-					Engine.const("Composer"),
-					state.signal().map(|s| s.draft),
-					[Engine.attr("maxlength", "12"), Engine.on_key({ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("Enter").with_ctrl()])) }, state.update(|s| { ..s, sent: "${s.sent}[${s.draft}]" }))],
-					state.set_value(|s, draft| { ..s, draft }),
-				),
+				Html.textarea({
+					label: "Composer",
+					value: state.signal().map(|s| s.draft),
+					on_input: state.set_value(|s, draft| { ..s, draft }),
+					attrs: [Engine.attr("maxlength", "12"), Engine.on_key({ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("Enter").with_ctrl()])) }, state.update(|s| { ..s, sent: "${s.sent}[${s.draft}]" }))],
+				}),
 				Engine.element("textarea", [Html.aria_label("Read-only composer"), Engine.attr("readonly", "")], []),
-				Html.p_s(state.signal().map(|s| s.sent), [Engine.test_id("composer-sent")]),
+				Html.p({ attrs: [Engine.test_id("composer-sent")] }, [Html.text(state.signal().map(|s| s.sent))]),
 			],
 		),
 	)
@@ -349,11 +349,11 @@ HandlersApp := [].{
 	presses = |_props| Engine.state(
 		"",
 		|events| Html.div(
-			"",
+			{},
 			[
 				Engine.element("button", ["pointermove", "mousemove", "pointerdown", "mousedown", "focus", "pointerup", "mouseup", "click"].map(|event| Engine.on(event, events.update(|log| "${log}${event.text()};"))).concat([Html.aria_label("Record click")]), [Engine.text("Record click")]),
 				Engine.element("button", ["pointermove", "mousemove", "pointerdown", "mousedown", "focus", "pointerup", "mouseup", "click"].map(|event| Engine.on_with(event, { prevent: event == "pointerdown" }, events.update(|log| "${log}${event.text()};"))).concat([Html.aria_label("Record prevented click")]), [Engine.text("Record prevented click")]),
-				Html.p_s(events.signal(), [Engine.test_id("press-events")]),
+				Html.p({ attrs: [Engine.test_id("press-events")] }, [Html.text(events.signal())]),
 			],
 		),
 	)

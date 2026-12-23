@@ -43,8 +43,7 @@ ArticlePage := [].{
 		session = AppStore.cells.session.signal()
 		target = art.story.signal().map2(session, |s, who| { slug: s.slug(), token: who.token() })
 		Html.section(
-			"Article",
-			Styles.wide_page,
+			{ label: "Article", class: Engine.const(Styles.wide_page) },
 			[
 				Story.load(art.story.state()),
 				Comments.load(art.comments.state()),

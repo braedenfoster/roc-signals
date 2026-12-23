@@ -178,10 +178,9 @@ for example to run two tasks at once.
 
 After Tailwind writes `www/static/signals.css`, the `site` task checks the
 examples' class literals against that stylesheet: a string literal given as
-the class argument of `Engine.class` or of any `Html` function that passes
-one of its parameters to `Engine.class` (found in `platform/Html.roc`, so a
-new constructor is checked with no other edit), and one given to a record
-field named `class`, as an app's props carry it. Fixed `class` attributes in
+the argument of `Engine.class` or `Engine.class_s`, and one given to a record
+field named `class`, bare or through `Engine.const`, as `Html` elements and an
+app's own props take it. Fixed `class` attributes in
 explicit `Html.Markup` and `Svg.Markup` declarations and literal suffixes are
 also checked with the pinned markup parser. Whole dynamic attribute holes
 remain dynamic; ordinary strings containing HTML remain prose. Roc escapes,
@@ -1312,7 +1311,7 @@ A `wasm32` row substitutes an optimizer for development Wasm: builders
 print `SKIP` for the unavailable profile, every story and contract still
 runs, summaries identify the substituted Wasm and allocation guards use its
 expectations. An `app-build` row adds a flag to every app build and test,
-and an `app-lowering` or `wasm-dev-lowering` row adds one to an app's
+a `store-page` row changes only the Store preview's builds, and an `app-lowering` or `wasm-dev-lowering` row adds one to an app's
 builds, or only to its development Wasm. A row stays only while a compiler
 the repository builds with, the scripts' pinned `roc-stable` or CI's latest
 nightly, is affected; retire it with its compiler.
@@ -1490,6 +1489,8 @@ Count stays at 3 and bonus stays at 5.
 The flag builds `dev.roc` and serves a built-in page with an empty
 `#app` div. This page runs without workers, so Roc 0.1.0 can use `--opt=dev`
 even when ordinary builds need the worker compatibility fallback.
+On Roc 0.1.0 these builds use `--no-cache`, because a cached development
+build can keep the old text after an edit. Each takes about 2.5 seconds.
 The server sends a Store event after successful Roc builds.
 A compiler error shows an overlay. Save a correction to retry.
 A page refresh, server restart or asset edit resets the session.

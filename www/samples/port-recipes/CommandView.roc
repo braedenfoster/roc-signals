@@ -9,9 +9,9 @@ CommandView := [].{
 	view = |props| Engine.state(
 		Engine.outbox({}),
 		|state| Html.div(
-			"recipe-command",
+			{ class: "recipe-command" },
 			[
-				Html.button(props.label, [], state.update(|box| box.post({}))),
+				Html.button({ on_click: state.update(|box| box.post({})) }, [Engine.text(props.label)]),
 				Engine.on_post_by(state.signal(), props.argument.lift(), |argument, _| [Engine.command(props.port.send(argument))], Engine.ignore({})),
 			],
 		),

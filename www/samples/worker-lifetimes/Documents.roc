@@ -69,13 +69,13 @@ Documents := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"documents",
+			{ class: "documents" },
 			[
 				Documents.rows(st),
-				Html.button("Add document", [], st.update(Documents.add)),
-				Html.button("Statistics", [], st.update(|s| { ..s, panel: !s.panel })),
+				Html.button({ on_click: st.update(Documents.add) }, ["Add document"]),
+				Html.button({ on_click: st.update(|s| { ..s, panel: !s.panel }) }, ["Statistics"]),
 				Documents.panel(st),
-				Html.p_s(v.map(|s| s.report), [Engine.test_id("report")]),
+				Html.p({ attrs: [Engine.test_id("report")] }, [Html.text(v.map(|s| s.report))]),
 			],
 		)
 	}
@@ -91,7 +91,7 @@ Documents := [].{
 	rows : State(Ctx, S) -> Elem(Ctx)
 	rows = |st|
 		Html.ul(
-			[],
+			{},
 			[Engine.each(st.signal().map(|s| Engine.Rows.distinct(s.docs, |d| d.id)), |row_ref| Documents.row(st, row_ref))],
 		)
 
@@ -100,15 +100,15 @@ Documents := [].{
 		st = st0.lift_row()
 		id = row_ref.key()
 		Html.li(
-			[],
+			{},
 			[
-				Html.span_s(row_ref.field(|d| d.text), []),
+				Html.span({}, [Html.text(row_ref.field(|d| d.text))]),
 				Worker.resource(
 					Documents.count,
 					row_ref.field(|d| d.text),
-					|remote| Html.p_s(remote.map(Documents.show_count), [Engine.test_id_s(id.map(|k| "words-${k}").lift())]),
+					|remote| Html.p({ attrs: [Engine.test_id_s(id.map(|k| "words-${k}").lift())] }, [Html.text(remote.map(Documents.show_count))]),
 				),
-				Html.button_s(id.map(|k| "Remove ${k}"), [], st.update_by(id, |s, k| { ..s, docs: s.docs.keep_if(|d| d.id != k) })),
+				Html.button({ on_click: st.update_by(id, |s, k| { ..s, docs: s.docs.keep_if(|d| d.id != k) }) }, [Html.text(id.map(|k| "Remove ${k}"))]),
 			],
 		)
 	}
@@ -143,25 +143,25 @@ Documents := [].{
 			v.map(|s| s.panel),
 			||
 				Html.section(
-					"Statistics",
-					"panel",
+					{ label: "Statistics", class: "panel" },
 					[
 						Worker.resource(
 							Documents.tally,
 							v.map(|s| s.docs.map(|d| d.text)),
-							|remote| Html.p_s(remote.map(Documents.show_totals), [Engine.test_id("totals")]),
+							|remote| Html.p({ attrs: [Engine.test_id("totals")] }, [Html.text(remote.map(Documents.show_totals))]),
 						),
 						Html.button(
-							"Export",
-							[],
-							st.update(
-								|s| {
-									..s,
-									presses: s.presses + 1,
-									ask: Export({ press: s.presses + 1, docs: s.docs }),
-									report: "Exporting…",
-								},
-							),
+							{
+								on_click: st.update(
+									|s| {
+										..s,
+										presses: s.presses + 1,
+										ask: Export({ press: s.presses + 1, docs: s.docs }),
+										report: "Exporting…",
+									},
+								),
+							},
+							["Export"],
 						),
 						# Asks for a report each time "Export" is pressed,
 						# never for the value the panel was opened with.

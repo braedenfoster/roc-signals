@@ -12,9 +12,17 @@ import MarkupLiteral
 ##
 ## Every helper is generic in the context `ctx`, so it works at the top level,
 ## inside a `state` or `derive` body and in a row of an `each` or a `table_view`.
-## Controls take their accessible name as `aria-label`, which spec `label` and
-## `role` locators match. Signals keep the DOM in step with state; plain
-## `Str` arguments are static.
+##
+## An element takes a props record and its children:
+## `Html.button({ class: "button", on_click: save }, ["Save"])`. A field left
+## out adds nothing, and a misspelt one is a type error. A field that takes a
+## signal also takes a literal, which is static; wrap any other fixed value in
+## `Engine.const`. Controls require a `label`, their accessible name.
+##
+## Import the names a view uses most, `import pf.Html exposing [div, p]`, and
+## qualify the rest. A parameter or local of the same name hides an imported
+## element without a warning, so qualify `Html.label`, `Html.input`,
+## `Html.select` and `Html.form`, which are common names for app data.
 Html := [].{
 
 	## A checked element fragment with text signals bound to whole text or
@@ -59,8 +67,8 @@ Html := [].{
 			.map_err(|BadLiteral(note)| BadQuotedBytes(note))
 
 		## Show computed text as text, with no HTML interpretation.
-		text : Str -> Static
-		text = |value| Static.Escaped(value)
+		from_text : Str -> Static
+		from_text = |value| Static.Escaped(value)
 	}
 
 	## Readiness while waiting, True by default. Once the live body mounts,
@@ -123,8 +131,8 @@ Html := [].{
 		from_quote = |keyword| InputType.from_str(keyword).map_err(|NotAnInputType(note)| BadQuotedBytes(note))
 
 		## Render the canonical lowercase keyword the browser understands.
-		text : InputType -> Str
-		text = |kind| match kind {
+		to_str : InputType -> Str
+		to_str = |kind| match kind {
 			Hidden => "hidden"
 			Text => "text"
 			Search => "search"
@@ -156,35 +164,381 @@ Html := [].{
 	## The three HTML hidden states; UntilFound lets browser search reveal it.
 	Hidden : [Shown, Hidden, UntilFound]
 
-	## Set a fixed hidden state using explicit absence or its HTML keyword.
-	hidden : Hidden -> Attr(ctx)
-	hidden = |value| Engine.attr_presence("hidden", Engine.const(hidden_presence(value)))
-
-	## Let the hidden state follow a signal without treating text as Boolean.
-	hidden_s : Signal(ctx, Hidden) -> Attr(ctx)
-	hidden_s = |value| Engine.attr_presence("hidden", value.map(hidden_presence))
-
 	## Encode Boolean presence: false removes this named attribute, true keeps
 	## it with empty text. The name itself remains grammar-checked raw input;
 	## this helper does not claim every name is an HTML Boolean attribute.
 	boolean : Engine.AttrName, Signal(ctx, Bool) -> Attr(ctx)
 	boolean = |name, value| Engine.attr_presence(name, value.map(|present| if (present) Present("") else Absent))
 
+	# ------------------------------------------------------------ elements
+
+	## What every element takes beside its children; `{}` for none of it.
+	##
+	## - `class`: the CSS classes, as a literal or a signal.
+	## - `label`: the accessible name (`aria-label`), for an element whose
+	##   content does not already name it. Spec `label` and `role` locators
+	##   match it.
+	## - `attrs`: any other attribute or handler. Give each attribute once:
+	##   nothing reports one that repeats a field.
+	Props(ctx) := {
+		class ?: Signal(ctx, Str),
+		label ?: Signal(ctx, Str),
+		attrs : List(Attr(ctx)) ?? [],
+	}
+
+	## A text node that follows a signal, such as `text(count)`. Among children
+	## a literal needs no `text`: write `"Save"` or `"${count} items"`. For a
+	## computed `Str`, use `Engine.text`.
+	text : Signal(ctx, a) -> Elem(ctx)
+		where [a.to_str : a -> Str]
+	text = |value| Engine.text_s(value.to_text_signal())
+
+	## A `div`, as `div({ class: "toolbar" }, [...])`.
+	div : Props(ctx), List(Elem(ctx)) -> Elem(ctx)
+	div = |props, children| Engine.element("div", common(props), children)
+
+	## A region of the page. Its accessible name is required and is not shown:
+	## for a visible title, put a heading among the children.
+	SectionProps(ctx) := {
+		label : Signal(ctx, Str),
+		class ?: Signal(ctx, Str),
+		attrs : List(Attr(ctx)) ?? [],
+	}
+
+	## A named region, as `section({ label: "Team" }, [...])`.
+	section : SectionProps(ctx), List(Elem(ctx)) -> Elem(ctx)
+	section = |props, children| Engine.element("section", [Html.aria_label(props.label)].concat(optional(props.?class, Engine.class_s)).concat(props.attrs), children)
+
+	## A top-level heading.
+	h1 : Props(ctx), List(Elem(ctx)) -> Elem(ctx)
+	h1 = |props, children| Engine.element("h1", common(props), children)
+
+	## A second-level heading.
+	h2 : Props(ctx), List(Elem(ctx)) -> Elem(ctx)
+	h2 = |props, children| Engine.element("h2", common(props), children)
+
+	## A third-level heading.
+	h3 : Props(ctx), List(Elem(ctx)) -> Elem(ctx)
+	h3 = |props, children| Engine.element("h3", common(props), children)
+
+	## A paragraph, as `p({}, ["${count} items"])`.
+	p : Props(ctx), List(Elem(ctx)) -> Elem(ctx)
+	p = |props, children| Engine.element("p", common(props), children)
+
+	## A run of text inside a line.
+	span : Props(ctx), List(Elem(ctx)) -> Elem(ctx)
+	span = |props, children| Engine.element("span", common(props), children)
+
+	## Preformatted text.
+	pre : Props(ctx), List(Elem(ctx)) -> Elem(ctx)
+	pre = |props, children| Engine.element("pre", common(props), children)
+
+	## An unordered list; its children are usually `li` elements or an `each`.
+	ul : Props(ctx), List(Elem(ctx)) -> Elem(ctx)
+	ul = |props, children| Engine.element("ul", common(props), children)
+
+	## A list item.
+	li : Props(ctx), List(Elem(ctx)) -> Elem(ctx)
+	li = |props, children| Engine.element("li", common(props), children)
+
+	## A link's checked destination beside the common props. A literal `href` is
+	## checked while compiling; build a computed one with `Web.Link.from_str`.
+	LinkProps(ctx) := {
+		href : Web.Link,
+		class ?: Signal(ctx, Str),
+		label ?: Signal(ctx, Str),
+		attrs : List(Attr(ctx)) ?? [],
+	}
+
+	## A link, as `link({ href: "/guide" }, ["Guide"])`. Following it is ordinary
+	## browser navigation. An `href` among `attrs` is a contract error.
+	link : LinkProps(ctx), List(Elem(ctx)) -> Elem(ctx)
+	link = |props, children| EngineMarkup.checked_link(props.href, optional(props.?label, Html.aria_label).concat(optional(props.?class, Engine.class_s)).concat(props.attrs), children)
+
+	## A caption's control: `for_id` is the `id` of the control it names.
+	LabelProps(ctx) := {
+		for_id : Signal(ctx, Str),
+		class ?: Signal(ctx, Str),
+		attrs : List(Attr(ctx)) ?? [],
+	}
+
+	## A caption for a control, as `label({ for_id: "format" }, ["Format"])`.
+	## Import it qualified: `label` is also a common name for app data.
+	label : LabelProps(ctx), List(Elem(ctx)) -> Elem(ctx)
+	label = |props, children| Engine.element("label", [Engine.attr_s("for", props.for_id)].concat(optional(props.?class, Engine.class_s)).concat(props.attrs), children)
+
 	## A dialog's controlled state and the handler that accepts browser closes.
-	DialogProps(ctx) := { open : Signal(ctx, Bool), on_close : HandlerOf(ctx, Bool), modal : [Modal, NonModal] ?? Modal }
+	## `on_close` receives the state at dispatch.
+	DialogProps(ctx) := {
+		label : Signal(ctx, Str),
+		open : Signal(ctx, Bool),
+		on_close : HandlerOf(ctx, Bool),
+		modal : [Modal, NonModal] ?? Modal,
+		class ?: Signal(ctx, Str),
+		attrs : List(Attr(ctx)) ?? [],
+	}
 
 	## A named dialog whose content lives only while open. Native modality
-	## supplies focus and inertness; on_close receives the state at dispatch.
-	dialog : Str, DialogProps(ctx), List(Attr(ctx)), List(Elem(ctx)) -> Elem(ctx)
-	dialog = |label, props, attrs, children| Engine.dialog_element({ label, open: props.open, on_close: props.on_close, modal: props.modal, attrs, children })
+	## supplies focus and inertness.
+	dialog : DialogProps(ctx), List(Elem(ctx)) -> Elem(ctx)
+	dialog = |props, children| Engine.dialog_element({ label: props.label, open: props.open, on_close: props.on_close, modal: props.modal, attrs: optional(props.?class, Engine.class_s).concat(props.attrs), children })
 
 	## A popover's controlled state, toggle echo and automatic dismissal policy.
-	PopoverProps(ctx) := { open : Signal(ctx, Bool), on_toggle : HandlerOf(ctx, Bool), dismiss : [Auto, Manual] ?? Auto }
+	PopoverProps(ctx) := {
+		label : Signal(ctx, Str),
+		open : Signal(ctx, Bool),
+		on_toggle : HandlerOf(ctx, Bool),
+		dismiss : [Auto, Manual] ?? Auto,
+		class ?: Signal(ctx, Str),
+		attrs : List(Attr(ctx)) ?? [],
+	}
 
 	## A named div in the browser's popover layer. Its static mode is owned
 	## by this helper; use Manual when several unrelated popovers stay shown.
-	popover : Str, PopoverProps(ctx), List(Attr(ctx)), List(Elem(ctx)) -> Elem(ctx)
-	popover = |label, props, attrs, children| Engine.popover_element({ label, open: props.open, on_toggle: props.on_toggle, dismiss: props.dismiss, attrs, children })
+	popover : PopoverProps(ctx), List(Elem(ctx)) -> Elem(ctx)
+	popover = |props, children| Engine.popover_element({ label: props.label, open: props.open, on_toggle: props.on_toggle, dismiss: props.dismiss, attrs: optional(props.?class, Engine.class_s).concat(props.attrs), children })
+
+	# ------------------------------------------------------------ controls
+
+	## A button's options. Without a `type` the browser's default applies: a
+	## button inside a form submits it, so give `type: Button` to one that
+	## should not. Give a `label` to a button that shows only a glyph.
+	ButtonProps(ctx) := {
+		class ?: Signal(ctx, Str),
+		label ?: Signal(ctx, Str),
+		type ?: [Button, Submit, Reset],
+		disabled ?: Signal(ctx, Bool),
+		on_click ?: HandlerOf(ctx, Engine.Click),
+		attrs : List(Attr(ctx)) ?? [],
+	}
+
+	## A button, as `button({ on_click: save }, ["Save"])`. Its children are
+	## what it shows and, without a `label`, its accessible name.
+	button : ButtonProps(ctx), List(Elem(ctx)) -> Elem(ctx)
+	button = |props, children| Engine.element(
+		"button",
+		optional(props.?label, Html.aria_label)
+			.concat(
+				optional(
+					props.?type,
+					|kind| Engine.attr(
+						"type",
+						match kind {
+							Button => "button"
+							Submit => "submit"
+							Reset => "reset"
+						},
+					),
+				),
+			)
+			.concat(optional(props.?class, Engine.class_s))
+			.concat(optional(props.?disabled, Html.disabled))
+			.concat(props.attrs)
+			.concat(optional(props.?on_click, Engine.on_click)),
+		children,
+	)
+
+	## A form's accessible name and its submit handler. Forms are app-managed:
+	## the runtime always prevents the browser's default, so the page never
+	## navigates.
+	FormProps(ctx) := {
+		label : Signal(ctx, Str),
+		on_submit ?: Handler(ctx),
+		class ?: Signal(ctx, Str),
+		attrs : List(Attr(ctx)) ?? [],
+	}
+
+	## A named form, as `form({ label: "Sign in", on_submit: sent }, [...])`.
+	form : FormProps(ctx), List(Elem(ctx)) -> Elem(ctx)
+	form = |props, children| Engine.element("form", [Html.aria_label(props.label)].concat(optional(props.?class, Engine.class_s)).concat(optional(props.?on_submit, Html.on_submit)).concat(props.attrs), children)
+
+	## A one-line box's accessible name, value and handler. `on_input` receives
+	## the new text on every `input` event. While the box is focused, the
+	## user's draft wins over a differing `value`; it is applied on blur.
+	InputProps(ctx) := {
+		label : Signal(ctx, Str),
+		value : Signal(ctx, Str),
+		on_input : Handler(ctx),
+		type : InputType ?? Text,
+		class ?: Signal(ctx, Str),
+		disabled ?: Signal(ctx, Bool),
+		attrs : List(Attr(ctx)) ?? [],
+	}
+
+	## A one-line box, as `input({ label: "Name", value, on_input })`. With
+	## `type: Number` the handler still receives text, which the app parses, so
+	## a partial entry like `"-"` is kept rather than rejected.
+	input : InputProps(ctx) -> Elem(ctx)
+	input = |props| Engine.element("input", [Html.aria_label(props.label), Engine.attr("type", props.type.to_str()), Engine.prop_s(Engine.Prop.value, props.value), Engine.on("input", props.on_input)].concat(optional(props.?class, Engine.class_s)).concat(optional(props.?disabled, Html.disabled)).concat(props.attrs), [])
+
+	## A multi-line box's accessible name, value and handler, which behave as
+	## those of `input`.
+	TextareaProps(ctx) := {
+		label : Signal(ctx, Str),
+		value : Signal(ctx, Str),
+		on_input : Handler(ctx),
+		class ?: Signal(ctx, Str),
+		disabled ?: Signal(ctx, Bool),
+		attrs : List(Attr(ctx)) ?? [],
+	}
+
+	## A multi-line text box; behaves like `input`.
+	textarea : TextareaProps(ctx) -> Elem(ctx)
+	textarea = |props| Engine.element("textarea", [Html.aria_label(props.label), Engine.prop_s(Engine.Prop.value, props.value), Engine.on("input", props.on_input)].concat(optional(props.?class, Engine.class_s)).concat(optional(props.?disabled, Html.disabled)).concat(props.attrs), [])
+
+	## A checkbox's accessible name and state. `on_change` receives the new
+	## checked state.
+	CheckboxProps(ctx) := {
+		label : Signal(ctx, Str),
+		checked : Signal(ctx, Bool),
+		on_change : HandlerOf(ctx, Bool),
+		class ?: Signal(ctx, Str),
+		disabled ?: Signal(ctx, Bool),
+		attrs : List(Attr(ctx)) ?? [],
+	}
+
+	## A checkbox that follows `checked`.
+	checkbox : CheckboxProps(ctx) -> Elem(ctx)
+	checkbox = |props| Engine.element("input", [Html.aria_label(props.label), Engine.attr("type", "checkbox"), Engine.prop_s(Engine.Prop.checked, props.checked), Engine.on_checked(props.on_change)].concat(optional(props.?class, Engine.class_s)).concat(optional(props.?disabled, Html.disabled)).concat(props.attrs), [])
+
+	## One radio of the group named `group`, checked while `selected` equals its
+	## `value`. `on_change` runs, with the payload `"true"`, when the user picks
+	## it.
+	RadioProps(ctx) := {
+		label : Signal(ctx, Str),
+		group : Str,
+		value : Str,
+		selected : Signal(ctx, Str),
+		on_change : Handler(ctx),
+		class ?: Signal(ctx, Str),
+		disabled ?: Signal(ctx, Bool),
+		attrs : List(Attr(ctx)) ?? [],
+	}
+
+	## A radio button.
+	radio : RadioProps(ctx) -> Elem(ctx)
+	radio = |props| {
+		value = props.value
+		Engine.element("input", [Html.aria_label(props.label), Engine.attr("type", "radio"), Engine.attr("name", props.group), Engine.prop(Engine.Prop.value, value), Engine.prop_s(Engine.Prop.checked, props.selected.map(|current| current == value)), Engine.on("change", props.on_change)].concat(optional(props.?class, Engine.class_s)).concat(optional(props.?disabled, Html.disabled)).concat(props.attrs), [])
+	}
+
+	## Stable keys identify choices; labels are the text shown in their options.
+	Choices(a) := { key : a -> Str, label : a -> Str }
+
+	## A select's choices and the one shown. `option` says how a choice is keyed
+	## and labelled. `on_change` receives the current choice with the picked
+	## key, or `NotOffered` if no current choice has it.
+	SelectProps(ctx, a) := {
+		label : Signal(ctx, Str),
+		value : Signal(ctx, a),
+		choices : Signal(ctx, Engine.Rows(a)),
+		option : Choices(a),
+		on_change : HandlerOf(ctx, [Chose(a), NotOffered]),
+		class ?: Signal(ctx, Str),
+		disabled ?: Signal(ctx, Bool),
+		attrs : List(Attr(ctx)) ?? [],
+	}
+
+	## A select whose keyed options follow `choices`. Offered choices carry
+	## unique keys by construction (`Engine.Rows`). Lookup is linear in choices.
+	select : SelectProps(ctx, a) -> Elem(ctx)
+		where [a.is_eq : a, a -> Bool]
+	select = |props| {
+		choices = props.choices
+		{ key, label: shown } = props.option
+		Engine.element(
+			"select",
+			[
+				Html.aria_label(props.label),
+				Engine.prop_s(Engine.Prop.value, props.value.map(key)),
+				Engine.on(
+					"change",
+					props.on_change.from_payload_by(
+						choices,
+						|offered, picked| match offered.to_list().find_first(|choice| key(choice) == picked) {
+							Ok(choice) => Chose(choice)
+							Err(_) => NotOffered
+						},
+					),
+				),
+			].concat(optional(props.?class, Engine.class_s)).concat(optional(props.?disabled, Html.disabled)).concat(props.attrs),
+			[Engine.each(choices, |row| Engine.element("option", [Engine.prop_s(Engine.Prop.value, row.key())], [Engine.text_s(row.field(shown))]))],
+		)
+	}
+
+	## What a file input lets the user choose.
+	##
+	## - `selection`: one file at a time (`Single`, the default) or several
+	##   (`Multiple`).
+	## - `accept`: any file (`Any`, the default), or the browser's list of
+	##   types (`Types(".docx,application/pdf")`), which its chooser offers
+	##   first. It is a hint to the chooser, not a check: a dropped or pasted
+	##   file, or one the user picks with "all files", can be of any type.
+	## - `on_files` (`State.set_value`) receives the chosen files as handles.
+	FileInputProps(ctx) := {
+		label : Signal(ctx, Str),
+		on_files : WebEngine.FilesHandler(ctx),
+		selection : [Single, Multiple] ?? Single,
+		accept : [Any, Types(Str)] ?? Any,
+		class ?: Signal(ctx, Str),
+		disabled ?: Signal(ctx, Bool),
+		attrs : List(Attr(ctx)) ?? [],
+	}
+
+	## A file picker, as `file_input({ label: "Document", on_files })`. The
+	## browser opens its own chooser when the user activates it.
+	file_input : FileInputProps(ctx) -> Elem(ctx)
+	file_input = |props| {
+		attrs = [Html.aria_label(props.label), Engine.attr("type", "file"), WebEngine.on_files(Change, props.on_files)]
+		with_accept = match props.accept {
+			Any => attrs
+			Types(types) => attrs.append(Engine.attr("accept", types))
+		}
+		with_selection = match props.selection {
+			Single => with_accept
+			Multiple => with_accept.append(Engine.attr("multiple", ""))
+		}
+		Engine.element("input", with_selection.concat(optional(props.?class, Engine.class_s)).concat(optional(props.?disabled, Html.disabled)).concat(props.attrs), [])
+	}
+
+	# ---------------------------------------------- attributes and events
+
+	## The three states of `hidden`, following a signal; wrap a fixed one in
+	## `Engine.const`.
+	hidden : Signal(ctx, Hidden) -> Attr(ctx)
+	hidden = |value| Engine.attr_presence("hidden", value.map(hidden_presence))
+
+	## Set a checked destination on a custom link layout. Scheme checking belongs
+	## to Web.Link; raw Engine.attr remains available for deliberate raw text.
+	href : Web.Link -> Attr(ctx)
+	href = |destination| Engine.attr("href", destination.text())
+
+	## Follow an explicitly optional checked destination. Absent removes an
+	## earlier href; repeated absence and equal authored text prune normally.
+	href_maybe : Signal(ctx, [Absent, Present(Web.Link)]) -> Attr(ctx)
+	href_maybe = |destination| Engine.attr_presence(
+		"href",
+		destination.map(
+			|presence| match presence {
+				Absent => Absent
+				Present(checked) => Present(checked.text())
+			},
+		),
+	)
+
+	## Mark this element as the nearest pointer zone under it. Empty text
+	## disables it without removing the element or changing its identity.
+	zone : Signal(ctx, Str) -> Attr(ctx)
+	zone = |key| Engine.prop_s(Engine.Prop.pointer_zone, key)
+
+	## The accessible name (`aria-label`) of an element built with
+	## `Engine.element`; the elements here take it as `label`.
+	aria_label : Signal(ctx, Str) -> Attr(ctx)
+	aria_label = |name| Engine.attr_s("aria-label", name)
+
+	## Points at the `id` of the element that describes this one (such as an error message).
+	aria_describedby : Signal(ctx, Str) -> Attr(ctx)
+	aria_describedby = |id| Engine.attr_s("aria-describedby", id)
 
 	## Import bounded plain text from a paste, with the native paste prevented.
 	on_paste_text : HandlerOf(ctx, Engine.Paste) -> Attr(ctx)
@@ -209,40 +563,6 @@ Html := [].{
 	on_seen : SeenProps, HandlerOf(ctx, Layout.Seen) -> Attr(ctx)
 	on_seen = |props, handler| Engine.on_seen(props, handler)
 
-	## A `div` with a static class.
-	div : Str, List(Elem(ctx)) -> Elem(ctx)
-	div = |cls, kids| Engine.element("div", [Engine.class(cls)], kids)
-
-	## `section(name, class, children)`: a region whose accessible name is `name`.
-	## The name is set as `aria-label` and is not shown: for a visible title, put
-	## a heading among the children.
-	section : Str, Str, List(Elem(ctx)) -> Elem(ctx)
-	section = |name, cls, kids| Engine.element("section", [Engine.attr("aria-label", name), Engine.class(cls)], kids)
-
-	## A region whose accessible name follows a value (such as a row key).
-	section_s : Signal(ctx, Str), Str, List(Elem(ctx)) -> Elem(ctx)
-	section_s = |name, cls, kids| Engine.element("section", [Engine.attr_s("aria-label", name), Engine.class(cls)], kids)
-
-	## `h1(text, class)`: a top-level heading with static text.
-	h1 : Str, Str -> Elem(ctx)
-	h1 = |t, cls| Engine.element("h1", [Engine.class(cls)], [Engine.text(t)])
-
-	## `h2(text, class)`: a second-level heading with static text.
-	h2 : Str, Str -> Elem(ctx)
-	h2 = |t, cls| Engine.element("h2", [Engine.class(cls)], [Engine.text(t)])
-
-	## `p(text, class)`: a paragraph of static text.
-	p : Str, Str -> Elem(ctx)
-	p = |t, cls| Engine.element("p", [Engine.class(cls)], [Engine.text(t)])
-
-	## A paragraph whose text follows a value.
-	p_s : Signal(ctx, Str), List(Attr(ctx)) -> Elem(ctx)
-	p_s = |v, attrs| Engine.element("p", attrs, [Engine.text_s(v)])
-
-	## A `span` whose text follows a value.
-	span_s : Signal(ctx, Str), List(Attr(ctx)) -> Elem(ctx)
-	span_s = |v, attrs| Engine.element("span", attrs, [Engine.text_s(v)])
-
 	## Render Boolean text, including the meaningful ARIA value "false".
 	## Use boolean for presence rather than encoding absence as text.
 	flag : Engine.AttrName, Signal(ctx, Bool) -> Attr(ctx)
@@ -252,58 +572,6 @@ Html := [].{
 	## (such as `aria-invalid`).
 	flag_maybe : Engine.AttrName, Signal(ctx, Bool) -> Attr(ctx)
 	flag_maybe = |name, v| Engine.attr_presence(name, v.map(|b| if (b) Present("true") else Absent))
-
-	## `button(label, attrs, handler)`: a button with a static label that runs
-	## `handler` on click.
-	button : Str, List(Attr(ctx)), HandlerOf(ctx, Engine.Click) -> Elem(ctx)
-	button = |label, attrs, h| Engine.element("button", attrs.append(Engine.on_click(h)), [Engine.text(label)])
-
-	## `icon_button(glyph, name, attrs, handler)`: a button showing `glyph`
-	## whose accessible name follows `name`, for icon-only actions. `attrs`
-	## follow its name and `type="button"`, as `text_input`'s do: give it a
-	## class, a `title` that shows the name to a pointer user, `disabled` or
-	## `aria-pressed` there.
-	icon_button : Str, Signal(ctx, Str), List(Attr(ctx)), HandlerOf(ctx, Engine.Click) -> Elem(ctx)
-	icon_button = |glyph, name, attrs, h| Engine.element("button", [Engine.attr_s("aria-label", name), Engine.attr("type", "button")].concat(attrs).append(Engine.on_click(h)), [Engine.text(glyph)])
-
-	## `text_input(name, type, value, attrs, handler)`: an `input` of the given
-	## `type` whose value follows `value`. `handler` receives the new text on every
-	## `input` event. While the input is focused, the user's draft wins over a
-	## differing `value`; it is applied on blur.
-	text_input : Signal(ctx, Str), InputType, Signal(ctx, Str), List(Attr(ctx)), Handler(ctx) -> Elem(ctx)
-	text_input = |name, kind, v, attrs, h| Engine.element("input", [Engine.attr_s("aria-label", name), Engine.attr("type", kind.text()), Engine.prop_s(Engine.Prop.value, v), Engine.on("input", h)].concat(attrs), [])
-
-	## What a file input lets the user choose.
-	##
-	## - `selection`: one file at a time (`Single`, the default) or several
-	##   (`Multiple`).
-	## - `accept`: any file (`Any`, the default), or the browser's list of
-	##   types (`Types(".docx,application/pdf")`), which its chooser offers
-	##   first. It is a hint to the chooser, not a check: a dropped or pasted
-	##   file, or one the user picks with "all files", can be of any type.
-	FileInputProps := {
-		selection : [Single, Multiple] ?? Single,
-		accept : [Any, Types(Str)] ?? Any,
-	}
-
-	## `file_input(name, props, handler)`: a file picker whose accessible name
-	## is `name`, as `file_input(Engine.const("Document"), {}, handler)` or
-	## `file_input(name, { selection: Multiple }, handler)`. The browser opens
-	## its own chooser when the user activates it; `handler`
-	## (`State.set_value`) receives the chosen files as handles.
-	file_input : Signal(ctx, Str), FileInputProps, WebEngine.FilesHandler(ctx) -> Elem(ctx)
-	file_input = |name, FileInputProps.({ selection, accept }), h| {
-		attrs = [Engine.attr_s("aria-label", name), Engine.attr("type", "file"), WebEngine.on_files(Change, h)]
-		with_accept = match accept {
-			Any => attrs
-			Types(types) => attrs.append(Engine.attr("accept", types))
-		}
-		with_selection = match selection {
-			Single => with_accept
-			Multiple => with_accept.append(Engine.attr("multiple", ""))
-		}
-		Engine.element("input", with_selection, [])
-	}
 
 	## Make the element a drop target for files: `handler` (`State.set_value`)
 	## receives the files dropped on it or a descendant, and the browser does
@@ -316,15 +584,6 @@ Html := [].{
 	## carries no files reaches no handler.
 	on_paste_files : WebEngine.FilesHandler(ctx) -> Attr(ctx)
 	on_paste_files = |h| WebEngine.on_files(Paste, h)
-
-	## Mark this element as the nearest pointer zone under it. Empty text
-	## disables it without removing the element or changing its identity.
-	zone : Str -> Attr(ctx)
-	zone = |key| Engine.prop(Engine.Prop.pointer_zone, key)
-
-	## Follow a signal with this element's pointer-zone key.
-	zone_s : Signal(ctx, Str) -> Attr(ctx)
-	zone_s = |key| Engine.prop_s(Engine.Prop.pointer_zone, key)
 
 	## Receive a pointer press without capturing it.
 	on_pointer_down : Engine.HandlerOf(ctx, Engine.Pointer) -> Attr(ctx)
@@ -350,100 +609,6 @@ Html := [].{
 	on_pointer_cancel : Engine.HandlerOf(ctx, Engine.Pointer) -> Attr(ctx)
 	on_pointer_cancel = |handler| Engine.on_pointer(Cancel, handler)
 
-	## A checkbox that follows `checked` and delivers its Boolean state on change.
-	checkbox : Signal(ctx, Str), Signal(ctx, Bool), List(Attr(ctx)), HandlerOf(ctx, Bool) -> Elem(ctx)
-	checkbox = |name, v, attrs, h| Engine.element("input", [Engine.attr_s("aria-label", name), Engine.attr("type", "checkbox"), Engine.prop_s(Engine.Prop.checked, v), Engine.on_checked(h)].concat(attrs), [])
-
-	## Stable keys identify choices; labels are the text shown in their options.
-	Choices(a) := { key : a -> Str, label : a -> Str }
-
-	## A select whose keyed options follow `choices`. Change delivers the current
-	## choice with that key, or `NotOffered` if no current choice has it.
-	## Offered choices carry unique keys by construction (`Engine.Rows`).
-	## Lookup is linear in choices.
-	select : Signal(ctx, Str), Signal(ctx, a), Signal(ctx, Engine.Rows(a)), Choices(a), List(Attr(ctx)), HandlerOf(ctx, [Chose(a), NotOffered]) -> Elem(ctx)
-		where [a.is_eq : a, a -> Bool]
-	select = |name, value, choices, { key, label }, attrs, handler| Engine.element(
-		"select",
-		[
-			Engine.attr_s("aria-label", name),
-			Engine.prop_s(Engine.Prop.value, value.map(key)),
-			Engine.on(
-				"change",
-				handler.from_payload_by(
-					choices,
-					|offered, text| match offered.to_list().find_first(|choice| key(choice) == text) {
-						Ok(choice) => Chose(choice)
-						Err(_) => NotOffered
-					},
-				),
-			),
-		].concat(attrs),
-		[Engine.each(choices, |row| Engine.element("option", [Engine.prop_s(Engine.Prop.value, row.key())], [Engine.text_s(row.field(label))]))],
-	)
-
-	# ------------------------------------------------------------ structure
-
-	## A `div` with attributes rather than a class.
-	div_attrs : List(Attr(ctx)), List(Elem(ctx)) -> Elem(ctx)
-	div_attrs = |attrs, kids| Engine.element("div", attrs, kids)
-
-	## A `div` whose class follows a value.
-	div_s : Signal(ctx, Str), List(Elem(ctx)) -> Elem(ctx)
-	div_s = |cls, kids| Engine.element("div", [Engine.class_s(cls)], kids)
-
-	## A named region with extra attributes.
-	section_attrs : Str, List(Attr(ctx)), List(Elem(ctx)) -> Elem(ctx)
-	section_attrs = |name, attrs, kids| Engine.element("section", [Engine.attr("aria-label", name)].concat(attrs), kids)
-
-	## A paragraph of static text with attributes.
-	p_attrs : Str, List(Attr(ctx)) -> Elem(ctx)
-	p_attrs = |t, attrs| Engine.element("p", attrs, [Engine.text(t)])
-
-	## Preformatted text that follows a value.
-	pre_s : Signal(ctx, Str), List(Attr(ctx)) -> Elem(ctx)
-	pre_s = |v, attrs| Engine.element("pre", attrs, [Engine.text_s(v)])
-
-	## A second-level heading whose text follows a value.
-	h2_s : Signal(ctx, Str), List(Attr(ctx)) -> Elem(ctx)
-	h2_s = |v, attrs| Engine.element("h2", attrs, [Engine.text_s(v)])
-
-	## `h3(text, class)`: a third-level heading with static text.
-	h3 : Str, Str -> Elem(ctx)
-	h3 = |t, cls| Engine.element("h3", [Engine.class(cls)], [Engine.text(t)])
-
-	## An unordered list; its children are usually `li` elements or an `each`.
-	ul : List(Attr(ctx)), List(Elem(ctx)) -> Elem(ctx)
-	ul = |attrs, kids| Engine.element("ul", attrs, kids)
-
-	## A list item.
-	li : List(Attr(ctx)), List(Elem(ctx)) -> Elem(ctx)
-	li = |attrs, kids| Engine.element("li", attrs, kids)
-
-	## `link(label, href, attrs)`: a link to `href` whose accessible name is its
-	## label. Following it is ordinary browser navigation. The destination must
-	## be checked; extra href attributes are a construction contract error.
-	link : Str, Web.Link, List(Attr(ctx)) -> Elem(ctx)
-	link = |label, destination, attrs| EngineMarkup.checked_link(label, destination, attrs)
-
-	## Set a checked destination on a custom link layout. Scheme checking belongs
-	## to Web.Link; raw Engine.attr remains available for deliberate raw text.
-	href : Web.Link -> Attr(ctx)
-	href = |destination| Engine.attr("href", destination.text())
-
-	## Follow an explicitly optional checked destination. Absent removes an
-	## earlier href; repeated absence and equal authored text prune normally.
-	href_s : Signal(ctx, [Absent, Present(Web.Link)]) -> Attr(ctx)
-	href_s = |destination| Engine.attr_presence(
-		"href",
-		destination.map(
-			|presence| match presence {
-				Absent => Absent
-				Present(checked) => Present(checked.text())
-			},
-		),
-	)
-
 	## Parse HTML into a stable wrapper with ordinary attributes and handlers.
 	## No escaping, validation or sanitization is performed: the app owns safety.
 	## Browser insertion rules apply: nested scripts are ordinarily inert, while
@@ -456,24 +621,6 @@ Html := [].{
 	unsafe_html : Engine.Tag, List(Attr(ctx)), Signal(ctx, Str) -> Elem(ctx)
 	unsafe_html = |tag, attrs, html| EngineMarkup.unsafe_html(tag, attrs, html)
 
-	## `label_for(text, for_id, attrs)`: a caption for the control whose `id` is `for_id`.
-	label_for : Str, Str, List(Attr(ctx)) -> Elem(ctx)
-	label_for = |t, for_id, attrs| Engine.element("label", [Engine.attr("for", for_id)].concat(attrs), [Engine.text(t)])
-
-	# ---------------------------------------------------------- attributes
-
-	## The accessible name (`aria-label`), which `label` and `role` locators match.
-	aria_label : Str -> Attr(ctx)
-	aria_label = |name| Engine.attr("aria-label", name)
-
-	## An accessible name that follows a value.
-	aria_label_s : Signal(ctx, Str) -> Attr(ctx)
-	aria_label_s = |v| Engine.attr_s("aria-label", v)
-
-	## Points at the `id` of the element that describes this one (such as an error message).
-	aria_describedby : Str -> Attr(ctx)
-	aria_describedby = |id| Engine.attr("aria-describedby", id)
-
 	## `aria-invalid="true"` while the value is true, absent otherwise.
 	aria_invalid : Signal(ctx, Bool) -> Attr(ctx)
 	aria_invalid = |v| Html.flag_maybe("aria-invalid", v)
@@ -481,8 +628,6 @@ Html := [].{
 	## Disables the control while the value is true.
 	disabled : Signal(ctx, Bool) -> Attr(ctx)
 	disabled = |v| Html.boolean("disabled", v)
-
-	# --------------------------------------------------------------- events
 
 	## Runs `handler` when the element or a descendant gains focus; the payload
 	## is the control's value.
@@ -508,53 +653,16 @@ Html := [].{
 	on_submit : Handler(ctx) -> Attr(ctx)
 	on_submit = |h| Engine.on("submit", h)
 
-	# ------------------------------------------------------------- controls
+}
 
-	## `form(name, attrs, children)`: a form whose accessible name is `name`;
-	## pair it with `on_submit`.
-	form : Str, List(Attr(ctx)), List(Elem(ctx)) -> Elem(ctx)
-	form = |name, attrs, kids| Engine.element("form", [Engine.attr("aria-label", name)].concat(attrs), kids)
+common : Html.Props(ctx) -> List(Attr(ctx))
+common = |props| optional(props.?label, Html.aria_label).concat(optional(props.?class, Engine.class_s)).concat(props.attrs)
 
-	## A button whose label follows a value.
-	button_s : Signal(ctx, Str), List(Attr(ctx)), HandlerOf(ctx, Engine.Click) -> Elem(ctx)
-	button_s = |label, attrs, h| Engine.element("button", attrs.append(Engine.on_click(h)), [Engine.text_s(label)])
-
-	## `action_button(label, disabled, attrs, handler)`: a button whose label
-	## follows a value and that is disabled while `disabled` is true.
-	action_button : Signal(ctx, Str), Signal(ctx, Bool), List(Attr(ctx)), HandlerOf(ctx, Engine.Click) -> Elem(ctx)
-	action_button = |label, off, attrs, h| Engine.element("button", [Html.disabled(off)].concat(attrs).append(Engine.on_click(h)), [Engine.text_s(label)])
-
-	## A button that submits its enclosing form (handle it with `on_submit`).
-	submit_button : Str, List(Attr(ctx)) -> Elem(ctx)
-	submit_button = |label, attrs| Engine.element("button", [Engine.attr("type", "submit")].concat(attrs), [Engine.text(label)])
-
-	## `textarea(name, value, attrs, handler)`: a multi-line text box; behaves like
-	## `text_input`.
-	textarea : Signal(ctx, Str), Signal(ctx, Str), List(Attr(ctx)), Handler(ctx) -> Elem(ctx)
-	textarea = |name, v, attrs, h| Engine.element("textarea", [Engine.attr_s("aria-label", name), Engine.prop_s(Engine.Prop.value, v), Engine.on("input", h)].concat(attrs), [])
-
-	## `number_input(name, value, attrs, handler)`: a number box. `handler`
-	## receives the draft text on every `input`; the app parses it, so a partial
-	## entry like `"-"` is kept rather than rejected.
-	number_input : Signal(ctx, Str), Signal(ctx, Str), List(Attr(ctx)), Handler(ctx) -> Elem(ctx)
-	number_input = |name, v, attrs, h| Html.text_input(name, "number", v, attrs, h)
-
-	## `radio(name, group, value, selected, attrs, handler)`: one radio of `group`,
-	## checked while `selected` equals `value`. `handler` runs (payload `"true"`)
-	## when the user picks it.
-	radio : Str, Str, Str, Signal(ctx, Str), List(Attr(ctx)), Handler(ctx) -> Elem(ctx)
-	radio = |name, group, value, selected, attrs, h| Engine.element(
-		"input",
-		[
-			Engine.attr("aria-label", name),
-			Engine.attr("type", "radio"),
-			Engine.attr("name", group),
-			Engine.prop(Engine.Prop.value, value),
-			Engine.prop_s(Engine.Prop.checked, selected.map(|cur| cur == value)),
-			Engine.on("change", h),
-		].concat(attrs),
-		[],
-	)
+## The attribute of a props field, or none where the caller left it out.
+optional : Try(a, [MissingField]), (a -> Attr(ctx)) -> List(Attr(ctx))
+optional = |field, attribute| match field {
+	Ok(value) => [attribute(value)]
+	Err(MissingField) => []
 }
 
 bool_str : Bool -> Str
@@ -573,13 +681,13 @@ hidden_presence = |state| match state {
 expect {
 	kinds : List(Html.InputType)
 	kinds = [Hidden, Text, Search, Tel, Url, Email, Password, Date, Month, Week, Time, DatetimeLocal, Number, Range, Color, Checkbox, Radio, File, Submit, Image, Reset, Button]
-	kinds.map(|kind| kind.text()) == Markup.Name.enumerated_values({ namespace: Uri("http://www.w3.org/1999/xhtml"), prefix: Unprefixed, local: "input" }, { attribute: { namespace: NoNamespace, prefix: Unprefixed, local: "type" } })?
+	kinds.map(|kind| kind.to_str()) == Markup.Name.enumerated_values({ namespace: Uri("http://www.w3.org/1999/xhtml"), prefix: Unprefixed, local: "input" }, { attribute: { namespace: NoNamespace, prefix: Unprefixed, local: "type" } })?
 }
 
 ## Both literal and computed keyword checks fold only ASCII spelling.
 expect {
-	Html.InputType.from_quote("TeXt")?.text() == "text" and
-		Html.InputType.from_str("CHECKBOX")?.text() == "checkbox" and
+	Html.InputType.from_quote("TeXt")?.to_str() == "text" and
+		Html.InputType.from_str("CHECKBOX")?.to_str() == "checkbox" and
 			Html.InputType.from_quote("chekbox") == Err(BadQuotedBytes("\"chekbox\" is not an input type; did you mean \"checkbox\"?")) and
 				Html.InputType.from_str("unknown").is_err() and
 					hidden_presence(Shown) == Absent and hidden_presence(Hidden) == Present("hidden") and hidden_presence(UntilFound) == Present("until-found")

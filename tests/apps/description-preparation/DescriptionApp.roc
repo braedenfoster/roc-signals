@@ -17,10 +17,10 @@ prepared_page = Engine.element(
 	"main",
 	[],
 	[
-		Html.p_s(DescriptionApp.cells.stamp.signal().to_text_signal(), [Engine.test_id("stamp")]),
-		Html.button("Score", [], Engine.does([DescriptionApp.cells.score.update(|n| n + 1)])),
-		Html.button("Reverse", [], Engine.does([DescriptionApp.cells.rows.update(|rows| rows.fold([], |out, row| [row].concat(out)))])),
-		Html.button("Toggle", [], Engine.does([DescriptionApp.cells.shown.update(Bool.not)])),
+		Html.p({ attrs: [Engine.test_id("stamp")] }, [Html.text(DescriptionApp.cells.stamp.signal().to_text_signal())]),
+		Html.button({ on_click: Engine.does([DescriptionApp.cells.score.update(|n| n + 1)]) }, ["Score"]),
+		Html.button({ on_click: Engine.does([DescriptionApp.cells.rows.update(|rows| rows.fold([], |out, row| [row].concat(out)))]) }, ["Reverse"]),
+		Html.button({ on_click: Engine.does([DescriptionApp.cells.shown.update(Bool.not)]) }, ["Toggle"]),
 		Engine.when(DescriptionApp.cells.shown.signal(), || region({}), || Engine.text("")),
 		Engine.each(
 			DescriptionApp.cells.rows.signal().map(|list| Engine.Rows.distinct(list, |key| key)),
@@ -34,8 +34,8 @@ prepared_page = Engine.element(
 							"div",
 							[],
 							[
-								Html.button_s(row.key().lift().map(|key| "Tap ${key}"), [], clicks.update(|n| n + 1)),
-								Html.p_s(row.key().lift().map2(clicks.signal(), |key, count| "${key}:${count.to_str()}"), [Engine.test_id_s(row.key().lift().map(|key| "row-${key}"))]),
+								Html.button({ on_click: clicks.update(|n| n + 1) }, [Html.text(row.key().lift().map(|key| "Tap ${key}"))]),
+								Html.p({ attrs: [Engine.test_id_s(row.key().lift().map(|key| "row-${key}"))] }, [Html.text(row.key().lift().map2(clicks.signal(), |key, count| "${key}:${count.to_str()}"))]),
 							],
 						),
 					),
@@ -61,8 +61,8 @@ region = |_args| Engine.element(
 					"div",
 					[],
 					[
-						Html.button("Cell above", [], local.update(|n| n + 1).also(Engine.does([DescriptionApp.cells.score.update(|n| n + 1)]))),
-						Html.p_s(local.signal().map2(score.lift(), |count, doubled| "${count.to_str()}/${doubled.to_str()}"), [Engine.test_id("cell-above")]),
+						Html.button({ on_click: local.update(|n| n + 1).also(Engine.does([DescriptionApp.cells.score.update(|n| n + 1)])) }, ["Cell above"]),
+						Html.p({ attrs: [Engine.test_id("cell-above")] }, [Html.text(local.signal().map2(score.lift(), |count, doubled| "${count.to_str()}/${doubled.to_str()}"))]),
 					],
 				),
 			),
@@ -75,8 +75,8 @@ region = |_args| Engine.element(
 					"div",
 					[],
 					[
-						Html.button("Local above", [], local.lift().update(|n| n + 1).also(Engine.does([DescriptionApp.cells.score.update(|n| n + 1)]))),
-						Html.p_s(doubled.map2(DescriptionApp.cells.score.signal(), |count, score| "${count.to_str()}/${score.to_str()}"), [Engine.test_id("local-above")]),
+						Html.button({ on_click: local.lift().update(|n| n + 1).also(Engine.does([DescriptionApp.cells.score.update(|n| n + 1)])) }, ["Local above"]),
+						Html.p({ attrs: [Engine.test_id("local-above")] }, [Html.text(doubled.map2(DescriptionApp.cells.score.signal(), |count, score| "${count.to_str()}/${score.to_str()}"))]),
 					],
 				),
 			),

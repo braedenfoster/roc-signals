@@ -67,33 +67,38 @@ TimeApp := [Demo].{
 
 view : Engine.Boot -> Engine.Elem(Engine.StoreRoot(_))
 view = |boot| Html.div(
-	"grid gap-3",
+	{ class: "grid gap-3" },
 	[
-		Html.p_s(TimeApp.cells.clock.signal().map(|at_ms| at_ms.to_str()), [Engine.test_id("clock")]),
-		Html.p_s(TimeApp.cells.clock.signal().map(|at_ms| local_time({ zone: boot.zone, at_ms, language: boot.languages.first() ?? crash "TimeApp.view: boot supplies a language" })), [Engine.test_id("local")]),
-		Html.button("Stamp an action", [], Engine.handle(|_| TimeApp.stamp({}))),
-		Html.p_s(
-			TimeApp.cells.action.signal().map(
-				|action| match action {
-					NotStamped => "Not stamped"
-					Waiting => "Waiting for timer"
-					Stamped(at_ms) => at_ms.to_str()
-				},
-			),
-			[Engine.test_id("action")],
+		Html.p({ attrs: [Engine.test_id("clock")] }, [Html.text(TimeApp.cells.clock.signal().map(|at_ms| at_ms.to_str()))]),
+		Html.p({ attrs: [Engine.test_id("local")] }, [Html.text(TimeApp.cells.clock.signal().map(|at_ms| local_time({ zone: boot.zone, at_ms, language: boot.languages.first() ?? crash "TimeApp.view: boot supplies a language" })))]),
+		Html.button({ on_click: Engine.handle(|_| TimeApp.stamp({})) }, ["Stamp an action"]),
+		Html.p(
+			{ attrs: [Engine.test_id("action")] },
+			[
+				Html.text(
+					TimeApp.cells.action.signal().map(
+						|action| match action {
+							NotStamped => "Not stamped"
+							Waiting => "Waiting for timer"
+							Stamped(at_ms) => at_ms.to_str()
+						},
+					),
+				),
+			],
 		),
 		Html.button(
-			"Generate id",
-			[],
-			Engine.handle_by(
-				TimeApp.cells.random.signal(),
-				|state, _| {
-					generated = Time.next(state)
-					[TimeApp.cells.random.set(generated.state), TimeApp.cells.id.set(Time.hex(generated.value))]
-				},
-			),
+			{
+				on_click: Engine.handle_by(
+					TimeApp.cells.random.signal(),
+					|state, _| {
+						generated = Time.next(state)
+						[TimeApp.cells.random.set(generated.state), TimeApp.cells.id.set(Time.hex(generated.value))]
+					},
+				),
+			},
+			["Generate id"],
 		),
-		Html.p_s(TimeApp.cells.id.signal(), [Engine.test_id("id")]),
+		Html.p({ attrs: [Engine.test_id("id")] }, [Html.text(TimeApp.cells.id.signal())]),
 		TimeApp.clock_site({}),
 		TimeApp.stamp_site({}),
 	],

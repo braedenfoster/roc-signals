@@ -28,7 +28,7 @@ Notifications := [].{
 
 	view : {} -> Engine.Elem(ctx)
 	view = |_| Html.div(
-		"recipe",
+		{ class: "recipe" },
 		[
 			CallView.view({ label: "Allow notifications", test_id: "notification-result", port: Notifications.ports.permission, argument: Engine.const({}), show: Str.inspect }),
 			CommandView.view({ label: "Show notification", port: Notifications.ports.show, argument: Engine.const({ title: "Roc Signals", body: "The page asked for this notification." }) }),

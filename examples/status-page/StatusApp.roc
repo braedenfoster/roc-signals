@@ -74,15 +74,14 @@ StatusApp := [].{
 	## changes nothing here.
 	service_card : { id : Str, name : Str, detail : Str }, Signal(ctx, Status.Check) -> Elem(ctx)
 	service_card = |{ id, name, detail }, check| Html.section(
-		name,
-		StatusApp.service_row_class,
+		{ label: Engine.const(name), class: Engine.const(StatusApp.service_row_class) },
 		[
-			Html.div("grid min-w-0 gap-0.5", [Html.p(name, "card-title"), Html.p_s(check.map(|c| Status.check_detail(detail, c)), [Engine.class("hint")])]),
+			Html.div({ class: "grid min-w-0 gap-0.5" }, [Html.p({ class: "card-title" }, [Engine.text(name)]), Html.p({ class: "hint" }, [Html.text(check.map(|c| Status.check_detail(detail, c)))])]),
 			Html.div(
-				"flex items-center gap-3",
+				{ class: "flex items-center gap-3" },
 				[
-					Html.p_s(check.map(Status.uptime_text), [Engine.class("numeric hint"), Engine.test_id("service-${id}-uptime"), Html.aria_label("${name} uptime")]),
-					Html.p_s(check.map(|c| Status.health_text(c.health)), [Engine.class_s(check.map(|c| Status.health_badge_class(c.health))), Engine.test_id("service-${id}-status"), Html.aria_label("${name} status")]),
+					Html.p({ label: Engine.const("${name} uptime"), class: "numeric hint", attrs: [Engine.test_id("service-${id}-uptime")] }, [Html.text(check.map(Status.uptime_text))]),
+					Html.p({ label: Engine.const("${name} status"), class: check.map(|c| Status.health_badge_class(c.health)), attrs: [Engine.test_id("service-${id}-status")] }, [Html.text(check.map(|c| Status.health_text(c.health)))]),
 				],
 			),
 		],
@@ -91,12 +90,11 @@ StatusApp := [].{
 	render_update : RowRef(ctx, Status.Update) -> Elem(Row(ctx, Status.Update))
 	render_update = |row| {
 		key = row.key()
-		Html.section_s(
-			key,
-			"flex gap-3 border-l-2 border-zinc-200 pl-3",
+		Html.section(
+			{ label: key, class: "flex gap-3 border-l-2 border-zinc-200 pl-3" },
 			[
-				Html.p_s(row.field(|u| u.time), [Engine.class("numeric hint w-12 shrink-0")]),
-				Html.p_s(row.field(|u| u.body), [Engine.class("min-w-0 text-sm text-zinc-700"), Engine.test_id_s(key.map(|k| "update-${k}"))]),
+				Html.p({ class: "numeric hint w-12 shrink-0" }, [Html.text(row.field(|u| u.time))]),
+				Html.p({ class: "min-w-0 text-sm text-zinc-700", attrs: [Engine.test_id_s(key.map(|k| "update-${k}"))] }, [Html.text(row.field(|u| u.body))]),
 			],
 		)
 	}
@@ -105,18 +103,17 @@ StatusApp := [].{
 	render_incident = |row| {
 		key = row.key()
 		severity = row.field(|i| i.severity)
-		Html.section_s(
-			key.map(|k| "Incident ${k}"),
-			StatusApp.incident_card_class,
+		Html.section(
+			{ label: key.map(|k| "Incident ${k}"), class: Engine.const(StatusApp.incident_card_class) },
 			[
 				Html.div(
-					"flex flex-wrap items-baseline justify-between gap-2",
+					{ class: "flex flex-wrap items-baseline justify-between gap-2" },
 					[
-						Html.p_s(row.field(|i| i.title), [Engine.class("card-title min-w-0"), Engine.test_id_s(key.map(|k| "incident-${k}-title"))]),
-						Html.p_s(severity.map(Status.Severity.label), [Engine.class_s(severity.map(Status.severity_badge_class)), Engine.test_id_s(key.map(|k| "incident-${k}-severity")), Html.aria_label("Severity")]),
+						Html.p({ class: "card-title min-w-0", attrs: [Engine.test_id_s(key.map(|k| "incident-${k}-title"))] }, [Html.text(row.field(|i| i.title))]),
+						Html.p({ label: "Severity", class: severity.map(Status.severity_badge_class), attrs: [Engine.test_id_s(key.map(|k| "incident-${k}-severity"))] }, [Html.text(severity.map(Status.Severity.label))]),
 					],
 				),
-				Html.p_s(row.field(|i| i.latest), [Engine.class("muted"), Engine.test_id_s(key.map(|k| "incident-${k}-latest"))]),
+				Html.p({ class: "muted", attrs: [Engine.test_id_s(key.map(|k| "incident-${k}-latest"))] }, [Html.text(row.field(|i| i.latest))]),
 				Engine.each(row.field(|i| Engine.Rows.distinct(i.updates, |u| u.key)), StatusApp.render_update),
 			],
 		)
@@ -126,21 +123,20 @@ StatusApp := [].{
 	incidents_panel = |feed| {
 		items = feed.map(|f| f.items)
 		Html.section(
-			"Incidents",
-			Parts.panel_class,
+			{ label: "Incidents", class: Engine.const(Parts.panel_class) },
 			[
 				Html.div(
-					"flex flex-wrap items-baseline justify-between gap-2",
+					{ class: "flex flex-wrap items-baseline justify-between gap-2" },
 					[
-						Html.h2("Incident history", "panel-title"),
-						Html.p_s(feed.map(|f| f.status), [Engine.class("hint"), Engine.test_id("incident-feed-status")]),
+						Html.h2({ class: "panel-title" }, ["Incident history"]),
+						Html.p({ class: "hint", attrs: [Engine.test_id("incident-feed-status")] }, [Html.text(feed.map(|f| f.status))]),
 					],
 				),
-				Html.div("stat-grid", [Parts.metric("open-incident-count", "Open incidents", items.map(|l| l.len().to_str()))]),
+				Html.div({ class: "stat-grid" }, [Parts.metric("open-incident-count", "Open incidents", items.map(|l| l.len().to_str()))]),
 				Engine.when(
 					items.map(|l| !l.is_empty()),
-					|| Html.section("Incident timeline", "grid gap-3", [Engine.each(items.map(|list| Engine.Rows.distinct(list, |i| i.id)), StatusApp.render_incident)]),
-					|| Html.section("Incident timeline", "grid gap-3", [Html.p("No incidents reported in the last 90 days.", "empty-state")]),
+					|| Html.section({ label: "Incident timeline", class: "grid gap-3" }, [Engine.each(items.map(|list| Engine.Rows.distinct(list, |i| i.id)), StatusApp.render_incident)]),
+					|| Html.section({ label: "Incident timeline", class: "grid gap-3" }, [Html.p({ class: "empty-state" }, ["No incidents reported in the last 90 days."])]),
 				),
 			],
 		)
@@ -154,32 +150,30 @@ StatusApp := [].{
 		cells = StatusStore.cells
 		visible = cells.visible.signal()
 		Html.div(
-			StatusApp.page_class,
+			{ class: Engine.const(StatusApp.page_class) },
 			[
 				Html.section(
-					"Status Page",
-					"app-header",
+					{ label: "Status Page", class: "app-header" },
 					[
 						Engine.element("h1", [Engine.class("app-title")], [Engine.text("Acme Cloud Status")]),
-						Html.p("Public service health, rolled up from independent per-service checks that refresh on an interval and pause while the page is hidden.", "app-subtitle"),
+						Html.p({ class: "app-subtitle" }, ["Public service health, rolled up from independent per-service checks that refresh on an interval and pause while the page is hidden."]),
 					],
 				),
 				# Stack the banner on narrow screens so a longer rollup does
 				# not push the reporting count onto a new row after startup.
-				Html.div_s(
-					totals.map(Status.banner_class),
+				Html.div(
+					{ class: totals.map(Status.banner_class) },
 					[
-						Html.p_s(totals.map(Status.rollup_text), [Engine.class("text-lg font-semibold"), Engine.test_id("overall-rollup")]),
-						Html.p_s(totals.map(Status.reporting_text), [Engine.class("text-sm")]),
+						Html.p({ class: "text-lg font-semibold", attrs: [Engine.test_id("overall-rollup")] }, [Html.text(totals.map(Status.rollup_text))]),
+						Html.p({ class: "text-sm" }, [Html.text(totals.map(Status.reporting_text))]),
 					],
 				),
 				Html.section(
-					"Overall status",
-					Parts.panel_class,
+					{ label: "Overall status", class: Engine.const(Parts.panel_class) },
 					[
-						Html.h2("Current status", "panel-title"),
-						Html.div_attrs(
-							[Engine.class("stat-grid"), Engine.test_id("status-breakdown")],
+						Html.h2({ class: "panel-title" }, ["Current status"]),
+						Html.div(
+							{ class: "stat-grid", attrs: [Engine.test_id("status-breakdown")] },
 							[
 								Parts.metric("count-operational", "Operational", totals.map(|t| t.operational.to_str())),
 								Parts.metric("count-degraded", "Degraded", totals.map(|t| t.degraded.to_str())),
@@ -187,43 +181,46 @@ StatusApp := [].{
 								Parts.metric("count-awaiting", "Awaiting check", totals.map(|t| t.unknown.to_str())),
 								# Fit the initial "not reported" value in the same row as a percentage.
 								Html.div(
-									"stat",
+									{ class: "stat" },
 									[
-										Html.p("Overall uptime", "stat-label"),
-										Html.p_s(
-											totals.map(Status.overall_uptime_text),
-											[Engine.class("stat-value numeric max-sm:text-base/7"), Engine.test_id("overall-uptime"), Html.aria_label("Overall uptime")],
+										Html.p({ class: "stat-label" }, ["Overall uptime"]),
+										Html.p(
+											{
+												label: "Overall uptime",
+												class: "stat-value numeric max-sm:text-base/7",
+												attrs: [Engine.test_id("overall-uptime")],
+											},
+											[Html.text(totals.map(Status.overall_uptime_text))],
 										),
 									],
 								),
 							],
 						),
 						Html.div(
-							"grid gap-3 border-t border-zinc-200 pt-4 sm:flex sm:flex-wrap sm:items-end sm:justify-between",
+							{ class: "grid gap-3 border-t border-zinc-200 pt-4 sm:flex sm:flex-wrap sm:items-end sm:justify-between" },
 							[
 								Html.div(
-									"grid gap-0.5",
+									{ class: "grid gap-0.5" },
 									[
 										# Reserve two lines for the longer paused message on narrow screens.
-										Html.p_s(visible.map(StatusApp.visibility_text), [Engine.class("hint min-h-8 sm:min-h-0"), Engine.test_id("refresh-mode")]),
-										Html.p_s(cells.requests.signal().map(StatusApp.refresh_count_text), [Engine.class("hint numeric"), Engine.test_id("refresh-count")]),
+										Html.p({ class: "hint min-h-8 sm:min-h-0", attrs: [Engine.test_id("refresh-mode")] }, [Html.text(visible.map(StatusApp.visibility_text))]),
+										Html.p({ class: "hint numeric", attrs: [Engine.test_id("refresh-count")] }, [Html.text(cells.requests.signal().map(StatusApp.refresh_count_text))]),
 									],
 								),
-								Html.button("Refresh now", [Engine.class("button-primary justify-self-start")], Engine.does(StatusStore.requested)),
+								Html.button({ class: "button-primary justify-self-start", on_click: Engine.does(StatusStore.requested) }, ["Refresh now"]),
 							],
 						),
 					],
 				),
 				Html.section(
-					"Services",
-					Parts.panel_class,
+					{ label: "Services", class: Engine.const(Parts.panel_class) },
 					[
-						Html.h2("Components", "panel-title"),
+						Html.h2({ class: "panel-title" }, ["Components"]),
 						StatusApp.service_card({ id: "api", name: "API", detail: "api.acme.cloud — REST and GraphQL" }, cells.checks.api.signal()),
 						StatusApp.service_card({ id: "web", name: "Web app", detail: "app.acme.cloud — dashboard and console" }, cells.checks.web.signal()),
 						StatusApp.service_card({ id: "database", name: "Database", detail: "Primary Postgres cluster, eu-west-1" }, cells.checks.database.signal()),
 						StatusApp.service_card({ id: "notifications", name: "Notifications", detail: "Email, SMS and outbound webhooks" }, cells.checks.notifications.signal()),
-						Html.h3("Uptime over the last ${Status.history_limit.to_str()} checks", "panel-title"),
+						Html.h3({ class: "panel-title" }, [Engine.text("Uptime over the last ${Status.history_limit.to_str()} checks")]),
 						Engine.derive(
 							cells.history.signal(),
 							|history| Parts.chart({
@@ -251,8 +248,8 @@ StatusApp := [].{
 				# disposes the interval. Already-admitted checks finish.
 				Engine.when(
 					visible,
-					|| Html.div("hidden", [Engine.watch(Engine.const({}), |_| [Engine.interval(5000)], Engine.react(|_, _| StatusStore.refreshed))]),
-					|| Html.div("hidden", []),
+					|| Html.div({ class: "hidden" }, [Engine.watch(Engine.const({}), |_| [Engine.interval(5000)], Engine.react(|_, _| StatusStore.refreshed))]),
+					|| Html.div({ class: "hidden" }, []),
 				),
 				StatusApp.poll("/api/status/api", |answer| StatusStore.answered(Api, Status.check_of(answer))),
 				StatusApp.poll("/api/status/web", |answer| StatusStore.answered(Web, Status.check_of(answer))),

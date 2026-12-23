@@ -31,15 +31,15 @@ view = |cfg| Engine.element(
 	"main",
 	[],
 	[
-		Html.button("Toggle", [], Engine.does([cells.ready.update(Bool.not)])),
+		Html.button({ on_click: Engine.does([cells.ready.update(Bool.not)]) }, ["Toggle"]),
 		match cfg.kind {
-			Placeholders => Html.placeholder({ ready: cells.ready.signal() }, Html.Static.text("controlled waiting"), || Engine.text("controlled active"))
+			Placeholders => Html.placeholder({ ready: cells.ready.signal() }, Html.Static.from_text("controlled waiting"), || Engine.text("controlled active"))
 			Conditionals => Engine.when(cells.ready.signal(), || Engine.text("controlled waiting"), || Engine.text("controlled waiting"))
 		},
 	].concat(
 		(0.U64..<cfg.total).iter().map(
 			|index| match cfg.kind {
-				Placeholders => Html.placeholder({ ready: Engine.const(index < cfg.waiting) }, Html.Static.text("waiting"), || Engine.text("active"))
+				Placeholders => Html.placeholder({ ready: Engine.const(index < cfg.waiting) }, Html.Static.from_text("waiting"), || Engine.text("active"))
 				Conditionals => Engine.when(Engine.const(True), || Engine.text("waiting"), || Engine.text("waiting"))
 			},
 		).fold([], |out, site| out.append(site)),
