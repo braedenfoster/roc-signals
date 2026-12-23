@@ -1,0 +1,15 @@
+(test "Arrow keys check radios and skip a disabled one, and Enter checks nothing"
+  (steps
+    (focus (role radio :name "Small"))
+    (press "ArrowDown")
+    (expect-focused (role radio :name "Large"))
+    (expect-attr (role radio :name "Large") aria-checked "true")
+    (expect-attr (role radio :name "Small") aria-checked "false")
+    (press "ArrowRight")
+    (expect-focused (role radio :name "Small"))
+    (expect-attr (role radio :name "Small") aria-checked "true")
+    (focus (role radio :name "Large"))
+    (press "Enter")
+    (expect-attr (role radio :name "Large") aria-checked "false")
+    (click (role radio :name "Large"))
+    (expect-attr (role radio :name "Large") aria-checked "true")))

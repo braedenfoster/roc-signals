@@ -4921,6 +4921,48 @@ architecture are recorded here:
   under `www/content/docs/`, not `docs/*.adoc` — a deliberate departure from
   the model, because the site is the product's documentation surface.
 
+## Unstyled Primitives
+
+`ui/` is a Roc package for authors of component libraries. An app without it
+must write the keys, focus and ARIA states of each tab list or menu itself.
+The package depends on `engine/main.roc` alone and adds no command, no
+JavaScript and no state outside the site tree.
+
+- A **behavior** is a reusable piece of interaction: `RovingFocus` and
+  `SingleSelection`.
+- A **primitive** is a whole component without a look: `Tabs`, `RadioGroup`,
+  `Toolbar` and `Menu`. It takes props, its items and a render function. The
+  render function receives the parts, and the library chooses their tags,
+  classes and children.
+
+The app holds what is selected. A primitive holds only its focus, and a menu
+whether it is open. That state adds a context, so a primitive hands back what
+it was given already lifted, and its `outside` lifts anything else. A missing
+`outside` is a type error.
+
+Arrow keys reach disabled tabs, actions and menu items, which are marked
+`aria-disabled` and do nothing. They skip disabled radios. Enter does not
+check a radio. `on_change` can receive the value it already has, because no
+handler does nothing in every context.
+
+What can go wrong, and what takes it:
+
+- Two primitives with one `id` on a page: the references clash, which is a
+  contract error at mount.
+- A library that leaves out an item's `attrs`, or puts them on an element that
+  is not a button: nothing in the package can see it, so the library's own
+  specs must press the keys and read the states.
+- A `style` on a menu's trigger or content: the menu declares its own there,
+  to anchor the content.
+
+Left out: items from a signal, submenus, checkable menu items, typing more
+than one letter to reach an item, and swapping the left and right arrows on
+right-to-left pages. `tests/apps/ui-primitives` demonstrates each primitive.
+
+**Target**: a release publishes the package beside the engine's, pinned to the
+same engine archive as the Web platform. Two different engine archives in one
+app do not type-check.
+
 ## Compiler Limitations
 
 These are upstream compiler defects, missing features and observed dependency
