@@ -15,9 +15,10 @@ CompilerProfile :: [].{
 	effective : { compiler : Str, target : Str, requested : Str } -> Str
 	effective = |given| effective_in(rows, given)
 
-	## The flags and notice for the app build cache on this exact compiler.
-	build_cache : Str -> { flags : List(Str), notice : Str }
-	build_cache = |compiler| build_cache_in(rows, compiler)
+	## The flags and notice for the app build cache on this exact compiler: an
+	## `app-build` row covers every build, any other row its own target.
+	build_cache : { compiler : Str, target : Str } -> { flags : List(Str), notice : Str }
+	build_cache = |given| build_cache_in(rows, given)
 
 	## Name the unavailable profile and the actual one before compiling. This
 	## skips a compiler profile, never a story, assertion or worker operation.
@@ -39,8 +40,8 @@ effective_in = |table, given|
 		Err(_) => given.requested
 	}
 
-build_cache_in : List(Row), Str -> { flags : List(Str), notice : Str }
-build_cache_in = |table, compiler| match table.find_first(|row| row.compiler == compiler and row.target == "app-build" and row.requested == "cache") {
+build_cache_in : List(Row), { compiler : Str, target : Str } -> { flags : List(Str), notice : Str }
+build_cache_in = |table, { compiler, target }| match table.find_first(|row| row.compiler == compiler and ["app-build", target].contains(row.target) and row.requested == "cache") {
 	Ok(row) => { flags: [row.effective], notice: "SKIP cached app builds on ${compiler}: ${row.issue}; using ${row.effective}." }
 	Err(_) => { flags: [], notice: "" }
 }
@@ -79,6 +80,7 @@ fixture = read_rows(
 			"nightly-old\tnative-fuzz\tspeed\tsize\tissue-fuzz",
 			"nightly-old\tnative-walk\tspeed\tsize\tissue-walk",
 			"nightly-old\tapp-build\tcache\t--no-cache\tissue-cache",
+			"nightly-page\tstore-page\tcache\t--no-cache\tissue-page",
 		],
 		"\n",
 	),
@@ -86,7 +88,7 @@ fixture = read_rows(
 
 ## The checked-in table parses, and each row names a purpose a lookup reads.
 expect {
-	purposes = ["wasm32", "native-fuzz", "native-walk", "app-build", "app-lowering", "native-lowering", "wasm-dev-lowering"]
+	purposes = ["wasm32", "native-fuzz", "native-walk", "app-build", "app-lowering", "native-lowering", "wasm-dev-lowering", "store-page"]
 	read_rows(profile_data).is_ok() and rows.all(|row| purposes.contains(row.target))
 }
 
@@ -130,5 +132,9 @@ expect {
 }
 
 ## The build cache flag is the exact compiler's alone.
-expect build_cache_in(fixture, "nightly-old") == { flags: ["--no-cache"], notice: "SKIP cached app builds on nightly-old: issue-cache; using --no-cache." }
-	and build_cache_in(fixture, "nightly-next") == { flags: [], notice: "" }
+expect ["wasm32", "store-page"].all(|target| build_cache_in(fixture, { compiler: "nightly-old", target }) == { flags: ["--no-cache"], notice: "SKIP cached app builds on nightly-old: issue-cache; using --no-cache." })
+	and build_cache_in(fixture, { compiler: "nightly-next", target: "store-page" }) == { flags: [], notice: "" }
+
+## A target's own cache row leaves every other build cached.
+expect build_cache_in(fixture, { compiler: "nightly-page", target: "store-page" }).flags == ["--no-cache"]
+	and build_cache_in(fixture, { compiler: "nightly-page", target: "wasm32" }) == { flags: [], notice: "" }
