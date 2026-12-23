@@ -10,17 +10,12 @@ Kit :: [].{
 	## The components `add` can copy, by module name. `Cn` is what they
 	## share, which comes with any of them.
 	names : List(Str)
-	names = modules.drop_if(|m| m.name == "Cn" or m.on_ui).map(|m| m.name)
-
-	## The components an app outside this repository cannot build: they import
-	## the `ui` package, which no release publishes.
-	unpublished : List(Str)
-	unpublished = modules.keep_if(|m| m.on_ui).map(|m| m.name)
+	names = modules.map(|m| m.name).drop_if(|name| name == "Cn")
 
 	## The files `add` writes for the components asked for: each one's module,
 	## every kit module those import, and the stylesheet. A name matches in
 	## any case.
-	plan : List(Str) -> Try(List(Bundle.File), [UnknownComponent(Str), UnpublishedComponent(Str)])
+	plan : List(Str) -> Try(List(Bundle.File), [UnknownComponent(Str)])
 	plan = |asked| {
 		var $wanted = []
 		for given in asked {
@@ -28,7 +23,7 @@ Kit :: [].{
 				Ok(name) => {
 					$wanted = $wanted.append(name)
 				}
-				Err(_) => return Err(if (Kit.unpublished.any(|name| lower(name) == lower(given))) UnpublishedComponent(given) else UnknownComponent(given))
+				Err(_) => return Err(UnknownComponent(given))
 			}
 		}
 		needed = with_imports($wanted, [])
@@ -57,8 +52,17 @@ Kit :: [].{
 			}
 		}
 		Stdout.line!(Kit.summary({ added: $added, kept: $kept }))?
+		if Kit.needs_ui({ added: $added, main: Path.read_utf8!(Path.utf8("main.roc"))? }) {
+			Stdout.line!("\nName the ui package in main.roc's header, beside the platform:\n\n  ui: \"${Bundle.ui_url}\",")?
+		}
 		Ok({})
 	}
+
+	## Whether a file just added imports the `ui` package and `main.roc` does
+	## not name it.
+	needs_ui : { added : List(Str), main : Str } -> Bool
+	needs_ui = |{ added, main }|
+		modules.any(|m| m.on_ui and added.contains("kit/${m.name}.roc")) and !main.split_on("\n").any(|line| line.trim().starts_with("ui:") or line.contains(" ui:"))
 
 	## What `add` prints: what it wrote, what it left alone, and the line the
 	## page needs the first time.
@@ -98,7 +102,6 @@ paths_of : List(Str) -> List(Str)
 paths_of = |asked| match Kit.plan(asked) {
 	Ok(files) => files.map(|file| file.path)
 	Err(UnknownComponent(name)) => ["unknown ${name}"]
-	Err(UnpublishedComponent(name)) => ["unpublished ${name}"]
 }
 
 ## A component comes with what it imports, at any depth, and the stylesheet.
@@ -111,9 +114,11 @@ expect paths_of(["input", "select"]) == ["kit/Cn.roc", "kit/Field.roc", "kit/Inp
 expect paths_of(["badge", "carousel"]) == ["unknown carousel"]
 expect paths_of(["cn"]) == ["unknown cn"]
 
-## A component on the `ui` package is refused by name, not copied to fail.
-expect paths_of(["button", "tabs"]) == ["unpublished tabs"]
-expect !Kit.names.contains("Tabs")
+## The package's line is given for a component that needs it, until
+## `main.roc` names the package.
+expect Kit.needs_ui({ added: ["kit/Tabs.roc"], main: "app [main] { pf: platform \"x\" }" })
+expect !Kit.needs_ui({ added: ["kit/Tabs.roc"], main: "app [main] {\n\tpf: platform \"x\",\n\tui: \"y\",\n}" })
+expect !Kit.needs_ui({ added: ["kit/Badge.roc"], main: "" })
 
 ## The page's line is given when the stylesheet is new, and only then.
 expect Kit.summary({ added: ["kit/kit.css"], kept: [] }).contains("<link rel=\"stylesheet\" href=\"kit/kit.css\">")

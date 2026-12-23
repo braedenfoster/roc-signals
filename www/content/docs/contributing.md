@@ -1544,6 +1544,8 @@ The workflow builds the assets with `blueprint run release` and creates a draft 
   one platform whose `main.roc` builds for `wasm32` (the browser module) and
   `x64musl`, `arm64mac`, `x64mac` and `x64win` (the native spec runner),
   with the link inputs of each;
+- `ui-<hash>.tar.zst`, the unstyled primitives of `ui/`, pinned to that
+  release's engine archive;
 - `runtime.mjs`, its `environment.mjs` fact readers, `startup.mjs` and `worker.mjs`, served together;
 - `signals-<hash>.tar.zst`, the `signals.roc` tool's package, and
   `signals.roc`, the small app an author downloads to run it: it names

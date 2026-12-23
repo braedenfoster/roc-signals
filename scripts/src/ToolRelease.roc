@@ -39,7 +39,7 @@ ToolRelease := [].{
 	## What a release tells the tool: its version and the URL its assets
 	## are downloaded from, its platform bundle's URL and files, and the
 	## nightly it was built with.
-	Release : { version : Str, download_url : Str, platform_url : Str, bundle_files : List(Str), nightly : Str }
+	Release : { version : Str, download_url : Str, platform_url : Str, ui_url : Str, bundle_files : List(Str), nightly : Str }
 
 	## Build the `signals.roc` tool into `out`: stage `cli/` with the
 	## runtime files, the scaffold and a `Bundle.roc` naming the release;
@@ -78,6 +78,7 @@ ToolRelease := [].{
 		bundle_source = ToolRelease.bundle_module({
 			version: release.version,
 			platform_url: release.platform_url,
+			ui_url: release.ui_url,
 			nightly: release.nightly,
 			spec_targets: ToolRelease.spec_targets(release.bundle_files),
 			runtime_dir: "",
@@ -131,7 +132,7 @@ ToolRelease := [].{
 	## What the tool's `Bundle.roc` names: the release, its platform and
 	## compiler, and where the runtime files and the scaffold are, relative
 	## to the module.
-	ToolBundle : { version : Str, platform_url : Str, nightly : Str, spec_targets : List(Str), runtime_dir : Str, scaffold_dir : Str, scaffold : List(Str), kit_dir : Str, kit : List(Str) }
+	ToolBundle : { version : Str, platform_url : Str, ui_url : Str, nightly : Str, spec_targets : List(Str), runtime_dir : Str, scaffold_dir : Str, scaffold : List(Str), kit_dir : Str, kit : List(Str) }
 
 	## The development copy of the tool's `Bundle.roc`, checked in as
 	## `cli/Bundle.roc`: it reads the runtime and the scaffold from the
@@ -141,6 +142,7 @@ ToolRelease := [].{
 		ToolRelease.bundle_module({
 			version: "development",
 			platform_url: "../platform/main.roc",
+			ui_url: "../ui/main.roc",
 			nightly: "development",
 			spec_targets: ToolRelease.spec_targets(bundle_files),
 			runtime_dir: "../platform/",
@@ -180,6 +182,9 @@ ToolRelease := [].{
 			\\
 			\\	## The release's platform bundle, which `init` names in `main.roc`.
 			\\	platform_url = "${b.platform_url}"
+			\\
+			\\	## The release's `ui` package, which some kit components need.
+			\\	ui_url = "${b.ui_url}"
 			\\
 			\\	## The Roc nightly the release was built and tested with.
 			\\	nightly = "${b.nightly}"
@@ -226,7 +231,7 @@ ToolRelease := [].{
 		\\#     roc signals.roc test           run its specs
 		\\#
 		\\# To move to another release, download that release's signals.roc over
-		\\# this one and change the platform in main.roc to match.
+		\\# this one and change the platform, and ui if it is named, in main.roc to match.
 		\\app [main!] {
 		\\	cli: platform "${basic_cli}",
 		\\	signals: "${package_url}",

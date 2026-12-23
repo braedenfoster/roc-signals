@@ -55,9 +55,10 @@ children. Records also take `class` and `attrs` unless the table says not.
 | `Dialog` | `Dialog.view({ title, open, on_close }, [...])` | `description`; `Dialog.footer` for its buttons; `Dialog.closing(on_close)` for a Cancel button |
 
 `Tabs`, `RadioGroup` and `DropdownMenu` are built on the `ui` package, which
-holds their keys, focus and ARIA states. No release publishes that package
-yet, so `signals.roc add` does not offer them and they build only in the
-roc-signals repository.
+holds their keys, focus and ARIA states. When you add one, `add` prints the
+line that names the package in `main.roc`. The package and the platform must
+come from the same release: with two, the app does not type-check, and the
+errors do not say why.
 
 Your app holds the state: the selected tab, whether a dialog is open and what a
 field contains. A component only shows it and tells you what the user did.
