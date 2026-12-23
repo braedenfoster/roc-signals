@@ -1,4 +1,4 @@
-(test "Component Kit — arrows, Home and End move between enabled tabs and take focus"
+(test "Component Kit — arrows, Home and End move between tabs and take focus"
   (steps
     (focus (role tab :name "Profile"))
     (press "ArrowRight")
@@ -7,8 +7,11 @@
     (expect-focused (role tab :name "Danger zone"))
     (expect-visible (role button :name "Delete account"))
     (press "ArrowLeft")
+    (expect-focused (role tab :name "Billing"))
+    (expect-attr (role tab :name "Billing") "aria-selected" "false")
+    (press "ArrowLeft")
     (expect-focused (role tab :name "Team"))
-    (press "ArrowRight")
+    (press "End")
     (press "ArrowRight")
     (expect-focused (role tab :name "Profile"))
     (press "End")

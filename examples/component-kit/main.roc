@@ -1,4 +1,7 @@
-app [main] { pf: platform "../../platform/main.roc" }
+app [main] {
+	pf: platform "../../platform/main.roc",
+	ui: "../../ui/main.roc",
+}
 
 import pf.Engine
 import Settings
