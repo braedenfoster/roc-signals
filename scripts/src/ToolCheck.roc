@@ -110,7 +110,7 @@ ToolCheck := [].{
 				$problems = $problems.concat(judge(run_tool!(tool, "${scratch}/empty", ["init", "app"])?, { code: 1, says: ["init copies signals.roc into the new app, but there is no signals.roc in this directory, so app was not created."] }))
 
 				# A misused command line, and a directory with no app.
-				$problems = $problems.concat(judge(run_tool!(tool, scratch, ["srve"])?, { code: 2, says: ["There is no command \"srve\". The commands are init, serve, build and test"] }))
+				$problems = $problems.concat(judge(run_tool!(tool, scratch, ["srve"])?, { code: 2, says: ["There is no command \"srve\". The commands are init, add, serve, build and test"] }))
 				$problems = $problems.concat(judge(run_tool!(tool, counter, ["serve", "--port", "http"])?, { code: 2, says: ["--port takes a port number from 1 to 65535, and \"http\" is not one."] }))
 				$problems = $problems.concat(judge(run_tool!(tool, counter, ["build", "--watch"])?, { code: 2, says: ["build does not take \"--watch\"."] }))
 				$problems = $problems.concat(judge(run_tool!(tool, scratch, ["build"])?, { code: 1, says: ["There is no main.roc here, so there is no app to work on."] }))
