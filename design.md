@@ -4959,9 +4959,9 @@ Left out: items from a signal, submenus, checkable menu items, typing more
 than one letter to reach an item, and swapping the left and right arrows on
 right-to-left pages. `tests/apps/ui-primitives` demonstrates each primitive.
 
-**Target**: a release publishes the package beside the engine's, pinned to the
-same engine archive as the Web platform. Two different engine archives in one
-app do not type-check.
+A release publishes the package beside the engine's, pinned to the same engine
+archive as the Web platform. Two different engine archives in one app do not
+type-check, so an app takes both from one release.
 
 ## Compiler Limitations
 

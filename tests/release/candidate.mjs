@@ -8,8 +8,8 @@
 // nightly-compatibility runner builds the published archive, and its
 // `runtime/check.mjs` case must print what `spec.json` recorded. The engine
 // package contract (`engine-package.mjs`) runs on the same archives. Nothing
-// is published yet, so a loopback server answers for the platform and engine
-// bundles in place of their release URLs, and a fresh package cache makes
+// is published yet, so a loopback server answers for the platform, engine and
+// ui bundles in place of their release URLs, and a fresh package cache makes
 // ROC fetch them from it, as a first user's compiler would fetch them.
 //
 // The release workflow runs it with `roc-stable`, the numbered Roc release
@@ -37,6 +37,7 @@ const only = (what, keep) => {
 };
 const examples = only("examples archive", (name) => /^roc-signals-examples-.+\.zip$/.test(name));
 const engine = only("engine bundle", (name) => name.startsWith("engine-") && name.endsWith(".tar.zst"));
+const ui = only("ui bundle", (name) => name.startsWith("ui-") && name.endsWith(".tar.zst"));
 const work = await mkdtemp(join(tmpdir(), "signals-candidate-"));
 
 function run(program, args, cwd) {
@@ -84,7 +85,11 @@ try {
   const loopback = `http://127.0.0.1:${server.address().port}`;
   served.set(`/${bundle}`, await readFile(join(dir, bundle)));
   served.set(`/${engine}`, await readFile(join(dir, engine)));
+  served.set(`/${ui}`, await readFile(join(dir, ui)));
+  const uiUrl = `${dirname(bundleUrl)}/${ui}`;
   const replace = ["--replace-dep", bundleUrl, `${loopback}/${bundle}`, "--replace-dep", engineUrl, `${loopback}/${engine}`];
+  // Roc refuses a replacement that matches nothing.
+  const usesUi = async (app) => (await readFile(join(root, app.path), "utf8")).includes(uiUrl);
 
   const version = await run(roc, ["version"], work);
   assert.equal(version.code, 0, version.output);
@@ -94,9 +99,10 @@ try {
     assert.equal(app.target, "wasm32", `${app.path}: only wasm32 cases are archived`);
     const wasm = join(work, `app-${index}.wasm`);
     let built = true;
+    const bundles = (await usesUi(app)) ? [...replace, "--replace-dep", uiUrl, `${loopback}/${ui}`] : replace;
     for (const args of [
-      ["check", app.path, "--no-cache", ...replace],
-      ["build", app.path, "--no-cache", "--opt=dev", "--target=wasm32", `--output=${wasm}`, ...(app.build_args ?? []), ...replace],
+      ["check", app.path, "--no-cache", ...bundles],
+      ["build", app.path, "--no-cache", "--opt=dev", "--target=wasm32", `--output=${wasm}`, ...(app.build_args ?? []), ...bundles],
     ]) {
       const result = await run(roc, args, root);
       if (result.code !== 0) {

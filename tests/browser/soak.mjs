@@ -277,6 +277,7 @@ const check = (name, ok, detail = "") => {
 const CYCLES = {
   dbg: [["click", ["role", "button", "Increment"]], ["click", ["role", "button", "Reset"]]],
   "form-builder": [["fill", ["label", "Answer f1"], "Ada"], ["fill", ["label", "Answer f1"], ""], ["click", ["role", "button", "Move up f2"]], ["click", ["role", "button", "Move up f1"]]],
+  "component-kit": [["fill", ["label", "Name"], ""], ["fill", ["label", "Name"], "Ada Lovelace"], ["click", ["role", "tab", "Danger zone"]], ["click", ["role", "button", "Delete account"]], ["click", ["role", "button", "Cancel"]], ["click", ["role", "tab", "Profile"]]],
   "kanban-board": [["fill", ["label", "New card title"], "Soak card"], ["click", ["role", "button", "Add card"]], ["click", ["role", "button", "Delete: Soak card"]]],
   "data-grid": [["fill", ["label", "Filter"], "Node-0007"], ["fill", ["label", "Filter"], ""], ["click", ["role", "button", "Next page"]], ["click", ["role", "button", "Previous page"]]],
   // Append + remove a section is not an exact inverse in this app (one more

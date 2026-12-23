@@ -135,7 +135,7 @@ ApiDocs := [].{
 	## each have their own prefixed bundle in the same release.
 	is_platform_bundle : Str -> Bool
 	is_platform_bundle = |name|
-		name.ends_with(".tar.zst") and !name.starts_with("signals-") and !name.starts_with("engine-")
+		name.ends_with(".tar.zst") and !name.starts_with("signals-") and !name.starts_with("engine-") and !name.starts_with("ui-")
 
 	## Which baseline the latest release gives: its bundle as published, or
 	## its one reviewed repair. A repair kept for any other release is an
@@ -450,7 +450,7 @@ expect {
 	{ present: ApiDocs.has_inherited_comment(good, "Engine.Program.with_ports"), followed: ApiDocs.has_inherited_comment("${good}${good.replace_each("with_ports", "with_workers")}", "Engine.Program.with_ports"), missing: ApiDocs.has_inherited_comment(good, "Engine.Program.with_workers"), neighbour: ApiDocs.has_inherited_comment("<h3 id=\"x\">Engine.Program.with_ports<a class=\"anchor\" href=\"#x\">§</a></h3>\n".concat(good.replace_each("with_ports", "with_workers")), "Engine.Program.with_ports") } == { present: True, followed: True, missing: False, neighbour: False }
 }
 
-expect ["hash.tar.zst", "engine-enginehash.tar.zst", "signals-toolhash.tar.zst", "runtime.mjs"].keep_if(ApiDocs.is_platform_bundle) == ["hash.tar.zst"]
+expect ["hash.tar.zst", "engine-enginehash.tar.zst", "signals-toolhash.tar.zst", "ui-hash.tar.zst", "runtime.mjs"].keep_if(ApiDocs.is_platform_bundle) == ["hash.tar.zst"]
 
 ## Shared fuzz helper packages may name `main-fuzz.roc`, while ordinary apps may not.
 expect ApiDocs.allows_internal_root("fuzz/scaling-harness/fuzz-package.roc") and !ApiDocs.allows_internal_root("examples/conduit/main.roc")

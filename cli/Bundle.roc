@@ -12,10 +12,22 @@ import "../www/samples/counter/Counter.roc" as scaffold_counter_roc : Str
 import "../www/samples/counter/index.html" as scaffold_index_html : Str
 import "../www/samples/counter/main.roc" as scaffold_main_roc : Str
 import "../www/samples/counter/specs/counter.scm" as scaffold_specs_counter_scm : Str
+import "../examples/component-kit/kit/Badge.roc" as kit_badge_roc : Str
+import "../examples/component-kit/kit/Button.roc" as kit_button_roc : Str
+import "../examples/component-kit/kit/Card.roc" as kit_card_roc : Str
+import "../examples/component-kit/kit/Cn.roc" as kit_cn_roc : Str
+import "../examples/component-kit/kit/Dialog.roc" as kit_dialog_roc : Str
+import "../examples/component-kit/kit/DropdownMenu.roc" as kit_dropdownmenu_roc : Str
+import "../examples/component-kit/kit/Field.roc" as kit_field_roc : Str
+import "../examples/component-kit/kit/Input.roc" as kit_input_roc : Str
+import "../examples/component-kit/kit/RadioGroup.roc" as kit_radiogroup_roc : Str
+import "../examples/component-kit/kit/Select.roc" as kit_select_roc : Str
+import "../examples/component-kit/kit/Tabs.roc" as kit_tabs_roc : Str
+import "../examples/component-kit/kit/kit.css" as kit_kit_css : Str
 
 ## What this copy of the tool ships with: the release it belongs to, that
 ## release's platform and compiler, the runtime it serves beside an app, and
-## the files `init` writes.
+## the files `init` and `add` write.
 Bundle := [].{
 
 	## A file the tool writes or serves, by its path relative to the app.
@@ -26,6 +38,9 @@ Bundle := [].{
 
 	## The release's platform bundle, which `init` names in `main.roc`.
 	platform_url = "../platform/main.roc"
+
+	## The release's `ui` package, which some kit components need.
+	ui_url = "../ui/main.roc"
 
 	## The Roc nightly the release was built and tested with.
 	nightly = "development"
@@ -52,5 +67,22 @@ Bundle := [].{
 		{ path: "index.html", text: scaffold_index_html },
 		{ path: "main.roc", text: scaffold_main_roc },
 		{ path: "specs/counter.scm", text: scaffold_specs_counter_scm },
+	]
+
+	## The component kit, whose files `add` writes.
+	kit : List(File)
+	kit = [
+		{ path: "kit/Badge.roc", text: kit_badge_roc },
+		{ path: "kit/Button.roc", text: kit_button_roc },
+		{ path: "kit/Card.roc", text: kit_card_roc },
+		{ path: "kit/Cn.roc", text: kit_cn_roc },
+		{ path: "kit/Dialog.roc", text: kit_dialog_roc },
+		{ path: "kit/DropdownMenu.roc", text: kit_dropdownmenu_roc },
+		{ path: "kit/Field.roc", text: kit_field_roc },
+		{ path: "kit/Input.roc", text: kit_input_roc },
+		{ path: "kit/RadioGroup.roc", text: kit_radiogroup_roc },
+		{ path: "kit/Select.roc", text: kit_select_roc },
+		{ path: "kit/Tabs.roc", text: kit_tabs_roc },
+		{ path: "kit/kit.css", text: kit_kit_css },
 	]
 }
