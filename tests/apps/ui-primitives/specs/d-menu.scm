@@ -1,0 +1,28 @@
+(test "A menu opens from its trigger, runs an action and gives focus back"
+  (steps
+    (click (role button :name "File"))
+    (expect-attr (role button :name "File") aria-expanded "true")
+    (expect-focused (role menuitem :name "Rename"))
+    (press "ArrowDown")
+    (expect-focused (role menuitem :name "Archive"))
+    (click (role menuitem :name "Archive"))
+    (expect-attr (role button :name "File") aria-expanded "true")
+    ; Typing goes to the next item that starts with the letter.
+    (press "r")
+    (expect-focused (role menuitem :name "Remove"))
+    (click (role menuitem :name "Remove"))
+    (expect-attr (role button :name "File") aria-expanded "false")
+    (expect-focused (role button :name "File"))
+    (expect-text (test-id "log") "remove;")
+    (expect-text (test-id "outside") "remove;")
+    (press "ArrowUp")
+    (expect-focused (role menuitem :name "Remove"))
+    (press "Escape")
+    (expect-attr (role button :name "File") aria-expanded "false")
+    (expect-focused (role button :name "File"))
+    (press "ArrowDown")
+    (expect-focused (role menuitem :name "Rename"))
+    ; A press outside closes it.
+    (click (role button :name "Before"))
+    (expect-attr (role button :name "File") aria-expanded "false")
+    (expect-text (test-id "log") "remove;before;")))
