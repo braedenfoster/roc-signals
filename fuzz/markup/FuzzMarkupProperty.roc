@@ -34,8 +34,8 @@ run = |input| {
 			"main",
 			[],
 			[
-				Html.button("Next", [Engine.attr("aria-label", "Next")], state.update(|phase| phase + 1)),
-				Html.button("Same", [Engine.attr("aria-label", "Same")], state.update(|phase| phase)),
+				Html.button({ attrs: [Engine.attr("aria-label", "Next")], on_click: state.update(|phase| phase + 1) }, ["Next"]),
+				Html.button({ attrs: [Engine.attr("aria-label", "Same")], on_click: state.update(|phase| phase) }, ["Same"]),
 				MarkupLiteral.render(plan, indices(parts).map(|slot| state.signal().map(|phase| value(input.values, phase, slot)))),
 			],
 		),

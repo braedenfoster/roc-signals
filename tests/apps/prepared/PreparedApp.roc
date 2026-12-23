@@ -195,22 +195,22 @@ PreparedApp := [].{
 	}
 
 	tab_button : State(Ctx, S), Str, Tab -> Elem(Ctx)
-	tab_button = |st, label, tab| Html.button(label, [], st.update(|s| { ..s, tab }))
+	tab_button = |st, label, tab| Html.button({ on_click: st.update(|s| { ..s, tab }) }, [Engine.text(label)])
 
 	panel : State(Ctx, S), Tab -> Elem(Ctx)
 	panel = |st, tab| {
 		v = st.signal()
 		match tab {
-			Stats => Worker.resource_when(PreparedApp.stats, v.map(|s| PreparedApp.asked(s, {})), |r| Html.p_s(r.map(|x| PreparedApp.show(x, |a| "${a.lines.to_str()} lines, ${a.words.to_str()} words, ${a.distinct.to_str()} distinct")), [Engine.test_id("stats")]))
+			Stats => Worker.resource_when(PreparedApp.stats, v.map(|s| PreparedApp.asked(s, {})), |r| Html.p({ attrs: [Engine.test_id("stats")] }, [Html.text(r.map(|x| PreparedApp.show(x, |a| "${a.lines.to_str()} lines, ${a.words.to_str()} words, ${a.distinct.to_str()} distinct")))]))
 			Lookup =>
 				Html.div(
-					"lookup",
+					{ class: "lookup" },
 					[
-						Html.text_input(Engine.const("Word"), "text", v.map(|s| s.word), [], st.set_value(|s, word| { ..s, word })),
-						Worker.resource_when(PreparedApp.lookup, v.map(|s| PreparedApp.asked(s, s.word)), |r| Html.p_s(r.map(|x| PreparedApp.show(x, |a| "${a.count.to_str()} at ${Str.join_with(a.first.map(|l| l.to_str()), ",")}")), [Engine.test_id("lookup")])),
+						Html.input({ label: "Word", value: v.map(|s| s.word), on_input: st.set_value(|s, word| { ..s, word }) }),
+						Worker.resource_when(PreparedApp.lookup, v.map(|s| PreparedApp.asked(s, s.word)), |r| Html.p({ attrs: [Engine.test_id("lookup")] }, [Html.text(r.map(|x| PreparedApp.show(x, |a| "${a.count.to_str()} at ${Str.join_with(a.first.map(|l| l.to_str()), ",")}")))])),
 					],
 				)
-			Top => Worker.resource_when(PreparedApp.top, v.map(|s| PreparedApp.asked(s, 3)), |r| Html.p_s(r.map(|x| PreparedApp.show(x, |a| Str.join_with(a.map(|w| "${w.word}:${w.count.to_str()}"), " "))), [Engine.test_id("top")]))
+			Top => Worker.resource_when(PreparedApp.top, v.map(|s| PreparedApp.asked(s, 3)), |r| Html.p({ attrs: [Engine.test_id("top")] }, [Html.text(r.map(|x| PreparedApp.show(x, |a| Str.join_with(a.map(|w| "${w.word}:${w.count.to_str()}"), " "))))]))
 		}
 	}
 
@@ -218,30 +218,29 @@ PreparedApp := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"prepared",
+			{ class: "prepared" },
 			[
-				Html.file_input(
-					Engine.const("Document"),
-					{},
-					st.set_value(
+				Html.file_input({
+					label: "Document",
+					on_files: st.set_value(
 						|s, { files, refused: _ }| match files {
 							[first, ..] => { ..s, doc: Loaded(first) }
 							[] => s
 						},
 					),
-				),
-				Html.checkbox(Engine.const("Ignore case"), v.map(|s| s.fold), [], st.set_value(|s, x| { ..s, fold: x })),
-				Html.button("Forget", [], st.update(|s| { ..s, doc: None })),
+				}),
+				Html.checkbox({ label: "Ignore case", checked: v.map(|s| s.fold), on_change: st.set_value(|s, x| { ..s, fold: x }) }),
+				Html.button({ on_click: st.update(|s| { ..s, doc: None }) }, ["Forget"]),
 				PreparedApp.tab_button(st, "Stats", Stats),
 				PreparedApp.tab_button(st, "Lookup", Lookup),
 				PreparedApp.tab_button(st, "Top", Top),
 				Engine.switch(v.map(|s| s.tab), [Stats, Lookup, Top], |tab| PreparedApp.panel(st, tab)),
-				Html.checkbox(Engine.const("Summary"), v.map(|s| s.summary), [], st.set_value(|s, x| { ..s, summary: x })),
-				Worker.resource_when(PreparedApp.stats, v.map(|s| if (s.summary) PreparedApp.asked(s, {}) else Skip), |r| Html.p_s(r.map(|x| PreparedApp.show(x, |a| "${a.lines.to_str()} lines")), [Engine.test_id("summary")])),
-				Html.button("Write scratch", [], st.update(|s| { ..s, scratch: Write })),
-				Html.button("Keep copy", [], st.update(|s| { ..s, scratch: Keep })),
-				Worker.resource_when(PreparedApp.write, v.map(|s| PreparedApp.scratched(s, Write)), |r| Html.p_s(r.map(|x| PreparedApp.show(x, |{}| "written")), [Engine.test_id("write")])),
-				Worker.resource_when(PreparedApp.keep, v.map(|s| PreparedApp.scratched(s, Keep)), |r| Html.p_s(r.map(|x| PreparedApp.show(x, |f| "kept ${f.name()}:${f.size().to_str()}")), [Engine.test_id("copy")])),
+				Html.checkbox({ label: "Summary", checked: v.map(|s| s.summary), on_change: st.set_value(|s, x| { ..s, summary: x }) }),
+				Worker.resource_when(PreparedApp.stats, v.map(|s| if (s.summary) PreparedApp.asked(s, {}) else Skip), |r| Html.p({ attrs: [Engine.test_id("summary")] }, [Html.text(r.map(|x| PreparedApp.show(x, |a| "${a.lines.to_str()} lines")))])),
+				Html.button({ on_click: st.update(|s| { ..s, scratch: Write }) }, ["Write scratch"]),
+				Html.button({ on_click: st.update(|s| { ..s, scratch: Keep }) }, ["Keep copy"]),
+				Worker.resource_when(PreparedApp.write, v.map(|s| PreparedApp.scratched(s, Write)), |r| Html.p({ attrs: [Engine.test_id("write")] }, [Html.text(r.map(|x| PreparedApp.show(x, |{}| "written")))])),
+				Worker.resource_when(PreparedApp.keep, v.map(|s| PreparedApp.scratched(s, Keep)), |r| Html.p({ attrs: [Engine.test_id("copy")] }, [Html.text(r.map(|x| PreparedApp.show(x, |f| "kept ${f.name()}:${f.size().to_str()}")))])),
 			],
 		)
 	}

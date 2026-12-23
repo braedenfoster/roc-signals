@@ -54,8 +54,8 @@ Core := [].{
 				{ index: Core.Prop.pointer_zone.index, name: "pointer_zone" },
 				{ index: protocol_property_index(Core.element("div", [attach_key(keymap, Down, False, False, protocol_handler({}))], [])), name: "keymap_down" },
 				{ index: protocol_property_index(Core.element("div", [attach_key(keymap, Up, False, False, protocol_handler({}))], [])), name: "keymap_up" },
-				{ index: protocol_property_index(Core.controlled_dialog({ label: "", open: Core.const(False), on_close: protocol_handler({}), modal: Modal, attrs: [], children: [] })), name: "shown" },
-				{ index: protocol_property_index(Core.controlled_popover({ label: "", open: Core.const(False), on_toggle: protocol_handler({}), dismiss: Auto, attrs: [], children: [] })), name: "popover_shown" },
+				{ index: protocol_property_index(Core.controlled_dialog({ label: Core.attr("aria-label", ""), open: Core.const(False), on_close: protocol_handler({}), modal: Modal, attrs: [], children: [] })), name: "shown" },
+				{ index: protocol_property_index(Core.controlled_popover({ label: Core.attr("aria-label", ""), open: Core.const(False), on_toggle: protocol_handler({}), dismiss: Auto, attrs: [], children: [] })), name: "popover_shown" },
 				{ index: protocol_property_index(Core.unsafe_html(Web.Tag.from_str("div") ?? crash "internal: protocol wrapper name", [], Core.attr_s("title", Core.const("")))), name: "inner_html" },
 			].map(
 				|property| {
@@ -1047,7 +1047,31 @@ Core := [].{
 		## A dynamic site and its conservative read mask, given the depth the
 		## site is mounted at (computed without mounting it).
 		Site(Mount(ctx), (U64 -> Sig.Mask)),
-	]
+	].{
+
+		## A text literal among an element's children is a static text node.
+		from_quote : Str -> Try(Elem(ctx), [BadQuotedBytes(Str)])
+		from_quote = |quoted| Ok(Text(quoted))
+
+		## An interpolated literal among an element's children is one text node.
+		## Its parts are signals; constant parts alone make static text. Parts
+		## of one literal share a type, so convert differing signals with
+		## `to_text_signal`, and wrap a plain `Str` in `Engine.const`.
+		from_interpolation : List(Str) -> Try((Iter(part) -> Elem(ctx)), [InvalidInterpolation(Str)])
+			where [part.to_text_part : part -> TextPart(ctx)]
+		from_interpolation = |segments| Ok(|parts| text_node(segments, parts.map(|part| part.to_text_part())))
+	}
+
+	## One hole of an interpolated child literal, made by `Signal.to_text_part`.
+	TextPart(ctx) :: [Fixed(Str), Varies(Signal(ctx, Str))]
+
+	## Carry a constant hole, which needs no reader.
+	fixed_text : Str -> TextPart(ctx)
+	fixed_text = |value| TextPart.Fixed(value)
+
+	## Carry a hole that follows its reader's declared reads.
+	varying_text : Signal(ctx, Str) -> TextPart(ctx)
+	varying_text = |value| TextPart.Varies(value)
 
 	## `state(init, body)` adds a state layer, starting at `init`, for the elements
 	## `body` builds. There is one instance per mount of the site (so one per row
@@ -2283,30 +2307,30 @@ Core := [].{
 
 	## The checked helper's extras must not replace its destination. Attribute
 	## names are known at construction even when their values are signals.
-	checked_link : Str, Web.Link, List(Attr(ctx)) -> Elem(ctx)
-	checked_link = |label, destination, attrs| {
+	checked_link : Web.Link, List(Attr(ctx)), List(Elem(ctx)) -> Elem(ctx)
+	checked_link = |destination, attrs, children| {
 		for attribute in attrs {
 			match attribute {
-				Static(name, _) | Dyn(name, _) if (name.namespace() == None and (if (name.is_qualified()) name.local() else Spelling.ascii_lower(name.local())) == "href") => crash "contract: Html.link destination cannot be overridden by an extra href attribute (Html.link ${Str.inspect(label)})"
+				Static(name, _) | Dyn(name, _) if (name.namespace() == None and (if (name.is_qualified()) name.local() else Spelling.ascii_lower(name.local())) == "href") => crash "contract: Html.link destination cannot be overridden by an extra href attribute (Html.link to ${Str.inspect(destination.text())})"
 				_ => {}
 			}
 		}
-		Core.element("a", [Core.attr("href", destination.text())].concat(attrs), [Core.text(label)])
+		Core.element("a", [Core.attr("href", destination.text())].concat(attrs), children)
 	}
 
 	## Internal vocabulary construction keeps its private shown row paired with its handler.
-	controlled_dialog : { label : Str, open : Signal(ctx, Bool), on_close : HandlerOf(ctx, Bool), modal : [Modal, NonModal], attrs : List(Attr(ctx)), children : List(Elem(ctx)) } -> Elem(ctx)
+	controlled_dialog : { label : Attr(ctx), open : Signal(ctx, Bool), on_close : HandlerOf(ctx, Bool), modal : [Modal, NonModal], attrs : List(Attr(ctx)), children : List(Elem(ctx)) } -> Elem(ctx)
 	controlled_dialog = |props| Core.element(
 		"dialog",
-		[ShownOn(6, props.open.map(|open| if (!open) "hidden" else if (props.modal == Modal) "modal" else "open"), props.on_close, if (props.modal == Modal) "modal" else "open"), Core.attr("aria-label", props.label)].concat(props.attrs),
+		[ShownOn(6, props.open.map(|open| if (!open) "hidden" else if (props.modal == Modal) "modal" else "open"), props.on_close, if (props.modal == Modal) "modal" else "open"), props.label].concat(props.attrs),
 		[Core.when(props.open, || Fragment(props.children), || Fragment([]))],
 	)
 
 	## A controlled popover owns one static dismissal mode and its toggle echo.
-	controlled_popover : { label : Str, open : Signal(ctx, Bool), on_toggle : HandlerOf(ctx, Bool), dismiss : [Auto, Manual], attrs : List(Attr(ctx)), children : List(Elem(ctx)) } -> Elem(ctx)
+	controlled_popover : { label : Attr(ctx), open : Signal(ctx, Bool), on_toggle : HandlerOf(ctx, Bool), dismiss : [Auto, Manual], attrs : List(Attr(ctx)), children : List(Elem(ctx)) } -> Elem(ctx)
 	controlled_popover = |props| Core.element(
 		"div",
-		[Core.attr("popover", if (props.dismiss == Auto) "auto" else "manual"), ShownOn(7, props.open.map(|open| if (open) "true" else "false"), props.on_toggle, "true"), Core.attr("aria-label", props.label)].concat(props.attrs),
+		[Core.attr("popover", if (props.dismiss == Auto) "auto" else "manual"), ShownOn(7, props.open.map(|open| if (open) "true" else "false"), props.on_toggle, "true"), props.label].concat(props.attrs),
 		props.children,
 	)
 
@@ -10695,7 +10719,7 @@ expect {
 ## ordinary path settlement, without manufacturing a state write.
 expect {
 	handler = { run: |env, _, _| (env, Sig.none) }
-	mounted = Core.mount(Core.controlled_dialog({ label: "Settings", open: Core.const(True), on_close: handler, modal: Modal, attrs: [], children: [] }))
+	mounted = Core.mount(Core.controlled_dialog({ label: Core.attr("aria-label", "Settings"), open: Core.const(True), on_close: handler, modal: Modal, attrs: [], children: [] }))
 	before = Core.evals(mounted)
 	(clean, _) = Core.take_cmds(mounted, [])
 	closed = Core.event(clean, 1, 0, Str.from_utf8([0]) ?? crash "internal: Core.expect: UTF8")
@@ -10707,7 +10731,7 @@ expect {
 ## settlement even though their declared read signature is empty.
 expect {
 	handler = { run: |env, _, _| (env, Sig.none) }
-	mounted = Core.mount(Core.element("main", [], [Core.each(Core.const(Core.Rows.distinct(["a"], |key| key)), |_| Core.controlled_popover({ label: "Help", open: Core.const(True), on_toggle: handler, dismiss: Manual, attrs: [], children: [] }))]))
+	mounted = Core.mount(Core.element("main", [], [Core.each(Core.const(Core.Rows.distinct(["a"], |key| key)), |_| Core.controlled_popover({ label: Core.attr("aria-label", "Help"), open: Core.const(True), on_toggle: handler, dismiss: Manual, attrs: [], children: [] }))]))
 	before = Core.evals(mounted)
 	(clean, _) = Core.take_cmds(mounted, [])
 	closed = Core.event(clean, 2, 0, Str.from_utf8([0]) ?? crash "internal: Core.expect: UTF8")
@@ -10720,7 +10744,7 @@ expect {
 ## the removal takes the mark with the row, so REMOVE is the only command
 ## and nothing addresses the released node.
 expect {
-	view = Core.state(["a", "b"], |rows| Core.element("main", [], [Core.each(rows.signal().map(|items| Core.Rows.distinct(items, |key| key)), |_| Core.controlled_popover({ label: "Help", open: Core.const(True), on_toggle: rows.update(|list| list.drop_first(1)).lift_row(), dismiss: Auto, attrs: [], children: [] }))]))
+	view = Core.state(["a", "b"], |rows| Core.element("main", [], [Core.each(rows.signal().map(|items| Core.Rows.distinct(items, |key| key)), |_| Core.controlled_popover({ label: Core.attr("aria-label", "Help"), open: Core.const(True), on_toggle: rows.update(|list| list.drop_first(1)).lift_row(), dismiss: Auto, attrs: [], children: [] }))]))
 	(clean, _) = Core.take_cmds(Core.mount(view), [])
 	closed = Core.event(clean, 2, 0, Str.from_utf8([0]) ?? crash "internal: Core.expect: UTF8")
 	(_, commands) = Core.take_cmds(closed, [])
@@ -10733,7 +10757,7 @@ expect {
 	store = Core.store_of({}, Core.table(Table.from_list([{ key: 1.U64, row: "a" }, { key: 2, row: "b" }])?).map(|c| { todos: c }))
 	todos = store.cells().todos
 	plan = |_| { keep: |_, _| Bool.True, sort: |k, _| k }
-	view = Core.element("main", [], [Core.table_view(todos, { query: Core.const({}), plan, window: Core.const({ start: 0, count: 10 }) }, |key, _| Core.controlled_popover({ label: "Help", open: Core.const(True), on_toggle: Core.store_handler_by(key, |k, _| [todos.update(|t| t.remove(k))]), dismiss: Auto, attrs: [], children: [] }))])
+	view = Core.element("main", [], [Core.table_view(todos, { query: Core.const({}), plan, window: Core.const({ start: 0, count: 10 }) }, |key, _| Core.controlled_popover({ label: Core.attr("aria-label", "Help"), open: Core.const(True), on_toggle: Core.store_handler_by(key, |k, _| [todos.update(|t| t.remove(k))]), dismiss: Auto, attrs: [], children: [] }))])
 	(clean, _) = Core.take_cmds(Core.mount_store(32, store.initial(), view), [])
 	closed = Core.event(clean, 2, 0, Str.from_utf8([0]) ?? crash "internal: Core.expect: UTF8")
 	(_, commands) = Core.take_cmds(closed, [])
@@ -11006,7 +11030,7 @@ expect {
 ## A derive equality cutoff cannot strand the echoed hole below it. Its
 ## input and the dirty hole are each observed once, after the handler write.
 expect {
-	view = Core.state(0.U64, |counter| Core.derive(counter.signal().map(|n| n % 2 == 0), |open| Core.controlled_dialog({ label: "Settings", open, on_close: counter.update(|n| n + 2).lift(), modal: Modal, attrs: [], children: [] })))
+	view = Core.state(0.U64, |counter| Core.derive(counter.signal().map(|n| n % 2 == 0), |open| Core.controlled_dialog({ label: Core.attr("aria-label", "Settings"), open, on_close: counter.update(|n| n + 2).lift(), modal: Modal, attrs: [], children: [] })))
 	mounted = Core.mount(view)
 	before = Core.evals(mounted)
 	(clean, _) = Core.take_cmds(mounted, [])
@@ -11018,7 +11042,7 @@ expect {
 ## When a close handler accepts the browser fact, equality prunes the shown
 ## write while the dialog's one content scope is disposed in the same turn.
 expect {
-	view = Core.state(True, |open| Core.controlled_dialog({ label: "Settings", open: open.signal(), on_close: open.set_value(|_, value| value), modal: Modal, attrs: [], children: [Core.text("content")] }))
+	view = Core.state(True, |open| Core.controlled_dialog({ label: Core.attr("aria-label", "Settings"), open: open.signal(), on_close: open.set_value(|_, value| value), modal: Modal, attrs: [], children: [Core.text("content")] }))
 	mounted = Core.mount(view)
 	before = Core.evals(mounted)
 	(clean, _) = Core.take_cmds(mounted, [])
@@ -11031,7 +11055,7 @@ expect {
 ## their HPROP addresses, immediately after each MOVE in stream order.
 expect {
 	handler = { run: |env, _, _| (env, Sig.none) }
-	view = Core.state(["a", "b", "c"], |rows| Core.element("main", [Core.on("click", rows.update(|_| ["c", "b", "a"]))], [Core.each(rows.signal().map(|items| Core.Rows.distinct(items, |key| key)), |_| Core.element("article", [Core.attr_presence("title", Core.const(Absent))], [Core.controlled_popover({ label: "Help", open: Core.const(True), on_toggle: handler, dismiss: Manual, attrs: [], children: [] })]))]))
+	view = Core.state(["a", "b", "c"], |rows| Core.element("main", [Core.on("click", rows.update(|_| ["c", "b", "a"]))], [Core.each(rows.signal().map(|items| Core.Rows.distinct(items, |key| key)), |_| Core.element("article", [Core.attr_presence("title", Core.const(Absent))], [Core.controlled_popover({ label: Core.attr("aria-label", "Help"), open: Core.const(True), on_toggle: handler, dismiss: Manual, attrs: [], children: [] })]))]))
 	mounted = Core.mount(view)
 	(clean, _) = Core.take_cmds(mounted, [])
 	moved = Core.event(clean, 1, 0, "")
@@ -11043,7 +11067,7 @@ expect {
 ## Two written layers meet below a derive before the echoed property is
 ## observed. The browser fact is not reconciled against a half-written pair.
 expect {
-	view = Core.state(0.U64, |outer| Core.derive(outer.signal(), |derived| Core.state(0.U64, |inner| Core.controlled_popover({ label: "Help", open: derived.lift().map2(inner.signal(), |a, b| a == b), on_toggle: outer.update(|n| n + 1).lift().lift().also(inner.update(|n| n + 1)), dismiss: Manual, attrs: [], children: [] }))))
+	view = Core.state(0.U64, |outer| Core.derive(outer.signal(), |derived| Core.state(0.U64, |inner| Core.controlled_popover({ label: Core.attr("aria-label", "Help"), open: derived.lift().map2(inner.signal(), |a, b| a == b), on_toggle: outer.update(|n| n + 1).lift().lift().also(inner.update(|n| n + 1)), dismiss: Manual, attrs: [], children: [] }))))
 	mounted = Core.mount(view)
 	before = Core.evals(mounted)
 	(clean, _) = Core.take_cmds(mounted, [])
@@ -11054,7 +11078,7 @@ expect {
 
 ## Reversing the derive's direction still observes the two writes once.
 expect {
-	view = Core.state(0.U64, |outer| Core.state(0.U64, |inner| Core.derive(inner.signal(), |derived| Core.controlled_popover({ label: "Help", open: outer.signal().lift().lift().map2(derived, |a, b| a == b), on_toggle: outer.update(|n| n + 1).lift().lift().also(inner.update(|n| n + 1).lift()), dismiss: Manual, attrs: [], children: [] }))))
+	view = Core.state(0.U64, |outer| Core.state(0.U64, |inner| Core.derive(inner.signal(), |derived| Core.controlled_popover({ label: Core.attr("aria-label", "Help"), open: outer.signal().lift().lift().map2(derived, |a, b| a == b), on_toggle: outer.update(|n| n + 1).lift().lift().also(inner.update(|n| n + 1).lift()), dismiss: Manual, attrs: [], children: [] }))))
 	mounted = Core.mount(view)
 	before = Core.evals(mounted)
 	(clean, _) = Core.take_cmds(mounted, [])
@@ -11093,7 +11117,7 @@ expect {
 						"article",
 						[],
 						[
-							Core.when(st.signal().map(|s| s.phase == 0).lift_row(), || Core.controlled_popover({ label: "Help", open: Core.const(True), on_toggle: handler, dismiss: Manual, attrs: [], children: [] }), || Core.text("closed")),
+							Core.when(st.signal().map(|s| s.phase == 0).lift_row(), || Core.controlled_popover({ label: Core.attr("aria-label", "Help"), open: Core.const(True), on_toggle: handler, dismiss: Manual, attrs: [], children: [] }), || Core.text("closed")),
 						],
 					),
 				),
@@ -11138,9 +11162,9 @@ expect {
 						"article",
 						[],
 						[
-							Core.controlled_popover({ label: "First", open: Core.const(True), on_toggle: handler, dismiss: Manual, attrs: [Core.ref_s(row.key().map(|key| "first-${key}"))], children: [] }),
-							Core.state({}, |_| Core.controlled_popover({ label: "Nested", open: Core.const(True), on_toggle: handler.lift(), dismiss: Manual, attrs: [Core.ref_s(row.key().lift().map(|key| "nested-${key}"))], children: [] })),
-							Core.controlled_popover({ label: "Last", open: st.signal().map(|s| s.phase != 0).lift_row(), on_toggle: handler, dismiss: Manual, attrs: [], children: [] }),
+							Core.controlled_popover({ label: Core.attr("aria-label", "First"), open: Core.const(True), on_toggle: handler, dismiss: Manual, attrs: [Core.ref_s(row.key().map(|key| "first-${key}"))], children: [] }),
+							Core.state({}, |_| Core.controlled_popover({ label: Core.attr("aria-label", "Nested"), open: Core.const(True), on_toggle: handler.lift(), dismiss: Manual, attrs: [Core.ref_s(row.key().lift().map(|key| "nested-${key}"))], children: [] })),
+							Core.controlled_popover({ label: Core.attr("aria-label", "Last"), open: st.signal().map(|s| s.phase != 0).lift_row(), on_toggle: handler, dismiss: Manual, attrs: [], children: [] }),
 						],
 					),
 				),
@@ -11471,6 +11495,29 @@ expect {
 	{ mask: joined.mask, selection: sel_mask(joined.sel), text: (joined.read)(0.U64) } == { mask: Sig.empty, selection: Sig.empty, text: "fixed" }
 }
 
+## Fold constant parts into the text around them, so a literal without a
+## varying part draws a static node and holds no reader.
+text_node : List(Str), Iter(Core.TextPart(ctx)) -> Core.Elem(ctx)
+text_node = |segments, parts| {
+	var $prefix = segments.first() ?? crash "contract: Elem.from_interpolation needs an initial text segment"
+	var $varying = []
+	var $index = 1.U64
+	for part in parts {
+		next = segments.get($index) ?? crash "contract: Elem.from_interpolation has more parts than text segments"
+		match part {
+			Fixed(value) => {
+				$prefix = "${$prefix}${value}${next}"
+			}
+			Varies(value) => {
+				$varying = $varying.append({ prefix: $prefix, value })
+				$prefix = next
+			}
+		}
+		$index = $index + 1
+	}
+	if ($varying.is_empty()) Text($prefix) else TextV(Core.join_text($varying, $prefix))
+}
+
 ## One keyed selection survives beside a row key, which reads no layer but
 ## remains different for each row. Each part contributes its own text once.
 expect {
@@ -11787,7 +11834,7 @@ expect {
 	popover = Web.AttrName.from_str("PoPoVeR")?.in_namespace({ namespace: None })?
 	close : HandlerOf(Root({}), Bool)
 	close = { run: |env, _, _| (env, Sig.none) }
-	program = Core.driver(Core.program(|| Core.controlled_dialog({ label: "Exact attributes", open: Core.const(False), on_close: close, modal: Modal, attrs: [Core.attr_named(open, ""), Core.attr_named_s(popover, Core.const("manual"))], children: [] })))
+	program = Core.driver(Core.program(|| Core.controlled_dialog({ label: Core.attr("aria-label", "Exact attributes"), open: Core.const(False), on_close: close, modal: Modal, attrs: [Core.attr_named(open, ""), Core.attr_named_s(popover, Core.const("manual"))], children: [] })))
 	(state, _, _) = (program.init)([])
 	Core.settled(state).is_ok()
 }

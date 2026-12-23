@@ -24,15 +24,14 @@ ReadingApp := [].{
 	## database.
 	view : {} -> Elem(Engine.StoreRoot(_))
 	view = |{}| Html.div(
-		"app-shell app-shell-narrow",
+		{ class: "app-shell app-shell-narrow" },
 		[
 			Engine.element("style", [], [Engine.text(motion_css)]),
 			Html.section(
-				"Reading List",
-				"app-header",
+				{ label: "Reading List", class: "app-header" },
 				[
-					Html.h1("Reading List", "app-title"),
-					Html.p("Your books stay in this browser: reload the page, or open it in a second tab, and they are still here. A change in one tab shows in the others.", "app-subtitle"),
+					Html.h1({ class: "app-title" }, ["Reading List"]),
+					Html.p({ class: "app-subtitle" }, ["Your books stay in this browser: reload the page, or open it in a second tab, and they are still here. A change in one tab shows in the others."]),
 				],
 			),
 			add_form({}),
@@ -99,10 +98,10 @@ prepared_page = ReadingApp.view({})
 field : { label : Str, value : Signal(ctx, Str), attrs : List(Attr(ctx)), typed : Handler(ctx) } -> Elem(ctx)
 field = |{ label, value, attrs, typed }|
 	Html.div(
-		"field",
+		{ class: "field" },
 		[
-			Html.p(label, "field-label"),
-			Html.text_input(Engine.const(label), "text", value, [Engine.class("input")].concat(attrs), typed),
+			Html.p({ class: "field-label" }, [Engine.text(label)]),
+			Html.input({ label: Engine.const(label), value, on_input: typed, class: "input", attrs }),
 		],
 	)
 
@@ -113,12 +112,15 @@ add_form : {} -> Elem(ctx)
 add_form = |{}| {
 	form = ReadingList.cells.form.signal()
 	Html.form(
-		"Add a book",
-		[Engine.class("panel grid gap-3 p-4"), Html.on_submit(Engine.handle_by(ReadingList.asking({}), |at, _| ReadingList.submitted(at)))],
+		{
+			label: "Add a book",
+			class: "panel grid gap-3 p-4",
+			on_submit: Engine.handle_by(ReadingList.asking({}), |at, _| ReadingList.submitted(at)),
+		},
 		[
-			Html.h2("Add a book", "panel-title"),
+			Html.h2({ class: "panel-title" }, ["Add a book"]),
 			Html.div(
-				"grid gap-3 sm:grid-cols-2",
+				{ class: "grid gap-3 sm:grid-cols-2" },
 				[
 					field({ label: "Title", value: form.map(|f| f.title), attrs: [Engine.attr("placeholder", "Piranesi")], typed: Engine.handle(ReadingList.title_typed) }),
 					field({ label: "Author", value: form.map(|f| f.author), attrs: [Engine.attr("placeholder", "Susanna Clarke")], typed: Engine.handle(ReadingList.author_typed) }),
@@ -137,11 +139,14 @@ add_form = |{}| {
 shelf_button : Signal(ctx, ReadingList.Tally), { label : Str, showing : ReadingList.Showing } -> Elem(ctx)
 	where [ctx.store : () -> Engine.Reach(ctx, _)]
 shelf_button = |counted, { label, showing }|
-	Html.action_button(
-		counted.map(|c| "${label} (${ReadingList.count(c, showing).to_str()})"),
-		Engine.const(False),
-		[Engine.class("button button-sm"), Html.aria_label(label), Html.flag("aria-pressed", ReadingList.cells.showing.signal().map(|now| now == showing))],
-		Engine.does(ReadingList.shown(showing)),
+	Html.button(
+		{
+			label: Engine.const(label),
+			class: "button button-sm",
+			attrs: [Html.flag("aria-pressed", ReadingList.cells.showing.signal().map(|now| now == showing))],
+			on_click: Engine.does(ReadingList.shown(showing)),
+		},
+		[Html.text(counted.map(|c| "${label} (${ReadingList.count(c, showing).to_str()})"))],
 	)
 
 ## One book, a row of the list: its title and author, its shelf, and what
@@ -163,16 +168,16 @@ book = |id, row| {
 		],
 		[
 			Html.div(
-				"grid",
+				{ class: "grid" },
 				[
 					Engine.element("strong", [], [Engine.text_s(title)]),
-					Html.span_s(held.map(|b| if (b.author.is_empty()) "Unknown author" else b.author), [Engine.class("muted")]),
+					Html.span({ class: "muted" }, [Html.text(held.map(|b| if (b.author.is_empty()) "Unknown author" else b.author))]),
 				],
 			),
 			Html.div(
-				"toolbar",
+				{ class: "toolbar" },
 				[
-					Html.span_s(held.map(|b| ReadingList.shelf_name(b.shelf)), [Engine.class("badge badge-neutral")]),
+					Html.span({ class: "badge badge-neutral" }, [Html.text(held.map(|b| ReadingList.shelf_name(b.shelf)))]),
 					Engine.element(
 						"button",
 						[Engine.attr("type", "button"), Engine.class("button button-sm"), Engine.attr_s("aria-label", action.map(|a| a.name)), Engine.on_click(Engine.handle_by(held, |b, _| ReadingList.advanced(b)))],
@@ -197,87 +202,91 @@ Editor : [Closed, Open(BookStorage.NewBook)]
 ## to the same book's Edit button.
 edit_book : Signal(ctx, BookStorage.Book) -> Elem(ctx)
 	where [ctx.store : () -> Engine.Reach(ctx, _)]
-edit_book = |row_book| {
-	closed : Editor
-	closed = Closed
-	Engine.state(
-		closed,
-		|editor| {
-			held = row_book.lift()
-			draft = editor.signal().map(
-				|state| match state {
-					Open(input) => input
-					Closed => ReadingList.blank
-				},
-			)
-			open = editor.signal().map(
-				|state| match state {
-					Open(_) => Bool.True
-					Closed => Bool.False
-				},
-			)
-			valid = draft.map(|input| !input.title.trim().is_empty())
-			trigger = held.map(|current| "edit-book-${current.id}")
-			title_input = held.map(|current| "book-title-${current.id}")
-			focus = open.map2({ trigger, title_input }.Signal, |showing, refs| if (showing) refs.title_input else refs.trigger)
-			save = Engine.handle_by(
-				{ book: held, draft }.Signal,
-				|at, _| ReadingList.edited(at),
-			).also(editor.update_by(valid, |state, allowed| if (allowed) Closed else state))
-			Html.div_s(
-				open.map(|showing| if (showing) "grid w-full gap-2" else "grid gap-2"),
-				[
-					Engine.watch_changes(focus, |name| [Engine.command(Focus(name))], Engine.ignore({})),
-					Engine.when(
-						open,
-						|| Html.form(
-							"Edit book details",
-							[Engine.class("grid gap-2"), Html.on_submit(save)],
+edit_book = |row_book| Engine.state(Closed, |editor| editing(editor, row_book.lift()))
+
+## The editor while `editor` holds it open, and the button that opens it.
+editing : State(ctx, Editor), Signal(ctx, BookStorage.Book) -> Elem(ctx)
+	where [ctx.store : () -> Engine.Reach(ctx, _)]
+editing = |editor, held| {
+	draft = editor.signal().map(
+		|state| match state {
+			Open(input) => input
+			Closed => ReadingList.blank
+		},
+	)
+	open = editor.signal().map(
+		|state| match state {
+			Open(_) => Bool.True
+			Closed => Bool.False
+		},
+	)
+	valid = draft.map(|input| !input.title.trim().is_empty())
+	trigger = held.map(|current| "edit-book-${current.id}")
+	title_input = held.map(|current| "book-title-${current.id}")
+	focus = open.map2({ trigger, title_input }.Signal, |showing, refs| if (showing) refs.title_input else refs.trigger)
+	save = Engine.handle_by(
+		{ book: held, draft }.Signal,
+		|at, _| ReadingList.edited(at),
+	).also(editor.update_by(valid, |state, allowed| if (allowed) Closed else state))
+	Html.div(
+		{ class: open.map(|showing| if (showing) "grid w-full gap-2" else "grid gap-2") },
+		[
+			Engine.watch_changes(focus, |name| [Engine.command(Focus(name))], Engine.ignore({})),
+			Engine.when(
+				open,
+				|| Html.form(
+					{
+						label: "Edit book details",
+						class: "grid gap-2",
+						on_submit: save,
+					},
+					[
+						field({
+							label: "Book title",
+							value: draft.map(|input| input.title),
+							attrs: [Engine.ref_s(title_input)],
+							typed: editor.set_value(
+								|state, title| match state {
+									Open(input) => Open({ ..input, title })
+									Closed => Closed
+								},
+							),
+						}),
+						field({
+							label: "Book author",
+							value: draft.map(|input| input.author),
+							attrs: [],
+							typed: editor.set_value(
+								|state, author| match state {
+									Open(input) => Open({ ..input, author })
+									Closed => Closed
+								},
+							),
+						}),
+						Html.div(
+							{ class: "toolbar" },
 							[
-								field({
-									label: "Book title",
-									value: draft.map(|input| input.title),
-									attrs: [Engine.ref_s(title_input)],
-									typed: editor.set_value(
-										|state, title| match state {
-											Open(input) => Open({ ..input, title })
-											Closed => Closed
-										},
-									),
-								}),
-								field({
-									label: "Book author",
-									value: draft.map(|input| input.author),
-									attrs: [],
-									typed: editor.set_value(
-										|state, author| match state {
-											Open(input) => Open({ ..input, author })
-											Closed => Closed
-										},
-									),
-								}),
-								Html.div(
-									"toolbar",
-									[
-										Engine.element(
-											"button",
-											[Engine.attr("type", "submit"), Engine.class("button-primary button-sm"), Html.disabled(valid.map(|allowed| !allowed))],
-											[Engine.text("Save details")],
-										),
-										Html.button("Cancel edit", [Engine.class("button-ghost button-sm")], editor.update(|_| Closed)),
-									],
+								Engine.element(
+									"button",
+									[Engine.attr("type", "submit"), Engine.class("button-primary button-sm"), Html.disabled(valid.map(|allowed| !allowed))],
+									[Engine.text("Save details")],
 								),
+								Html.button({ class: "button-ghost button-sm", on_click: editor.update(|_| Closed) }, ["Cancel edit"]),
 							],
 						),
-						|| Html.button(
-							"Edit",
-							[Engine.class("button-ghost button-sm"), Html.aria_label_s(held.map(|current| "Edit ${current.title}")), Engine.ref_s(trigger)],
-							editor.update_by(held, |_, current| Open({ title: current.title, author: current.author })),
-						),
-					),
-				],
-			)
-		},
+					],
+				),
+				|| Html.button(
+					{
+						label: held.map(|current| "Edit ${current.title}"),
+						class: "button-ghost button-sm",
+						attrs: [Engine.ref_s(trigger)],
+						on_click: editor.update_by(held, |_, current| Open({ title: current.title, author: current.author })),
+					},
+					["Edit"],
+				),
+			),
+		],
 	)
 }
 
@@ -293,15 +302,14 @@ shelves = |{}| {
 		|counted| {
 			showing = ReadingList.cells.showing.signal()
 			Html.section(
-				"Shelves",
-				"panel grid gap-3 p-4",
+				{ label: "Shelves", class: "panel grid gap-3 p-4" },
 				[
 					# These values choose the animation, including changes from a port result.
 					# Neither marks mount; typing touches neither value.
 					Engine.watch_changes(showing, |_| [Engine.command(ViewTransition(["shelf"]))], Engine.ignore({})),
 					Engine.watch_changes(counted, |_| [Engine.command(ViewTransition(["books"]))], Engine.ignore({})),
 					Html.div(
-						"toolbar",
+						{ class: "toolbar" },
 						[
 							shelf_button(counted, { label: "All", showing: Everything }),
 							shelf_button(counted, { label: "Want to read", showing: Only(WantToRead) }),
@@ -309,9 +317,9 @@ shelves = |{}| {
 							shelf_button(counted, { label: "Finished", showing: Only(Finished) }),
 						],
 					),
-					Html.p_s(
-						{ copy: ReadingList.cells.copy.signal(), tally: counted, showing }.Signal.map(ReadingList.status),
-						[Engine.class("muted"), Engine.test_id("status")],
+					Html.p(
+						{ class: "muted", attrs: [Engine.test_id("status")] },
+						[Html.text({ copy: ReadingList.cells.copy.signal(), tally: counted, showing }.Signal.map(ReadingList.status))],
 					),
 					Engine.element(
 						"ul",
@@ -326,13 +334,15 @@ shelves = |{}| {
 							),
 						],
 					),
-					Html.action_button(
-						"Remove finished books",
-						counted.map(|c| ReadingList.count(c, Only(Finished)) == 0),
-						[Engine.class("button-ghost button-sm justify-self-start")],
-						Engine.handle_by(books.signal().map(ReadingList.finished_ids), |ids, _| ReadingList.finished_removed(ids)),
+					Html.button(
+						{
+							disabled: counted.map(|c| ReadingList.count(c, Only(Finished)) == 0),
+							class: "button-ghost button-sm justify-self-start",
+							on_click: Engine.handle_by(books.signal().map(ReadingList.finished_ids), |ids, _| ReadingList.finished_removed(ids)),
+						},
+						["Remove finished books"],
 					),
-					Html.p_s(ReadingList.cells.note.signal(), [Engine.class("hint"), Engine.test_id("note")]),
+					Html.p({ class: "hint", attrs: [Engine.test_id("note")] }, [Html.text(ReadingList.cells.note.signal())]),
 				],
 			)
 		},

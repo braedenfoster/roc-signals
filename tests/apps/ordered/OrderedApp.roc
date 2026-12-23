@@ -77,10 +77,10 @@ OrderedApp := [Ordered].{
 		where [r.store : () -> Engine.Reach(r, _)]
 	row = |key, task, picked|
 		Html.li(
-			[Engine.test_id_s(key.map(|id| "row-${id.to_str()}")), Engine.class_s(picked)],
+			{ class: picked, attrs: [Engine.test_id_s(key.map(|id| "row-${id.to_str()}"))] },
 			[
-				Html.span_s(task.map(|t| t.title), []),
-				Html.button_s(key.map(|id| "Pick ${id.to_str()}"), [], Engine.handle_by(key, |id, _| [OrderedApp.cells.picked.update(|table| if (table.contains(id)) table.remove(id) else table.insert(id, {}))])),
+				Html.span({}, [Html.text(task.map(|t| t.title))]),
+				Html.button({ on_click: Engine.handle_by(key, |id, _| [OrderedApp.cells.picked.update(|table| if (table.contains(id)) table.remove(id) else table.insert(id, {}))]) }, [Html.text(key.map(|id| "Pick ${id.to_str()}"))]),
 			],
 		)
 
@@ -90,19 +90,19 @@ OrderedApp := [Ordered].{
 	toolbar = |{}| {
 		list = OrderedApp.cells.tasks
 		Html.div(
-			"toolbar",
+			{ class: "toolbar" },
 			[
-				Html.button("Move 5 first", [], Engine.does([list.update(|table| table.move(5, First))])),
-				Html.button("Move 7 first", [], Engine.does([list.update(|table| table.move(7, First))])),
-				Html.button("Move 6 up", [], Engine.handle_by(list.signal(), |table, _| OrderedApp.moved_up(table, 6))),
-				Html.button("Move 900 last", [], Engine.does([list.update(|table| table.move(900, Last))])),
-				Html.button("Move 5 before 5", [], Engine.does([list.update(|table| table.move(5, Before(5)))])),
-				Html.button("Insert after 2", [], Engine.does([list.update(|table| table.insert_at(2000, { title: "Task new", done: False }, After(2)))])),
-				Html.button("Rename 3", [], Engine.does([list.update(|table| table.update(3, |task| { ..task, title: "Task three" }))])),
-				Html.button("Finish 4", [], Engine.does([list.update(|table| table.update(4, |task| { ..task, done: True }))])),
-				Html.button("Undo", [], Engine.handle_by(list.signal(), |table, _| OrderedApp.undone(table))),
-				Html.button("Active", [], Engine.does([OrderedApp.cells.filter.set(Active)])),
-				Html.button("All", [], Engine.does([OrderedApp.cells.filter.set(All)])),
+				Html.button({ on_click: Engine.does([list.update(|table| table.move(5, First))]) }, ["Move 5 first"]),
+				Html.button({ on_click: Engine.does([list.update(|table| table.move(7, First))]) }, ["Move 7 first"]),
+				Html.button({ on_click: Engine.handle_by(list.signal(), |table, _| OrderedApp.moved_up(table, 6)) }, ["Move 6 up"]),
+				Html.button({ on_click: Engine.does([list.update(|table| table.move(900, Last))]) }, ["Move 900 last"]),
+				Html.button({ on_click: Engine.does([list.update(|table| table.move(5, Before(5)))]) }, ["Move 5 before 5"]),
+				Html.button({ on_click: Engine.does([list.update(|table| table.insert_at(2000, { title: "Task new", done: False }, After(2)))]) }, ["Insert after 2"]),
+				Html.button({ on_click: Engine.does([list.update(|table| table.update(3, |task| { ..task, title: "Task three" }))]) }, ["Rename 3"]),
+				Html.button({ on_click: Engine.does([list.update(|table| table.update(4, |task| { ..task, done: True }))]) }, ["Finish 4"]),
+				Html.button({ on_click: Engine.handle_by(list.signal(), |table, _| OrderedApp.undone(table)) }, ["Undo"]),
+				Html.button({ on_click: Engine.does([OrderedApp.cells.filter.set(Active)]) }, ["Active"]),
+				Html.button({ on_click: Engine.does([OrderedApp.cells.filter.set(All)]) }, ["All"]),
 			],
 		)
 	}
@@ -113,11 +113,11 @@ OrderedApp := [Ordered].{
 	view = |{}| {
 		picked = Engine.keyed_table(OrderedApp.cells.picked, |held| if (held.is_ok()) "picked" else "")
 		Html.div(
-			"ordered",
+			{ class: "ordered" },
 			[
 				OrderedApp.toolbar({}),
 				Html.ul(
-					[Engine.test_id("rows")],
+					{ attrs: [Engine.test_id("rows")] },
 					[
 						Engine.ordered_view_where_counted(
 							OrderedApp.cells.tasks,

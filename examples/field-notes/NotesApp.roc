@@ -32,14 +32,13 @@ NotesApp := [].{
 	view = |{}| Engine.derive(
 		AppStore.cells.board.signal().map(Notes.board_rows),
 		|rows| Html.div(
-			page_class,
+			{ class: Engine.const(page_class) },
 			[
 				Html.section(
-					"Field Notes",
-					"app-header",
+					{ label: "Field Notes", class: "app-header" },
 					[
 						Engine.element("h1", [Engine.class("app-title")], [Engine.text("Field Notes")]),
-						Html.p("Capture notes while offline, queue them in an outbox, and sync them one at a time when the connection returns.", "app-subtitle"),
+						Html.p({ class: "app-subtitle" }, ["Capture notes while offline, queue them in an outbox, and sync them one at a time when the connection returns."]),
 					],
 				),
 				Engine.watch(
@@ -113,7 +112,7 @@ NotesApp := [].{
 				Engine.when(
 					AppStore.cells.ready.signal(),
 					|| Engine.watch_changes(AppStore.cells.board.signal().map(|b| Notes.encode_notes(b.notes)), |text| [Engine.command(Engine.storage_set(Local, { key: Notes.notes_key, value: text }))], Engine.ignore({})),
-					|| Html.div("hidden", []),
+					|| Html.div({ class: "hidden" }, []),
 				),
 			],
 		),
@@ -166,12 +165,12 @@ retry_class = |status|
 
 ## One metric tile. A count is a label and a number, not a sentence.
 stat : { label : Str, value : Signal(ctx, Str), id : Str } -> Elem(ctx)
-stat = |{ label, value, id }| Html.div("stat", [Html.p(label, "stat-label"), Html.p_s(value, [Engine.class("stat-value"), Engine.test_id(id)])])
+stat = |{ label, value, id }| Html.div({ class: "stat" }, [Html.p({ class: "stat-label" }, [Engine.text(label)]), Html.p({ class: "stat-value", attrs: [Engine.test_id(id)] }, [Html.text(value)])])
 
 ## A checkbox draws no caption of its own, so the visible label is next to
 ## it.
 check_row : Str, Signal(ctx, Bool), Engine.HandlerOf(ctx, Bool) -> Elem(ctx)
-check_row = |label, checked, changed| Html.div("check-row", [Html.checkbox(Engine.const(label), checked, [Engine.class("checkbox")], changed), Engine.text(label)])
+check_row = |label, checked, changed| Html.div({ class: "check-row" }, [Html.checkbox({ label: Engine.const(label), checked, on_change: changed, class: "checkbox" }), Engine.text(label)])
 
 ## One note, a row of the list. Its handlers name the note by the row's
 ## key, read when the event fires, and write the board through the store's
@@ -188,26 +187,26 @@ note_card = |row| {
 		[Engine.attr_s("aria-label", named("Note")), Engine.class(note_class), Engine.attr_s("data-status", status.map(Notes.status_code))],
 		[
 			Html.div(
-				"flex flex-wrap items-center justify-between gap-2",
+				{ class: "flex flex-wrap items-center justify-between gap-2" },
 				[
-					Html.h2_s(named("Note"), [Engine.class("card-title")]),
-					Html.p_s(status.map(Notes.status_title), [Engine.class_s(status.map(status_class)), Engine.test_id_s(key.map(|k| "status-${k}"))]),
+					Html.h2({ class: "card-title" }, [Html.text(named("Note"))]),
+					Html.p({ class: status.map(status_class), attrs: [Engine.test_id_s(key.map(|k| "status-${k}"))] }, [Html.text(status.map(Notes.status_title))]),
 				],
 			),
 			Html.div(
-				"field",
+				{ class: "field" },
 				[
-					Html.p_s(named("Body"), [Engine.class("field-label")]),
-					Html.text_input(
-						named("Body"),
-						"text",
-						row.field(|r| r.body),
-						[Engine.class("input"), Engine.attr("placeholder", "Generator hours 128")],
-						Engine.handle_by(key, |id, text| AppStore.edited({ id, text })),
-					),
+					Html.p({ class: "field-label" }, [Html.text(named("Body"))]),
+					Html.input({
+						label: named("Body"),
+						value: row.field(|r| r.body),
+						on_input: Engine.handle_by(key, |id, text| AppStore.edited({ id, text })),
+						class: "input",
+						attrs: [Engine.attr("placeholder", "Generator hours 128")],
+					}),
 				],
 			),
-			Html.p_s(row.field(|r| r.detail), [Engine.class("hint numeric")]),
+			Html.p({ class: "hint numeric" }, [Html.text(row.field(|r| r.detail))]),
 			Engine.element(
 				"time",
 				[
@@ -236,12 +235,12 @@ note_card = |row| {
 				],
 			),
 			Html.div(
-				toolbar_class,
+				{ class: Engine.const(toolbar_class) },
 				[
-					Html.action_button(named("Queue note"), row.field(|r| r.queue_disabled), [Engine.class("button button-sm")], act(AppStore.queued)),
-					Html.action_button(named("Retry note"), row.field(|r| r.retry_disabled), [Engine.class_s(status.map(retry_class))], act(AppStore.retried)),
-					Html.button_s(named("Promote note"), [Engine.class("button-ghost button-sm")], act(AppStore.promoted)),
-					Html.button_s(named("Delete note"), [Engine.class("button-ghost button-sm")], act(AppStore.deleted)),
+					Html.button({ disabled: row.field(|r| r.queue_disabled), class: "button button-sm", on_click: act(AppStore.queued) }, [Html.text(named("Queue note"))]),
+					Html.button({ disabled: row.field(|r| r.retry_disabled), class: status.map(retry_class), on_click: act(AppStore.retried) }, [Html.text(named("Retry note"))]),
+					Html.button({ class: "button-ghost button-sm", on_click: act(AppStore.promoted) }, [Html.text(named("Promote note"))]),
+					Html.button({ class: "button-ghost button-sm", on_click: act(AppStore.deleted) }, [Html.text(named("Delete note"))]),
 				],
 			),
 		],
@@ -278,13 +277,16 @@ sync_status = |rows| {
 	board = AppStore.cells.board.signal()
 	online = board.map(|b| b.online)
 	auto = board.map(|b| b.auto)
-	Html.section_attrs(
-		"Sync status",
-		[Engine.class(panel_class), Engine.attr_s("data-network", online.map(|on| if (on) "online" else "offline"))],
+	Html.section(
+		{
+			label: "Sync status",
+			class: Engine.const(panel_class),
+			attrs: [Engine.attr_s("data-network", online.map(|on| if (on) "online" else "offline"))],
+		},
 		[
-			Html.p_s(online.map(Notes.network_text), [Engine.class_s(online.map(network_class)), Engine.test_id("network")]),
+			Html.p({ class: online.map(network_class), attrs: [Engine.test_id("network")] }, [Html.text(online.map(Notes.network_text))]),
 			Html.div(
-				"stat-grid",
+				{ class: "stat-grid" },
 				[
 					stat({ label: "Outbox", value: rows.map(|r| Notes.outbox_count(r).to_str()), id: "outbox-count" }),
 					stat({ label: "Syncing", value: rows.map(Notes.syncing_text), id: "syncing" }),
@@ -293,25 +295,25 @@ sync_status = |rows| {
 				],
 			),
 			Html.div(
-				"toolbar justify-between border-t border-zinc-200 pt-3",
+				{ class: "toolbar justify-between border-t border-zinc-200 pt-3" },
 				[
 					Html.div(
-						toolbar_class,
+						{ class: Engine.const(toolbar_class) },
 						[
 							check_row("Sync automatically", auto, Engine.handle(|checked| AppStore.auto_set(checked))),
 							check_row("Hide synced notes", AppStore.cells.hide_synced.signal(), Engine.handle(|checked| AppStore.synced_hidden(checked))),
 						],
 					),
 					Html.div(
-						toolbar_class,
+						{ class: Engine.const(toolbar_class) },
 						[
-							Html.p_s(auto.map(Notes.auto_text), [Engine.class_s(auto.map(auto_class)), Engine.test_id("auto-sync")]),
-							Html.p_s(rows.map(Notes.capacity_text), [Engine.class("badge badge-neutral numeric"), Engine.test_id("capacity")]),
+							Html.p({ class: auto.map(auto_class), attrs: [Engine.test_id("auto-sync")] }, [Html.text(auto.map(Notes.auto_text))]),
+							Html.p({ class: "badge badge-neutral numeric", attrs: [Engine.test_id("capacity")] }, [Html.text(rows.map(Notes.capacity_text))]),
 						],
 					),
 				],
 			),
-			Html.p_s(AppStore.cells.storage_available.signal().map(Notes.storage_notice), [Engine.class("hint"), Engine.test_id("storage-notice")]),
+			Html.p({ class: "hint", attrs: [Engine.test_id("storage-notice")] }, [Html.text(AppStore.cells.storage_available.signal().map(Notes.storage_notice))]),
 		],
 	)
 }
@@ -323,30 +325,32 @@ capture : Signal(ctx, List(Notes.Row)) -> Elem(ctx)
 capture = |rows| {
 	draft = AppStore.cells.draft.signal()
 	Html.section(
-		"Capture",
-		panel_class,
+		{ label: "Capture", class: Engine.const(panel_class) },
 		[
-			Html.h2("New note", "panel-title"),
+			Html.h2({ class: "panel-title" }, ["New note"]),
 			Html.div(
-				"field",
+				{ class: "field" },
 				[
-					Html.p("Note body", "field-label"),
-					Html.textarea(
-						Engine.const("Note body"),
-						draft,
-						[Engine.class("input textarea"), Engine.attr("placeholder", "Pump pressure 4.2 bar at the west wellhead")],
-						Engine.handle(AppStore.drafted),
-					),
+					Html.p({ class: "field-label" }, ["Note body"]),
+					Html.textarea({
+						label: "Note body",
+						value: draft,
+						on_input: Engine.handle(AppStore.drafted),
+						class: "input textarea",
+						attrs: [Engine.attr("placeholder", "Pump pressure 4.2 bar at the west wellhead")],
+					}),
 				],
 			),
-			Html.action_button(
-				Engine.const("Save note"),
-				{ draft, rows, ready: AppStore.cells.ready.signal() }.Engine.Signal.map(|reading| !reading.ready or Notes.draft_body(reading.draft) == "" or Notes.is_full(reading.rows)),
-				[Engine.class("button-primary justify-self-start")],
-				Engine.handle_by(
-					{ draft: draft, id: AppStore.cells.board.signal().map(Notes.next_id), has_room: rows.map2(AppStore.cells.ready.signal(), |all, ready| ready and !Notes.is_full(all)) }.Engine.Signal,
-					|reading, _| AppStore.saved(reading),
-				),
+			Html.button(
+				{
+					disabled: { draft, rows, ready: AppStore.cells.ready.signal() }.Engine.Signal.map(|reading| !reading.ready or Notes.draft_body(reading.draft) == "" or Notes.is_full(reading.rows)),
+					class: "button-primary justify-self-start",
+					on_click: Engine.handle_by(
+						{ draft: draft, id: AppStore.cells.board.signal().map(Notes.next_id), has_room: rows.map2(AppStore.cells.ready.signal(), |all, ready| ready and !Notes.is_full(all)) }.Engine.Signal,
+						|reading, _| AppStore.saved(reading),
+					),
+				},
+				["Save note"],
 			),
 		],
 	)
@@ -355,14 +359,13 @@ capture = |rows| {
 ## How many notes wait in the outbox.
 outbox : Signal(ctx, List(Notes.Row)) -> Elem(ctx)
 outbox = |rows| Html.section(
-	"Outbox",
-	panel_class,
+	{ label: "Outbox", class: Engine.const(panel_class) },
 	[
-		Html.h2("Outbox", "panel-title"),
+		Html.h2({ class: "panel-title" }, ["Outbox"]),
 		Engine.when(
 			rows.map(|r| Notes.outbox_count(r) == 0),
-			|| Html.p("Outbox is empty", "empty-state"),
-			|| Html.p_s(rows.map(Notes.outbox_text), [Engine.class("notice notice-info"), Engine.test_id("outbox-detail")]),
+			|| Html.p({ class: "empty-state" }, ["Outbox is empty"]),
+			|| Html.p({ class: "notice notice-info", attrs: [Engine.test_id("outbox-detail")] }, [Html.text(rows.map(Notes.outbox_text))]),
 		),
 	],
 )
@@ -373,14 +376,13 @@ captured_notes : Signal(ctx, List(Notes.Row)) -> Elem(ctx)
 captured_notes = |rows| {
 	shown = rows.map2(AppStore.cells.hide_synced.signal(), |all, hide| if (hide) all.keep_if(|r| r.status != Synced) else all)
 	Html.section(
-		"Notes",
-		panel_class,
+		{ label: "Notes", class: Engine.const(panel_class) },
 		[
-			Html.h2("Captured notes", "panel-title"),
+			Html.h2({ class: "panel-title" }, ["Captured notes"]),
 			Engine.when(
 				rows.map(|r| r.is_empty()),
-				|| Html.p("No notes captured yet. Write one above — it will save even while you are offline.", "empty-state"),
-				|| Html.div("grid gap-3", [Engine.each(shown.map(|list| Engine.Rows.distinct(list, |r| r.id)), note_card)]),
+				|| Html.p({ class: "empty-state" }, ["No notes captured yet. Write one above — it will save even while you are offline."]),
+				|| Html.div({ class: "grid gap-3" }, [Engine.each(shown.map(|list| Engine.Rows.distinct(list, |r| r.id)), note_card)]),
 			),
 		],
 	)

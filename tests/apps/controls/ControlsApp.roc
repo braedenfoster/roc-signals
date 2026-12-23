@@ -29,12 +29,12 @@ ControlsApp := [].{
 			"section",
 			[],
 			[
-				Html.button("Empty attribute", [], attribute_state.update(|s| { ..s, presence: Present("") })),
-				Html.button("Text attribute", [], attribute_state.update(|s| { ..s, presence: Present("named") })),
-				Html.button("Absent attribute", [], attribute_state.update(|s| { ..s, presence: Absent })),
-				Html.button("Reverse attribute rows", [], attribute_state.update(|s| { ..s, rows: s.rows.fold([], |reversed, key| [key].concat(reversed)) })),
-				Html.button("Remove attribute row", [], attribute_state.update(|s| { ..s, rows: s.rows.keep_if(|key| key != "a") })),
-				Html.button("Restore attribute rows", [], attribute_state.update(|s| { ..s, rows: ["a", "b"] })),
+				Html.button({ on_click: attribute_state.update(|s| { ..s, presence: Present("") }) }, ["Empty attribute"]),
+				Html.button({ on_click: attribute_state.update(|s| { ..s, presence: Present("named") }) }, ["Text attribute"]),
+				Html.button({ on_click: attribute_state.update(|s| { ..s, presence: Absent }) }, ["Absent attribute"]),
+				Html.button({ on_click: attribute_state.update(|s| { ..s, rows: s.rows.fold([], |reversed, key| [key].concat(reversed)) }) }, ["Reverse attribute rows"]),
+				Html.button({ on_click: attribute_state.update(|s| { ..s, rows: s.rows.keep_if(|key| key != "a") }) }, ["Remove attribute row"]),
+				Html.button({ on_click: attribute_state.update(|s| { ..s, rows: ["a", "b"] }) }, ["Restore attribute rows"]),
 				Engine.element("img", [Engine.test_id("attribute-plain"), Engine.attr("alt", ""), Engine.attr_presence("title", attribute_state.signal().map(|s| s.presence))], []),
 				Engine.each(
 					attribute_state.signal().map(|s| Engine.Rows.distinct(s.rows, |key| key)),
@@ -55,31 +55,31 @@ ControlsApp := [].{
 	## References follow row keys and selection without changing event routing.
 	## The fault buttons deliberately exercise duplicate names and a focus
 	## feedback loop; ordinary specs never press them.
-	references : {} -> Elem(ctx)
+	references : {} -> Elem(Ctx)
 	references = |_props| Engine.state(
 		{ rows: ["a", "b"], selected: "a", names: PerRow, requests: Engine.outbox({}), log: "", duplicate: False },
 		|reference_state| Engine.element(
 			"section",
 			[],
 			[
-				Html.button("Focus row a", [], reference_state.update(|s| { ..s, requests: s.requests.post("row-a") })),
-				Html.button("Focus row b", [], reference_state.update(|s| { ..s, requests: s.requests.post("row-b") })),
-				Html.button("Focus current row", [], reference_state.update(|s| { ..s, requests: s.requests.post("current") })),
-				Html.button("Focus empty name", [], reference_state.update(|s| { ..s, requests: s.requests.post("") })),
-				Html.button("Focus paragraph", [], reference_state.update(|s| { ..s, requests: s.requests.post("paragraph") })),
-				Html.button("Reverse reference rows", [], reference_state.update(|s| { ..s, rows: s.rows.fold([], |reversed, key| [key].concat(reversed)) })),
-				Html.button("Remove row a", [], reference_state.update(|s| { ..s, rows: s.rows.keep_if(|key| key != "a") })),
-				Html.button("Restore reference rows", [], reference_state.update(|s| { ..s, rows: ["a", "b"] })),
-				Html.button("Use selected reference", [], reference_state.update(|s| { ..s, names: Selected })),
-				Html.button("Select row b", [], reference_state.update(|s| { ..s, selected: "b" })),
-				Html.button("Clear reference names", [], reference_state.update(|s| { ..s, names: Unnamed })),
+				Html.button({ on_click: reference_state.update(|s| { ..s, requests: s.requests.post("row-a") }) }, ["Focus row a"]),
+				Html.button({ on_click: reference_state.update(|s| { ..s, requests: s.requests.post("row-b") }) }, ["Focus row b"]),
+				Html.button({ on_click: reference_state.update(|s| { ..s, requests: s.requests.post("current") }) }, ["Focus current row"]),
+				Html.button({ on_click: reference_state.update(|s| { ..s, requests: s.requests.post("") }) }, ["Focus empty name"]),
+				Html.button({ on_click: reference_state.update(|s| { ..s, requests: s.requests.post("paragraph") }) }, ["Focus paragraph"]),
+				Html.button({ on_click: reference_state.update(|s| { ..s, rows: s.rows.fold([], |reversed, key| [key].concat(reversed)) }) }, ["Reverse reference rows"]),
+				Html.button({ on_click: reference_state.update(|s| { ..s, rows: s.rows.keep_if(|key| key != "a") }) }, ["Remove row a"]),
+				Html.button({ on_click: reference_state.update(|s| { ..s, rows: ["a", "b"] }) }, ["Restore reference rows"]),
+				Html.button({ on_click: reference_state.update(|s| { ..s, names: Selected }) }, ["Use selected reference"]),
+				Html.button({ on_click: reference_state.update(|s| { ..s, selected: "b" }) }, ["Select row b"]),
+				Html.button({ on_click: reference_state.update(|s| { ..s, names: Unnamed }) }, ["Clear reference names"]),
 				Engine.each(
 					reference_state.signal().map(|s| Engine.Rows.distinct(s.rows, |key| key)),
 					|row| Engine.element(
 						"button",
 						[
 							Engine.attr("type", "button"),
-							Html.aria_label_s(row.key().map(|key| "Row ${key}")),
+							Html.aria_label(row.key().map(|key| "Row ${key}")),
 							Engine.ref_s(
 								row.key().map2(
 									reference_state.lift_row().signal(),
@@ -95,8 +95,8 @@ ControlsApp := [].{
 						[Engine.text_s(row.key())],
 					),
 				),
-				Html.p_s(reference_state.signal().map(|s| s.log), [Engine.test_id("reference-log"), Engine.ref("paragraph")]),
-				Html.button("Duplicate references", [], reference_state.update(|s| { ..s, duplicate: True })),
+				Html.p({ attrs: [Engine.test_id("reference-log"), Engine.ref("paragraph")] }, [Html.text(reference_state.signal().map(|s| s.log))]),
+				Html.button({ on_click: reference_state.update(|s| { ..s, duplicate: True }) }, ["Duplicate references"]),
 				Engine.when(
 					reference_state.signal().map(|s| s.duplicate),
 					|| Engine.element(
@@ -109,7 +109,7 @@ ControlsApp := [].{
 					),
 					|| Engine.text(""),
 				),
-				Html.button("Start focus loop", [], reference_state.update(|s| { ..s, requests: s.requests.post("loop-left") })),
+				Html.button({ on_click: reference_state.update(|s| { ..s, requests: s.requests.post("loop-left") }) }, ["Start focus loop"]),
 				Engine.element("input", [Html.aria_label("Loop left"), Engine.ref("loop-left"), Html.on_focus(reference_state.update(|s| { ..s, requests: s.requests.post("loop-right") }))], []),
 				Engine.element("input", [Html.aria_label("Loop right"), Engine.ref("loop-right"), Html.on_focus(reference_state.update(|s| { ..s, requests: s.requests.post("loop-left") }))], []),
 				Engine.on_post(reference_state.signal().map(|s| s.requests), |name| [Engine.command(Focus(name))], Engine.ignore({})),
@@ -143,22 +143,21 @@ ControlsApp := [].{
 		[
 			ControlsApp.references({}),
 			ControlsApp.attributes({}),
-			Html.text_input(
-				Engine.const("Plain"),
-				"text",
-				st.signal().map(|s| s.plain),
-				[
+			Html.input({
+				label: "Plain",
+				value: st.signal().map(|s| s.plain),
+				on_input: st.set_value(|s, v| { ..s, plain: v }),
+				attrs: [
 					Engine.ref("plain"),
 					Engine.on("focus", st.set_value(|s, v| ControlsApp.log(s, "focus:${v}"))),
 					Engine.on("blur", st.set_value(|s, v| ControlsApp.log(s, "blur:${v}"))),
 				],
-				st.set_value(|s, v| { ..s, plain: v }),
-			),
-			Html.text_input(Engine.const("Upper"), "text", st.signal().map(|s| s.upper), [Engine.ref("upper")], st.set_value(|s, v| { ..s, upper: ControlsApp.upper_ascii(v) })),
-			Html.button("Focus upper", [], st.update(|s| ControlsApp.ask(s, F("upper")))),
-			Html.button("Select plain", [], st.update(|s| ControlsApp.ask(s, Sel("plain")))),
-			Html.button("Blur plain", [Engine.on_with("mousedown", { prevent: True }, Engine.does([]))], st.update(|s| ControlsApp.ask(s, B("plain")))),
-			Html.button("Focus missing", [], st.update(|s| ControlsApp.ask(s, F("nowhere")))),
+			}),
+			Html.input({ label: "Upper", value: st.signal().map(|s| s.upper), on_input: st.set_value(|s, v| { ..s, upper: ControlsApp.upper_ascii(v) }), attrs: [Engine.ref("upper")] }),
+			Html.button({ on_click: st.update(|s| ControlsApp.ask(s, F("upper"))) }, ["Focus upper"]),
+			Html.button({ on_click: st.update(|s| ControlsApp.ask(s, Sel("plain"))) }, ["Select plain"]),
+			Html.button({ attrs: [Engine.on_with("mousedown", { prevent: True }, Engine.does([]))], on_click: st.update(|s| ControlsApp.ask(s, B("plain"))) }, ["Blur plain"]),
+			Html.button({ on_click: st.update(|s| ControlsApp.ask(s, F("nowhere"))) }, ["Focus missing"]),
 			Engine.watch_changes(
 				st.signal().map(|s| s.ask),
 				|a| match a.req {
@@ -171,8 +170,8 @@ ControlsApp := [].{
 			),
 
 			## Rows are keyed by construction (`Rows.distinct` drops repeated keys).
-			Html.button("Add row", [], st.update(|s| { ..s, rows: s.rows.append("r${s.rows.len().to_str()}") })),
-			Html.button("Duplicate row", [], st.update(|s| { ..s, rows: s.rows.append("r0") })),
+			Html.button({ on_click: st.update(|s| { ..s, rows: s.rows.append("r${s.rows.len().to_str()}") }) }, ["Add row"]),
+			Html.button({ on_click: st.update(|s| { ..s, rows: s.rows.append("r0") }) }, ["Duplicate row"]),
 			Engine.element("ul", [Engine.test_id("rows")], [Engine.each(st.signal().map(|s| Engine.Rows.distinct(s.rows, |r| r)), |row| Engine.element("li", [], [Engine.text_s(row.key())]))]),
 
 			## A list item has no text value (the browser's `value` of an `li` is
@@ -197,8 +196,8 @@ ControlsApp := [].{
 
 			## Containment: two handlers for one event on one element (a
 			## contract error at mount, never a silently dropped listener).
-			Html.button("Two handlers", [], st.update(|s| { ..s, twice: OnElement })),
-			Html.button("Two row handlers", [], st.update(|s| { ..s, twice: InRow })),
+			Html.button({ on_click: st.update(|s| { ..s, twice: OnElement }) }, ["Two handlers"]),
+			Html.button({ on_click: st.update(|s| { ..s, twice: InRow }) }, ["Two row handlers"]),
 			Engine.when(
 				st.signal().map(|s| s.twice == OnElement),
 				|| Engine.element("button", [Engine.on_click(st.update(|s| ControlsApp.log(s, "one"))), Engine.on_click(st.update(|s| ControlsApp.log(s, "two")))], [Engine.text("Twice")]),
@@ -242,8 +241,8 @@ ControlsApp := [].{
 			"section",
 			[],
 			[
-				Html.button("Set row checks", [], property_state.update(|s| { ..s, rows: s.rows.map(|row| { ..row, checked: True }) })),
-				Html.button("Touch row metadata", [], property_state.update(|s| { ..s, rows: s.rows.map(|row| { ..row, stamp: row.stamp.plus_wrap(1) }) })),
+				Html.button({ on_click: property_state.update(|s| { ..s, rows: s.rows.map(|row| { ..row, checked: True }) }) }, ["Set row checks"]),
+				Html.button({ on_click: property_state.update(|s| { ..s, rows: s.rows.map(|row| { ..row, stamp: row.stamp.plus_wrap(1) }) }) }, ["Touch row metadata"]),
 				Engine.each(
 					property_state.signal().map(|s| Engine.Rows.distinct(s.rows, |row| row.key)),
 					|row| Engine.element(
@@ -254,7 +253,7 @@ ControlsApp := [].{
 								"input",
 								[
 									Engine.attr("type", "checkbox"),
-									Html.aria_label_s(row.key().map(|key| "Property check ${key}")),
+									Html.aria_label(row.key().map(|key| "Property check ${key}")),
 									Engine.prop_s(Engine.Prop.checked, row.field(|value| value.checked)),
 									Engine.on("change", property_state.lift_row().set_value_by(row.key(), |s, key, value| { ..s, rows: s.rows.map(|entry| if (entry.key == key) { ..entry, checked: value == "true" } else entry) })),
 								],
@@ -263,7 +262,7 @@ ControlsApp := [].{
 							Engine.element(
 								"select",
 								[
-									Html.aria_label_s(row.key().map(|key| "Property option ${key}")),
+									Html.aria_label(row.key().map(|key| "Property option ${key}")),
 									Engine.prop_s(Engine.Prop.value, row.field(|value| value.choice)),
 									Engine.on("change", property_state.lift_row().set_value_by(row.key(), |s, key, value| { ..s, rows: s.rows.map(|entry| if (entry.key == key) { ..entry, choice: value } else entry) })),
 								],
@@ -278,10 +277,10 @@ ControlsApp := [].{
 				Engine.element("progress", [Engine.test_id("ordinary-progress"), Engine.attr("value", "0.5")], []),
 				Engine.element("custom-value", [Engine.test_id("ordinary-custom-value"), Engine.attr("value", "attribute only")], []),
 				Engine.element("button", [Html.aria_label("Custom colon event"), Engine.on("x:y", property_state.update(|s| { ..s, custom: "received" }))], [Engine.text("Custom colon event")]),
-				Html.p_s(property_state.signal().map(|s| s.custom), [Engine.test_id("custom-event-log")]),
+				Html.p({ attrs: [Engine.test_id("custom-event-log")] }, [Html.text(property_state.signal().map(|s| s.custom))]),
 				Engine.element("input", [Html.aria_label("Dynamic file value"), Engine.attr_s("type", property_state.signal().map(|s| s.input_type)), Engine.prop_s(Engine.Prop.value, property_state.signal().map(|s| s.value))], []),
-				Html.button("Make value input a file", [], property_state.update(|s| { ..s, input_type: "file" })),
-				Html.button("Write file value", [], property_state.update(|s| { ..s, value: "changed" })),
+				Html.button({ on_click: property_state.update(|s| { ..s, input_type: "file" }) }, ["Make value input a file"]),
+				Html.button({ on_click: property_state.update(|s| { ..s, value: "changed" }) }, ["Write file value"]),
 				Engine.element(
 					"div",
 					[],
@@ -292,7 +291,7 @@ ControlsApp := [].{
 						{ name: "Value attribute on input", fault: AttributeValue },
 						{ name: "Duplicate value property", fault: DuplicateProperty },
 						{ name: "Value property on file input", fault: FileValue },
-					].map(|trigger| Html.button(trigger.name, [], property_state.update(|s| { ..s, fault: trigger.fault }))),
+					].map(|trigger| Html.button({ on_click: property_state.update(|s| { ..s, fault: trigger.fault }) }, [Engine.text(trigger.name)])),
 				),
 				Engine.switch(
 					property_state.signal().map(|s| s.fault),

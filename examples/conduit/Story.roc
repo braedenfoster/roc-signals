@@ -150,17 +150,17 @@ Story :: { slug : Str, article : Fetch.Loaded(Api.Article), refetch : U64, fav :
 		session = props.session.signal()
 		Engine.when(
 			article.map(Api.is_loading),
-			|| Html.p("Loading article...", "border border-zinc-950 bg-white p-6 text-zinc-500"),
+			|| Html.p({ class: "border border-zinc-950 bg-white p-6 text-zinc-500" }, ["Loading article..."]),
 			|| Engine.when(
 				article.map(Api.is_failed),
-				|| Html.p_s(article.map(Api.failure_message), [Engine.class(Styles.status_error)]),
+				|| Html.p({ class: Engine.const(Styles.status_error) }, [Html.text(article.map(Api.failure_message))]),
 				|| Engine.element(
 					"div",
 					[Engine.attr("data-conduit", "article"), Engine.class("border border-zinc-950 bg-white p-6 sm:p-10")],
 					[
 						Engine.element("h2", [Engine.class("text-4xl font-semibold leading-tight tracking-normal text-zinc-950 sm:text-5xl")], [Engine.text_s(field(|a| a.title))]),
 						Html.div(
-							"flex flex-wrap items-center gap-2 py-4 text-sm text-zinc-500",
+							{ class: "flex flex-wrap items-center gap-2 py-4 text-sm text-zinc-500" },
 							[
 								Nav.link_s(props.nav, author, "font-medium text-emerald-700", author.map(profile_url)),
 								Engine.text_s(field(|a| "${Format.display_date(a.created_at)} | ${a.favorites_count.to_str()} favorites")),
@@ -180,9 +180,9 @@ Story :: { slug : Str, article : Fetch.Loaded(Api.Article), refetch : U64, fav :
 							),
 							|| Engine.text(""),
 						),
-						Html.p_s(
-							sv.map(favorite_error),
-							[Engine.class("text-red-700")],
+						Html.p(
+							{ class: "text-red-700" },
+							[Html.text(sv.map(favorite_error))],
 						),
 						Engine.when(
 							article.map2(
@@ -195,7 +195,7 @@ Story :: { slug : Str, article : Fetch.Loaded(Api.Article), refetch : U64, fav :
 							|| Parts.button("Delete Article", "mb-4 ${Styles.danger_button}", Engine.handle_by(session, |who, _| [story.update(|s| Story.deleting(s, who))])),
 							|| Engine.text(""),
 						),
-						Html.p_s(sv.map(delete_error), [Engine.class("text-red-700")]),
+						Html.p({ class: "text-red-700" }, [Html.text(sv.map(delete_error))]),
 						MarkdownView.markdown(field(|a| a.body)),
 						below,
 					],

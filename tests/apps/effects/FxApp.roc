@@ -302,8 +302,8 @@ FxApp := [].{
 			"div",
 			[],
 			[
-				Html.button("issue ${k.to_str()}", [], st.update(|s| FxApp.bump(s, k))),
-				Html.button("toggle ${k.to_str()}", [], st.update(|s| FxApp.toggle(s, k))),
+				Html.button({ on_click: st.update(|s| FxApp.bump(s, k)) }, [Engine.text("issue ${k.to_str()}")]),
+				Html.button({ on_click: st.update(|s| FxApp.toggle(s, k)) }, [Engine.text("toggle ${k.to_str()}")]),
 				Engine.when(
 					st.signal().map(|s| s.shown.get(k) ?? False),
 					|| Engine.element(
@@ -362,12 +362,12 @@ FxApp := [].{
 				),
 				# F: each flood asks for 70 timers at once, far past the bound, so one
 				# turn queues dozens of refusals (one follow-up chain deep each).
-				Html.button("flood", [], st.update(|s| { ..s, f: s.f + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, f: s.f + 1 }) }, ["flood"]),
 				Engine.watch_changes(st.signal().map(|s| s.f), |_| FxApp.asks(List.repeat(Engine.timer(10).sent(), FxApp.flood_size)), st.on_result(|s, f, r| FxApp.log_line(s, FxApp.describe(6, f, FxApp.unraw(r))))),
 				# A genuine follow-up loop, never armed by the fuzz model: once
 				# "loop" is pressed, a refusal bumps `n`, which issues again, which
 				# is refused again while the table is full.
-				Html.button("loop", [], st.update(|s| { ..s, looping: True })),
+				Html.button({ on_click: st.update(|s| { ..s, looping: True }) }, ["loop"]),
 				Engine.watch(
 					st.signal().map(|s| if (s.looping) s.n + 1 else 0),
 					|n| if (n == 0) [] else FxApp.asks([FxApp.http({ url: "/loop/${n.to_str()}" })]),
@@ -387,39 +387,39 @@ FxApp := [].{
 						"span",
 						[],
 						[
-							Html.button("multiply", [], count.update(|_| 1)),
+							Html.button({ on_click: count.update(|_| 1) }, ["multiply"]),
 							Engine.watch(count.signal(), |c| if (c == 0) [] else FxApp.asks([Self, Self]), count.on_result(|c, _, _| c + 1)),
 						],
 					),
 				),
-				Html.button("query", [], st.update(|s| { ..s, q: s.q + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, q: s.q + 1 }) }, ["query"]),
 				Engine.watch_latest(st.signal().map(|s| s.q), |value| FxApp.asks(FxApp.plan_l(value)), st.on_result(|s, q, r| FxApp.react_l(s, q, FxApp.unraw(r)))),
-				Html.button("rquery", [], st.update(|s| { ..s, r: s.r + 1 })),
-				Html.button("toggle r", [], st.update(|s| { ..s, rshown: !s.rshown })),
+				Html.button({ on_click: st.update(|s| { ..s, r: s.r + 1 }) }, ["rquery"]),
+				Html.button({ on_click: st.update(|s| { ..s, rshown: !s.rshown }) }, ["toggle r"]),
 				Engine.when(
 					st.signal().map(|s| s.rshown),
 					|| Engine.resource(
 						st.signal().map(|s| s.r),
 						{ init: FxApp.load0, pending: FxApp.pending_r, plan: |r| FxApp.asks(FxApp.plan_r(r)), resolve: |l, r, answer| FxApp.resolve_r(l, r, FxApp.unraw(answer)) },
-						|l| Html.p_s(l.map(FxApp.show_r), [Engine.test_id("res")]),
+						|l| Html.p({ attrs: [Engine.test_id("res")] }, [Html.text(l.map(FxApp.show_r))]),
 					),
 					|| Engine.text(""),
 				),
-				Html.button("pquery", [], st.update(|s| { ..s, p: s.p + 1 })),
-				Html.button("toggle p", [], st.update(|s| { ..s, pshown: !s.pshown })),
+				Html.button({ on_click: st.update(|s| { ..s, p: s.p + 1 }) }, ["pquery"]),
+				Html.button({ on_click: st.update(|s| { ..s, pshown: !s.pshown }) }, ["toggle p"]),
 				Engine.when(
 					st.signal().map(|s| s.pshown),
 					|| Engine.watch_latest(st.signal().map(|s| s.p), |value| FxApp.asks(FxApp.plan_p(value)), st.on_result(|s, p, r| FxApp.log_line(s, FxApp.describe(10, p, FxApp.unraw(r))))),
 					|| Engine.text(""),
 				),
-				Html.button("gquery", [], st.update(|s| { ..s, g: s.g + 1 })),
-				Html.button("toggle g", [], st.update(|s| { ..s, gshown: !s.gshown })),
+				Html.button({ on_click: st.update(|s| { ..s, g: s.g + 1 }) }, ["gquery"]),
+				Html.button({ on_click: st.update(|s| { ..s, gshown: !s.gshown }) }, ["toggle g"]),
 				Engine.when(
 					st.signal().map(|s| s.gshown),
-					|| Engine.gather(FxApp.ask_x, st.signal().map(|s| FxApp.inputs_x(s.g)), |x| Html.p_s(x.map(FxApp.show_x), [Engine.test_id("gather")])),
+					|| Engine.gather(FxApp.ask_x, st.signal().map(|s| FxApp.inputs_x(s.g)), |x| Html.p({ attrs: [Engine.test_id("gather")] }, [Html.text(x.map(FxApp.show_x))])),
 					|| Engine.text(""),
 				),
-				Html.button("post", [], st.update(|s| { ..s, posts: s.posts + 1, out: s.out.post((s.posts + 1) // 2) })),
+				Html.button({ on_click: st.update(|s| { ..s, posts: s.posts + 1, out: s.out.post((s.posts + 1) // 2) }) }, ["post"]),
 				Engine.on_post_by(st.signal().map(|s| s.out), st.signal().map(|s| s.q), |query, item| FxApp.asks(FxApp.plan_o(query, item)), st.on_result(|s, item, r| FxApp.log_line(s, FxApp.describe(12, item, FxApp.unraw(r))))),
 			],
 		),

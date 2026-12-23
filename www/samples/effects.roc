@@ -65,7 +65,7 @@ search = |model|
 ## requests, and each answer arrives with the query it was posted with.
 save : State(Ctx, Model) -> List(Elem(Ctx))
 save = |model| [
-	Html.button("Save search", [], model.update(|m| { ..m, saving: m.saving.post(m.query) })),
+	Html.button({ on_click: model.update(|m| { ..m, saving: m.saving.post(m.query) }) }, ["Save search"]),
 	Engine.on_post(
 		model.signal().map(|m| m.saving),
 		|q| [Engine.http_body({ method: "POST", url: "/api/saved", body: q, timeout: Ms(5000) })],
@@ -104,7 +104,7 @@ go = |m, url| { ..m, url, nav: m.nav.post(url) }
 routing : State(Ctx, Model) -> List(Elem(Ctx))
 routing = |model| [
 	Engine.on_post(model.signal().map(|m| m.nav), |url| [Engine.command(Engine.push(url))], Engine.ignore({})),
-	Html.button("Settings", [], model.update(|m| go(m, "/settings"))),
+	Html.button({ on_click: model.update(|m| go(m, "/settings")) }, ["Settings"]),
 	Engine.watch(
 		Engine.const({}),
 		|_| [Engine.popstate({})],
@@ -153,7 +153,7 @@ search_box : State(Ctx, Model) -> List(Elem(Ctx))
 search_box = |model| {
 	query = model.signal().map(|m| m.query)
 	[
-		Html.text_input(Engine.const("Search"), "search", query, [Engine.ref("search")], model.set_value(|m, q| { ..m, query: q, results: Loading, draft_status: "", drafts: m.drafts.post({}) })),
+		Html.input({ label: "Search", type: "search", value: query, on_input: model.set_value(|m, q| { ..m, query: q, results: Loading, draft_status: "", drafts: m.drafts.post({}) }), attrs: [Engine.ref("search")] }),
 		Engine.watch_changes(query, |_| [Engine.command(Focus("search"))], Engine.ignore({})),
 	]
 }
@@ -185,9 +185,9 @@ status = |results|
 page : State(Ctx, Model) -> Elem(Ctx)
 page = |model|
 	Html.div(
-		"search",
+		{ class: "search" },
 		search_box(model)
-			.concat([search(model), leaving(model), Html.p_s(model.signal().map(|m| status(m.results)), [Engine.test_id("results")])])
+			.concat([search(model), leaving(model), Html.p({ attrs: [Engine.test_id("results")] }, [Html.text(model.signal().map(|m| status(m.results)))])])
 			.concat(save(model))
 			.concat(commands(model))
 			.concat(routing(model))
@@ -235,7 +235,7 @@ drafts = |model| [
 			},
 		),
 	),
-	Html.p_s(model.signal().map(|m| m.draft_status), []),
+	Html.p({}, [Html.text(model.signal().map(|m| m.draft_status))]),
 ]
 
 # endregion session
@@ -254,7 +254,7 @@ leave_warning = |dirty| Engine.guard_leave(dirty)
 ## Issuing in the button's turn retains that gesture's activation.
 copy_search : State(Ctx, Model) -> List(Elem(Ctx))
 copy_search = |model| [
-	Html.button("Copy search", [], model.update(|m| { ..m, copies: m.copies.post({}) })),
+	Html.button({ on_click: model.update(|m| { ..m, copies: m.copies.post({}) }) }, ["Copy search"]),
 	Engine.on_post_by(
 		model.signal().map(|m| m.copies),
 		model.signal().map(|m| m.query),
@@ -271,7 +271,7 @@ copy_search = |model| [
 			},
 		),
 	),
-	Html.p_s(model.signal().map(|m| m.copy_status), []),
+	Html.p({}, [Html.text(model.signal().map(|m| m.copy_status))]),
 ]
 
 # endregion clipboard
@@ -280,20 +280,22 @@ copy_search = |model| [
 ## This focusable zone imports plain text and prevents the ordinary paste.
 ## Oversized text changes only the message, preserving the query.
 paste_search : State(Ctx, Model) -> Elem(Ctx)
-paste_search = |model| Html.div_attrs(
-	[
-		Engine.attr("tabindex", "0"),
-		Engine.attr("aria-label", "Paste a search"),
-		Html.on_paste_text(
-			model.set_value(
-				|m, pasted| match pasted {
-					Text(text) => { ..m, query: text, results: Loading, paste_status: "Search imported", draft_status: "", drafts: m.drafts.post({}) }
-					TooLarge => { ..m, paste_status: "Pasted text is too large" }
-				},
+paste_search = |model| Html.div(
+	{
+		attrs: [
+			Engine.attr("tabindex", "0"),
+			Engine.attr("aria-label", "Paste a search"),
+			Html.on_paste_text(
+				model.set_value(
+					|m, pasted| match pasted {
+						Text(text) => { ..m, query: text, results: Loading, paste_status: "Search imported", draft_status: "", drafts: m.drafts.post({}) }
+						TooLarge => { ..m, paste_status: "Pasted text is too large" }
+					},
+				),
 			),
-		),
-	],
-	[Engine.text("Paste a search here"), Html.p_s(model.signal().map(|m| m.paste_status), [])],
+		],
+	},
+	[Engine.text("Paste a search here"), Html.p({}, [Html.text(model.signal().map(|m| m.paste_status))])],
 )
 
 # endregion paste
@@ -305,9 +307,9 @@ progress_search : {} -> Elem(ctx)
 progress_search = |_| Engine.state(
 	{ sent: Engine.outbox({}), caption: "Not started" },
 	|state| Html.div(
-		"transfer",
+		{ class: "transfer" },
 		[
-			Html.button("Download report", [], state.update(|s| { ..s, sent: s.sent.post({}), caption: "Starting…" })),
+			Html.button({ on_click: state.update(|s| { ..s, sent: s.sent.post({}), caption: "Starting…" }) }, ["Download report"]),
 			Engine.on_post(
 				state.signal().map(|s| s.sent),
 				|_| [Engine.http_body({ url: "/api/report", cache: NoStore, credentials: Include, timeout: Ms(30000) })],
@@ -332,7 +334,7 @@ progress_search = |_| Engine.state(
 					),
 				),
 			),
-			Html.p_s(state.signal().map(|s| s.caption), []),
+			Html.p({}, [Html.text(state.signal().map(|s| s.caption))]),
 		],
 	),
 )

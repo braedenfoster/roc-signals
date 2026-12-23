@@ -29,7 +29,7 @@ view = |boot| {
 			"main",
 			[],
 			[
-				Html.button("Toggle region", [], shown.update(Bool.not)),
+				Html.button({ on_click: shown.update(Bool.not) }, ["Toggle region"]),
 				Engine.when(shown.signal(), || region(cfg), || Engine.text("hidden")),
 			],
 		),
@@ -57,9 +57,9 @@ body = |initial| Engine.state(
 		"section",
 		[],
 		[
-			Html.button("Bump", [], state.update(bump)),
-			Html.button("Clear", [], state.update(|values| values.map(|_| 0))),
-			Html.p_s(state.signal().map(|values| (values.first() ?? 0).to_str()), [Engine.test_id("value")]),
+			Html.button({ on_click: state.update(bump) }, ["Bump"]),
+			Html.button({ on_click: state.update(|values| values.map(|_| 0)) }, ["Clear"]),
+			Html.p({ attrs: [Engine.test_id("value")] }, [Html.text(state.signal().map(|values| (values.first() ?? 0).to_str()))]),
 		],
 	),
 )
@@ -73,10 +73,10 @@ retained_body = |initial| Engine.state(
 		"section",
 		[],
 		[
-			Html.button("Bump", [], state.update(bump)),
-			Html.button("Clear", [], state.update(|values| values.map(|_| 0))),
-			Html.button("Reset", [], state.update(|_| initial)),
-			Html.p_s(state.signal().map(|values| (values.first() ?? 0).to_str()), [Engine.test_id("value")]),
+			Html.button({ on_click: state.update(bump) }, ["Bump"]),
+			Html.button({ on_click: state.update(|values| values.map(|_| 0)) }, ["Clear"]),
+			Html.button({ on_click: state.update(|_| initial) }, ["Reset"]),
+			Html.p({ attrs: [Engine.test_id("value")] }, [Html.text(state.signal().map(|values| (values.first() ?? 0).to_str()))]),
 		],
 	),
 )

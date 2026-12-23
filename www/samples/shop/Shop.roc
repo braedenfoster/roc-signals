@@ -93,11 +93,11 @@ Shop := [CornerShop].{
 		name = row.key()
 		held = name.map2(Shop.cells.basket.cells.cart.signal(), |product, cart| "${cart.quantity(product).to_str()} in cart")
 		Html.li(
-			[],
+			{},
 			[
 				Engine.text_s(row.field(|item| "${item.name}, ${item.price.to_str()} ")),
-				Html.span_s(held, [Html.aria_label_s(name.map(|product| "${product} in cart"))]),
-				Html.button_s(name.map(|product| "Add ${product}"), [], Engine.handle_by(row.item(), |item, _| Shop.added(item))),
+				Html.span({ label: name.map(|product| "${product} in cart") }, [Html.text(held)]),
+				Html.button({ on_click: Engine.handle_by(row.item(), |item, _| Shop.added(item)) }, [Html.text(name.map(|product| "Add ${product}"))]),
 			],
 		)
 	}
@@ -110,14 +110,14 @@ Shop := [CornerShop].{
 	view = |{}| {
 		basket = Shop.cells.basket.cells
 		# region check-out
-		check_out = Html.button("Check out", [], Engine.handle_by(basket.cart.signal(), |cart, _| Shop.checked_out(cart)))
+		check_out = Html.button({ on_click: Engine.handle_by(basket.cart.signal(), |cart, _| Shop.checked_out(cart)) }, ["Check out"])
 		# endregion check-out
 		Html.div(
-			"shop",
+			{ class: "shop" },
 			[
-				Html.p_s(Shop.cells.notice.signal(), [Engine.test_id("notice")]),
-				Html.p_s(Shop.cells.orders.signal().map(|count| "Orders placed: ${count.to_str()}"), [Engine.test_id("orders")]),
-				Html.ul([], [Engine.each(Engine.const(Engine.Rows.distinct(Shop.shelf, |item| item.name)), |row| Shop.product_row(row))]),
+				Html.p({ attrs: [Engine.test_id("notice")] }, [Html.text(Shop.cells.notice.signal())]),
+				Html.p({ attrs: [Engine.test_id("orders")] }, [Html.text(Shop.cells.orders.signal().map(|count| "Orders placed: ${count.to_str()}"))]),
+				Html.ul({}, [Engine.each(Engine.const(Engine.Rows.distinct(Shop.shelf, |item| item.name)), |row| Shop.product_row(row))]),
 				Cart.view(basket),
 				check_out,
 				Shop.ordering({}),

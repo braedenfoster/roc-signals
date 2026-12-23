@@ -157,7 +157,7 @@ Engine := [].{
 	## nothing from the event.
 	##
 	## ```
-	## Html.button("Reset", [], Engine.does([cells.form.reset, cells.note.set("Started again")]))
+	## Html.button({ on_click: Engine.does([cells.form.reset, cells.note.set("Started again")]) }, ["Reset"])
 	## ```
 	##
 	## The list is built where the handler is made, once, so it cannot
@@ -1038,8 +1038,13 @@ Engine := [].{
 	## (`state`, `derive`, `resource`, `when`, `switch`, `remount_on`, `each`,
 	## `table_view` or an effect site).
 	## An `Elem` is a description; the engine mounts it once and afterwards updates
-	## only what reads a state or cell the turn wrote.
+	## only what reads a state or cell the turn wrote. Among an element's
+	## children, a text literal such as `"Save"` or `"${count} items"` is a
+	## text node, where `count` is a signal.
 	Elem(ctx) : Core.Elem(ctx)
+
+	## One hole of an interpolated child literal, made by `Signal.to_text_part`.
+	TextPart(ctx) : Core.TextPart(ctx)
 
 	## `state(init, body)` holds local state, starting at `init`, for the elements
 	## `body` builds. There is one instance per mount of the site (so one per row
@@ -1417,14 +1422,14 @@ Engine := [].{
 	## A dialog controlled by a signal: the record form of Html.dialog. It is
 	## shown while open is true. Closing it sends False to on_close; the app
 	## writes the state that open reads. Content lives while the dialog is open.
-	dialog_element : { label : Str, open : Signal(ctx, Bool), on_close : HandlerOf(ctx, Bool), modal : [Modal, NonModal], attrs : List(Attr(ctx)), children : List(Elem(ctx)) } -> Elem(ctx)
-	dialog_element = |props| Core.controlled_dialog({ label: props.label, open: core_signal(props.open), on_close: HandlerCore.unwrap(props.on_close), modal: props.modal, attrs: props.attrs, children: props.children })
+	dialog_element : { label : Signal(ctx, Str), open : Signal(ctx, Bool), on_close : HandlerOf(ctx, Bool), modal : [Modal, NonModal], attrs : List(Attr(ctx)), children : List(Elem(ctx)) } -> Elem(ctx)
+	dialog_element = |props| Core.controlled_dialog({ label: Engine.attr_s("aria-label", props.label), open: core_signal(props.open), on_close: HandlerCore.unwrap(props.on_close), modal: props.modal, attrs: props.attrs, children: props.children })
 
 	## A popover controlled by a signal: the record form of Html.popover.
 	## Browser dismissal sends False to on_toggle so the app can change the
 	## state read by open. Content lives while the popover is open.
-	popover_element : { label : Str, open : Signal(ctx, Bool), on_toggle : HandlerOf(ctx, Bool), dismiss : [Auto, Manual], attrs : List(Attr(ctx)), children : List(Elem(ctx)) } -> Elem(ctx)
-	popover_element = |props| Core.controlled_popover({ label: props.label, open: core_signal(props.open), on_toggle: HandlerCore.unwrap(props.on_toggle), dismiss: props.dismiss, attrs: props.attrs, children: props.children })
+	popover_element : { label : Signal(ctx, Str), open : Signal(ctx, Bool), on_toggle : HandlerOf(ctx, Bool), dismiss : [Auto, Manual], attrs : List(Attr(ctx)), children : List(Elem(ctx)) } -> Elem(ctx)
+	popover_element = |props| Core.controlled_popover({ label: Engine.attr_s("aria-label", props.label), open: core_signal(props.open), on_toggle: HandlerCore.unwrap(props.on_toggle), dismiss: props.dismiss, attrs: props.attrs, children: props.children })
 
 	## A static text node.
 	text : Str -> Elem(ctx)
@@ -1852,6 +1857,15 @@ expect {
 	page = Engine.element("div", [Engine.attr_s("title", "fixed"), Engine.class_s("fixed"), Engine.test_id_s("fixed"), Engine.ref_s("fixed"), Engine.attr_presence("data-empty", Engine.const(Present("")))], [Engine.text_s("fixed"), Engine.element("input", [Engine.prop_s(Engine.Prop.value, "fixed")], [])])
 	mounted = Core.mount(page)
 	Core.evals(mounted) == 2 and Core.settled(mounted).is_ok()
+}
+
+## Text literals among children are static nodes, as are interpolations of
+## constants alone. A varying part makes one hole, read once at mount.
+expect {
+	fixed = Core.mount(Engine.element("p", [], ["Save", "${Engine.const(2.U64)} of ${Engine.const(3)}"]))
+	view = Engine.state(2.U64, |count| Engine.element("p", [], ["${count.signal()} of ${Engine.const(3)}"]))
+	live = Core.mount(view)
+	(Core.evals(fixed), Core.evals(live)) == (0, 1) and Core.settled(live).is_ok()
 }
 
 ## Milliseconds accepts 1 through U32 max as literals and through from_u32,

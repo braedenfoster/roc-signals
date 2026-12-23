@@ -35,8 +35,8 @@ NamespacesApp := [].{
 						NamespacesApp.tag("section", { namespace: Html }),
 						[],
 						[
-							Html.button("Change namespaced attribute", [], st.update(|state| { ..state, changed: !state.changed })),
-							Html.button("Toggle namespace subtree", [], st.update(|state| { ..state, drawn: !state.drawn })),
+							Html.button({ on_click: st.update(|state| { ..state, changed: !state.changed }) }, ["Change namespaced attribute"]),
+							Html.button({ on_click: st.update(|state| { ..state, drawn: !state.drawn }) }, ["Toggle namespace subtree"]),
 							# Under an SVG mount root the browser draws none of this
 							# HTML, so no click reaches these buttons there; the
 							# fragment `#hidden` or `#shown` toggles the subtree
@@ -53,7 +53,7 @@ NamespacesApp := [].{
 								),
 							),
 							Engine.element("input", [Engine.test_id("exact-value"), Engine.attr(NamespacesApp.attribute("VALUE", { namespace: None }), "exact attribute")], []),
-							Html.dialog("Exact attr dialog", { open: Engine.const(False), on_close: Engine.does([]) }, [Engine.test_id("exact-dialog"), Engine.attr(NamespacesApp.attribute("OPEN", { namespace: None }), ""), Engine.attr(NamespacesApp.attribute("PoPoVeR", { namespace: None }), "manual")], []),
+							Html.dialog({ label: "Exact attr dialog", open: Engine.const(False), on_close: Engine.does([]), attrs: [Engine.test_id("exact-dialog"), Engine.attr(NamespacesApp.attribute("OPEN", { namespace: None }), ""), Engine.attr(NamespacesApp.attribute("PoPoVeR", { namespace: None }), "manual")] }, []),
 							Engine.element(NamespacesApp.tag("DIV", { namespace: Html }), [Engine.test_id("exact-html")], [Engine.text("exact HTML")]),
 							Engine.element(NamespacesApp.tag("h:div", { namespace: Html }), [Engine.test_id("colon-local")], [Engine.text("local colon")]),
 							Engine.element(NamespacesApp.tag("div", { namespace: Html, prefix: Prefix("h") }), [Engine.test_id("prefixed-html")], [Engine.text("prefixed HTML")]),

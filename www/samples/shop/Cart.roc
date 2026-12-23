@@ -74,10 +74,9 @@ Cart :: { lines : List(Line) }.{
 		Engine.state(
 			Closed,
 			|panel| Html.section(
-				"Cart",
-				"cart",
+				{ label: "Cart", class: "cart" },
 				[
-					Html.button_s(props.cart.signal().map(|cart| "Cart (${cart.size().to_str()})"), [], panel.update(toggled)),
+					Html.button({ on_click: panel.update(toggled) }, [Html.text(props.cart.signal().map(|cart| "Cart (${cart.size().to_str()})"))]),
 					Engine.when(panel.signal().map(|shown| shown == Open), || Cart.contents(props, panel), || Engine.text("")),
 				],
 			),
@@ -97,12 +96,12 @@ Cart :: { lines : List(Line) }.{
 		emptied = panel.update(|_| Closed).also(Engine.does([props.cart.set(Cart.empty)]))
 		# endregion also
 		Html.div(
-			"lines",
+			{ class: "lines" },
 			[
-				Html.ul([], [Engine.each(held.map(|cart| Engine.Rows.distinct(cart.lines, |line| line.product.name)), |row| Cart.line_row(props, row))]),
-				Html.p_s(held.map(|cart| "Total ${cart.total().to_str()}"), [Engine.test_id("total")]),
+				Html.ul({}, [Engine.each(held.map(|cart| Engine.Rows.distinct(cart.lines, |line| line.product.name)), |row| Cart.line_row(props, row))]),
+				Html.p({ attrs: [Engine.test_id("total")] }, [Html.text(held.map(|cart| "Total ${cart.total().to_str()}"))]),
 				note_box("Note for the courier", props.note.state()),
-				Html.button("Empty cart", [], emptied),
+				Html.button({ on_click: emptied }, ["Empty cart"]),
 			],
 		)
 	}
@@ -114,10 +113,10 @@ Cart :: { lines : List(Line) }.{
 	line_row = |props, row| {
 		name = row.key()
 		Html.li(
-			[],
+			{},
 			[
 				Engine.text_s(row.field(|held| "${held.count.to_str()} × ${held.product.name}")),
-				Html.button_s(name.map(|product| "Remove ${product}"), [], Engine.handle_by(name, |product, _| [props.cart.update(|cart| cart.remove(product))])),
+				Html.button({ on_click: Engine.handle_by(name, |product, _| [props.cart.update(|cart| cart.remove(product))]) }, [Html.text(name.map(|product| "Remove ${product}"))]),
 			],
 		)
 	}
@@ -135,7 +134,7 @@ toggled = |shown|
 ## A text box over a `State`. It cannot tell whose state that is: here the
 ## cart hands it a cell of the app's store, as `props.note.state()`.
 note_box : Str, State(ctx, Str) -> Elem(ctx)
-note_box = |label, text| Html.text_input(Engine.const(label), "text", text.signal(), [], text.set_value(|_, typed| typed))
+note_box = |label, text| Html.input({ label: Engine.const(label), value: text.signal(), on_input: text.set_value(|_, typed| typed) })
 # endregion note-box
 
 # region expects

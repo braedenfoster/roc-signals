@@ -152,47 +152,50 @@ ConverterApp := [].{
 	view = |{}| {
 		source = AppStore.cells.source.signal()
 		Html.div(
-			"converter app-shell app-shell-narrow",
+			{ class: "converter app-shell app-shell-narrow" },
 			[
 				Html.section(
-					"CSV Converter",
-					"app-header",
+					{ label: "CSV Converter", class: "app-header" },
 					[
-						Html.h1("CSV Converter", "app-title"),
-						Html.p("Convert a CSV to TSV or JSON lines. Your file stays in this browser. The first row supplies the column names.", "app-subtitle"),
+						Html.h1({ class: "app-title" }, ["CSV Converter"]),
+						Html.p({ class: "app-subtitle" }, ["Convert a CSV to TSV or JSON lines. Your file stays in this browser. The first row supplies the column names."]),
 					],
 				),
 				chooser({}),
 				Html.section(
-					"Conversion settings",
-					"panel grid gap-4 p-4 sm:grid-cols-2",
+					{ label: "Conversion settings", class: "panel grid gap-4 p-4 sm:grid-cols-2" },
 					[
 						Html.div(
-							"field",
+							{ class: "field" },
 							[
-								Html.label_for("Format", "converter-format", [Engine.class("field-label")]),
-								Html.select(
-									Engine.const("Format"),
-									AppStore.cells.format.signal(),
-									Engine.const(Engine.Rows.distinct([Csv.Format.Tsv, Csv.Format.JsonLines], AppStore.option_of)),
-									{ key: AppStore.option_of, label: |format| if (format == Csv.Format.Tsv) "TSV" else "JSON lines" },
-									[Engine.class("input"), Engine.attr("id", "converter-format")],
-									Engine.handle(AppStore.format_picked),
-								),
+								Html.label({ for_id: "converter-format", class: "field-label" }, ["Format"]),
+								Html.select({
+									label: "Format",
+									value: AppStore.cells.format.signal(),
+									choices: Engine.const(Engine.Rows.distinct([Csv.Format.Tsv, Csv.Format.JsonLines], AppStore.option_of)),
+									option: { key: AppStore.option_of, label: |format| if (format == Csv.Format.Tsv) "TSV" else "JSON lines" },
+									on_change: Engine.handle(AppStore.format_picked),
+									class: "input",
+									attrs: [Engine.attr("id", "converter-format")],
+								}),
 							],
 						),
 						Html.div(
-							"field content-start",
+							{ class: "field content-start" },
 							[
-								Html.p("Selected file", "field-label"),
-								Html.p_s(
-									source.map(
-										|s| match s.file {
-											Chosen(f) => "${f.name()}, ${ConverterApp.size_text(f.size())}"
-											Nothing => "no file"
-										},
-									),
-									[Engine.class("muted break-all"), Engine.test_id("source")],
+								Html.p({ class: "field-label" }, ["Selected file"]),
+								Html.p(
+									{ class: "muted break-all", attrs: [Engine.test_id("source")] },
+									[
+										Html.text(
+											source.map(
+												|s| match s.file {
+													Chosen(f) => "${f.name()}, ${ConverterApp.size_text(f.size())}"
+													Nothing => "no file"
+												},
+											),
+										),
+									],
 								),
 							],
 						),
@@ -215,7 +218,7 @@ ConverterApp := [].{
 					},
 					Engine.react(|_, res| AppStore.sample_arrived(res)).with_progress({}, Engine.react_progress(|_, transfer| AppStore.sample_progress(transfer))),
 				),
-				Html.p_s(source.map(|s| s.note), [Engine.class("muted"), Engine.test_id("note")]),
+				Html.p({ class: "muted", attrs: [Engine.test_id("note")] }, [Html.text(source.map(|s| s.note))]),
 			],
 		)
 	}
@@ -235,17 +238,17 @@ chooser = |{}| Engine.element(
 	"section",
 	[Engine.class("panel grid gap-4 border-dashed p-5"), Html.aria_label("Drop a CSV file"), Html.on_drop_files(Engine.handle(AppStore.chosen))],
 	[
-		Html.h2("Choose a CSV", "card-title"),
-		Html.p("Drop a CSV file here, choose one from your device, or load the sample.", "muted"),
+		Html.h2({ class: "card-title" }, ["Choose a CSV"]),
+		Html.p({ class: "muted" }, ["Drop a CSV file here, choose one from your device, or load the sample."]),
 		Engine.element(
 			"label",
 			[Engine.class("field")],
 			[
 				Engine.element("span", [Engine.class("field-label")], [Engine.text("CSV file")]),
-				Html.file_input(Engine.const("CSV file"), { accept: Types(".csv,text/csv") }, Engine.handle(AppStore.chosen)),
+				Html.file_input({ label: "CSV file", accept: Types(".csv,text/csv"), on_files: Engine.handle(AppStore.chosen) }),
 			],
 		),
-		Html.div("toolbar", [Html.button("Load the sample", [Engine.class("button")], Engine.does(AppStore.sample_asked))]),
+		Html.div({ class: "toolbar" }, [Html.button({ class: "button", on_click: Engine.does(AppStore.sample_asked) }, ["Load the sample"])]),
 	],
 )
 
@@ -276,9 +279,9 @@ preview = |output| Engine.state(
 					},
 				),
 			),
-			Html.h2("Preview", "card-title"),
-			Html.p("The first six lines of the converted file, up to 4 KiB.", "muted"),
-			Html.pre_s(lines.signal(), [Engine.class("min-h-20 min-w-0 max-w-full overflow-auto bg-zinc-950 p-4 font-mono text-xs leading-6 text-zinc-50"), Engine.test_id("preview")]),
+			Html.h2({ class: "card-title" }, ["Preview"]),
+			Html.p({ class: "muted" }, ["The first six lines of the converted file, up to 4 KiB."]),
+			Html.pre({ class: "min-h-20 min-w-0 max-w-full overflow-auto bg-zinc-950 p-4 font-mono text-xs leading-6 text-zinc-50", attrs: [Engine.test_id("preview")] }, [Html.text(lines.signal())]),
 		],
 	),
 )
@@ -303,18 +306,20 @@ result = |{}| Worker.resource_when(
 				"section",
 				[Engine.class("panel grid min-w-0 gap-4 p-4"), Html.aria_label("Result")],
 				[
-					Html.h2("Converted file", "card-title"),
-					Html.p_s(remote.map(ConverterApp.status), [Engine.class("notice notice-info break-words"), Engine.test_id("status")]),
+					Html.h2({ class: "card-title" }, ["Converted file"]),
+					Html.p({ class: "notice notice-info break-words", attrs: [Engine.test_id("status")] }, [Html.text(remote.map(ConverterApp.status))]),
 					Html.button(
-						"Save",
-						[Engine.class("button-primary justify-self-start")],
-						save.update_by(
-							remote,
-							|box, latest| match latest.answered() {
-								Ok(c) => box.post(c.output)
-								Err(NoAnswer) => box
-							},
-						),
+						{
+							class: "button-primary justify-self-start",
+							on_click: save.update_by(
+								remote,
+								|box, latest| match latest.answered() {
+									Ok(c) => box.post(c.output)
+									Err(NoAnswer) => box
+								},
+							),
+						},
+						["Save"],
 					),
 					preview(remote.map(|latest| latest.answered().map_ok(|c| c.output))),
 					# Saving, in the turn of the click that asked for it.

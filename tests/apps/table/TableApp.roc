@@ -247,7 +247,7 @@ TableApp := [Todos].{
 	## A button named `name`, with no text of its own, so that a list's
 	## text is its rows' keys and numbers alone.
 	action : Signal(ctx, Str), Engine.HandlerOf(ctx, Engine.Click) -> Elem(ctx)
-	action = |name, handler| Engine.element("button", [Html.aria_label_s(name), Engine.attr("type", "button"), Engine.on_click(handler)], [])
+	action = |name, handler| Engine.element("button", [Html.aria_label(name), Engine.attr("type", "button"), Engine.on_click(handler)], [])
 
 	## One row of the main list: its key, a done checkbox, its title, its
 	## quantity with three ways to raise it, a remove button, and a count
@@ -259,12 +259,12 @@ TableApp := [Todos].{
 		named = |what| key.map(|k| "${what} ${k.to_str()}")
 		raise = |by| todo.update(|t| TableApp.raised(t, by))
 		Html.li(
-			[],
+			{},
 			[
-				Html.span_s(key.map(|k| "${k.to_str()}:"), []),
-				Html.checkbox(named("Done"), todo.signal().map(|t| t.status == Done), [], todo.set_value(|t, checked| { ..t, status: if (checked) Done else Open })),
-				Html.text_input(named("Title"), "text", todo.signal().map(|t| t.title), [], todo.set_value(|t, title| { ..t, title })),
-				Html.span_s(todo.signal().map(|t| t.qty.to_str()), [Html.aria_label_s(named("Qty"))]),
+				Html.span({}, [Html.text(key.map(|k| "${k.to_str()}:"))]),
+				Html.checkbox({ label: named("Done"), checked: todo.signal().map(|t| t.status == Done), on_change: todo.set_value(|t, checked| { ..t, status: if (checked) Done else Open }) }),
+				Html.input({ label: named("Title"), value: todo.signal().map(|t| t.title), on_input: todo.set_value(|t, title| { ..t, title }) }),
+				Html.span({ label: named("Qty") }, [Html.text(todo.signal().map(|t| t.qty.to_str()))]),
 				TableApp.action(named("Bump"), raise(1)),
 				TableApp.action(named("Later"), raise(25)),
 				TableApp.action(named("Last"), raise(1_000_000)),
@@ -276,7 +276,7 @@ TableApp := [Todos].{
 						[],
 						[
 							Engine.text(":"),
-							Html.span_s(marks.signal().map(|count| count.to_str()), [Html.aria_label_s(named("Marks").lift())]),
+							Html.span({ label: named("Marks").lift() }, [Html.text(marks.signal().map(|count| count.to_str()))]),
 							TableApp.action(named("Mark").lift(), marks.update(|count| count + 1)),
 							Engine.text(" "),
 						],
@@ -288,7 +288,7 @@ TableApp := [Todos].{
 
 	## One row of the smaller lists: its key and its title.
 	line : Signal(r, U64), State(r, Todo) -> Elem(r)
-	line = |key, todo| Html.li([], [Html.span_s(key.map2(todo.signal(), |k, t| "${k.to_str()}=${t.title} "), [])])
+	line = |key, todo| Html.li({}, [Html.span({}, [Html.text(key.map2(todo.signal(), |k, t| "${k.to_str()}=${t.title} "))])])
 
 	## One row of the `saves` list. It saves its row with `keep_current`,
 	## which runs its reaction only while the row is the one it saved, and
@@ -301,9 +301,9 @@ TableApp := [Todos].{
 		saved = TableApp.cells.saved
 		logged = |entry| [saved.update(|log| "${log}${entry} ")]
 		Html.li(
-			[],
+			{},
 			[
-				Html.span_s(key.map2(todo.signal(), |k, t| "${k.to_str()}=${t.title} "), []),
+				Html.span({}, [Html.text(key.map2(todo.signal(), |k, t| "${k.to_str()}=${t.title} "))]),
 				Engine.keep_current(
 					todo.signal(),
 					|_| [Engine.http({ url: "/save" })],
@@ -318,7 +318,7 @@ TableApp := [Todos].{
 	list : Str, Signal(ctx, Listing), Signal(ctx, Engine.Window), (Signal(Engine.ViewRow(ctx, U64), U64), State(Engine.ViewRow(ctx, U64), Todo) -> Elem(Engine.ViewRow(ctx, U64))) -> Elem(ctx)
 		where [ctx.store : () -> Engine.Reach(ctx, _)]
 	list = |name, listing, window, template| Html.ul(
-		[Engine.test_id(name)],
+		{ attrs: [Engine.test_id(name)] },
 		[Engine.table_view(TableApp.cells.items.todos, { query: listing, plan: TableApp.plan, window }, template)],
 	)
 
@@ -350,14 +350,13 @@ TableApp := [Todos].{
 	scrolled_list : {} -> Elem(ctx)
 		where [ctx.store : () -> Engine.Reach(ctx, _)]
 	scrolled_list = |_args| Html.section(
-		"Scrolled list",
-		"",
+		{ label: "Scrolled list" },
 		[
 			Engine.element("style", [], [Engine.text(".table-scrolled-panel { position:fixed; right:0; top:0; width:320px; background:white; border:1px solid black; z-index:1 } .table-scrolled-rows { margin:0; padding:0; list-style:none }")]),
-			Html.p_s(TableApp.cells.scroll_position.signal().map(|position| "${position.top.to_str()}:${position.left.to_str()}:${position.turns.to_str()}"), [Engine.test_id("scrolled-status")]),
-			Html.button("Jump scrolled list", [], Engine.does(TableApp.jump_scrolled({}))),
-			Html.button("Hide scrolled list", [], Engine.does([TableApp.cells.scrolled.set(Hidden)])),
-			Html.button("Focus distant scrolled control", [], Engine.does([TableApp.cells.scroll_focus.update(|box| box.post("scrolled-distant"))])),
+			Html.p({ attrs: [Engine.test_id("scrolled-status")] }, [Html.text(TableApp.cells.scroll_position.signal().map(|position| "${position.top.to_str()}:${position.left.to_str()}:${position.turns.to_str()}"))]),
+			Html.button({ on_click: Engine.does(TableApp.jump_scrolled({})) }, ["Jump scrolled list"]),
+			Html.button({ on_click: Engine.does([TableApp.cells.scrolled.set(Hidden)]) }, ["Hide scrolled list"]),
+			Html.button({ on_click: Engine.does([TableApp.cells.scroll_focus.update(|box| box.post("scrolled-distant"))]) }, ["Focus distant scrolled control"]),
 			Engine.element(
 				"div",
 				[
@@ -382,7 +381,7 @@ TableApp := [Todos].{
 											plan: |loaded| { keep: |key, _| key < loaded, sort: |key, _| key },
 											window: TableApp.cells.scroll_window.signal(),
 										},
-										|key, todo| Html.li([Engine.attr("style", "height:20px;line-height:20px;box-sizing:border-box")], [Html.span_s(key.map2(todo.signal(), |number, todo_row| "${number.to_str()}=${todo_row.title} "), [])]),
+										|key, todo| Html.li({ attrs: [Engine.attr("style", "height:20px;line-height:20px;box-sizing:border-box")] }, [Html.span({}, [Html.text(key.map2(todo.signal(), |number, todo_row| "${number.to_str()}=${todo_row.title} "))])]),
 									),
 								],
 							),
@@ -410,8 +409,8 @@ TableApp := [Todos].{
 				TableApp.cells.observed_rows.signal().map(|observed| Engine.Rows.distinct(observed, |key| key.to_str())),
 				|accessor| Engine.element(
 					"section",
-					[Html.aria_label_s(accessor.key().map(|key| "Observed row ${key}")), Html.on_seen({}, Engine.does([])), Html.on_size(Engine.does([]))],
-					[Engine.state(0.U32, |size| Engine.element("div", [Html.aria_label_s(accessor.key().lift().map(|key| "Observed size ${key}")), Html.on_size(size.set_value(|_before, box| box.height))], [Html.span_s(size.signal().map(|height| height.to_str()), [])]))],
+					[Html.aria_label(accessor.key().map(|key| "Observed row ${key}")), Html.on_seen({}, Engine.does([])), Html.on_size(Engine.does([]))],
+					[Engine.state(0.U32, |size| Engine.element("div", [Html.aria_label(accessor.key().lift().map(|key| "Observed size ${key}")), Html.on_size(size.set_value(|_before, box| box.height))], [Html.span({}, [Html.text(size.signal().map(|height| height.to_str()))])]))],
 				),
 			),
 		],
@@ -429,54 +428,55 @@ TableApp := [Todos].{
 		order = |by| Engine.handle(|_| [listing.update(|l| { ..l, order: by })])
 		scroll = |to| Engine.handle(|_| [window.update(|w| { ..w, start: to(w.start) })])
 		Html.div(
-			"toolbar",
+			{ class: "toolbar" },
 			[
-				Html.button("Add", [], Engine.handle_by(TableApp.cells.items.next.signal(), |key, _| TableApp.added(key))),
-				Html.button("Add above", [], Engine.handle_by(TableApp.cells.items.next.signal(), |key, _| TableApp.added_above(key))),
-				Html.button("Edit 20", [], edit(20)),
-				Html.button("Edit 100", [], edit(100)),
-				Html.button("Edit 1000", [], edit(1000)),
-				Html.button("Toggle all", [], Engine.handle(|_| [todos.update(|table| table.update_all(|_, todo| TableApp.toggled(todo)))])),
-				Html.button("Reset", [], Engine.handle(|_| TableApp.restored(setup))),
-				Html.button("Load Store snapshot", [], Engine.handle(|_| [todos.set(TableApp.snapshot(setup, AfterInitial))])),
-				Html.button("Load Store chain", [], Engine.handle(|_| [todos.set(TableApp.snapshot(setup, Chain))])),
-				Html.button("Load second Store", [], Engine.handle(|_| [todos.set(TableApp.snapshot(setup, OtherStore))])),
-				Html.button("Touch next", [], Engine.does([TableApp.cells.items.next.update(|next| next + 1)])),
-				Html.button("Write twice", [], Engine.does([todos.update(|table| table.update(0, |todo| TableApp.raised(todo, 1))), todos.update(|table| table.update(2, |todo| TableApp.raised(todo, 1)))])),
-				Html.button("Write with also", [], Engine.does([todos.update(|table| table.update(0, |todo| TableApp.raised(todo, 1)))]).also(Engine.does([todos.update(|table| table.update(2, |todo| TableApp.raised(todo, 1)))]))),
-				Html.button("Keep table", [], Engine.does([todos.update(|table| table)])),
+				Html.button({ on_click: Engine.handle_by(TableApp.cells.items.next.signal(), |key, _| TableApp.added(key)) }, ["Add"]),
+				Html.button({ on_click: Engine.handle_by(TableApp.cells.items.next.signal(), |key, _| TableApp.added_above(key)) }, ["Add above"]),
+				Html.button({ on_click: edit(20) }, ["Edit 20"]),
+				Html.button({ on_click: edit(100) }, ["Edit 100"]),
+				Html.button({ on_click: edit(1000) }, ["Edit 1000"]),
+				Html.button({ on_click: Engine.handle(|_| [todos.update(|table| table.update_all(|_, todo| TableApp.toggled(todo)))]) }, ["Toggle all"]),
+				Html.button({ on_click: Engine.handle(|_| TableApp.restored(setup)) }, ["Reset"]),
+				Html.button({ on_click: Engine.handle(|_| [todos.set(TableApp.snapshot(setup, AfterInitial))]) }, ["Load Store snapshot"]),
+				Html.button({ on_click: Engine.handle(|_| [todos.set(TableApp.snapshot(setup, Chain))]) }, ["Load Store chain"]),
+				Html.button({ on_click: Engine.handle(|_| [todos.set(TableApp.snapshot(setup, OtherStore))]) }, ["Load second Store"]),
+				Html.button({ on_click: Engine.does([TableApp.cells.items.next.update(|next| next + 1)]) }, ["Touch next"]),
+				Html.button({ on_click: Engine.does([todos.update(|table| table.update(0, |todo| TableApp.raised(todo, 1))), todos.update(|table| table.update(2, |todo| TableApp.raised(todo, 1)))]) }, ["Write twice"]),
+				Html.button({ on_click: Engine.does([todos.update(|table| table.update(0, |todo| TableApp.raised(todo, 1)))]).also(Engine.does([todos.update(|table| table.update(2, |todo| TableApp.raised(todo, 1)))])) }, ["Write with also"]),
+				Html.button({ on_click: Engine.does([todos.update(|table| table)]) }, ["Keep table"]),
 				Html.button(
-					"Undo previous",
-					[],
-					Engine.handle_by(
-						todos.signal(),
-						|table, _| match table.inverse() {
-							Ok(inverse) => [todos.update(|held| held.apply(inverse))]
-							Err(Rewritten) => []
-						},
-					),
+					{
+						on_click: Engine.handle_by(
+							todos.signal(),
+							|table, _| match table.inverse() {
+								Ok(inverse) => [todos.update(|held| held.apply(inverse))]
+								Err(Rewritten) => []
+							},
+						),
+					},
+					["Undo previous"],
 				),
-				Html.button("Reset with also", [], Engine.does([TableApp.cells.items.reset]).also(Engine.does([todos.update(|table| table.insert(3, { title: "After reset", status: Open, qty: -1 }))]))),
-				Html.button("Start again", [], Engine.handle(|_| [TableApp.cells.items.reset])),
-				Html.button("Show open", [], show(Open)),
-				Html.button("Show all", [], show(All)),
-				Html.button("Show done", [], show(Done)),
-				Html.button("By qty", [], order(ByQty)),
-				Html.button("By key", [], order(ByKey)),
-				Html.button("Down 1", [], scroll(|at| at + 1)),
-				Html.button("Up 1", [], scroll(|at| if (at > 0) at - 1 else 0)),
-				Html.button("Down page", [], scroll(|at| at + page)),
-				Html.button("Up page", [], scroll(|at| if (at > page) at - page else 0)),
-				Html.button("Show late list", [], Engine.handle(|_| [TableApp.cells.late.set(Shown)])),
-				Html.button("Hide late list", [], Engine.handle(|_| [TableApp.cells.late.set(Hidden)])),
-				Html.button("Touch shadow", [], Engine.handle(|_| [TableApp.cells.shadow.update(|table| table.update(0, |todo| TableApp.raised(todo, 1)))])),
-				Html.button("Show few list", [], Engine.does([TableApp.cells.few.set(Shown)])),
-				Html.button("Retitle few", [], Engine.does([todos.update(TableApp.retitled)])),
-				Html.button("Show paged list", [], Engine.does([TableApp.cells.paged.set(Shown)])),
-				Html.button("Show scrolled list", [], Engine.does(TableApp.show_scrolled({}))),
-				Html.button("Show observed rows", [], Engine.does([TableApp.cells.observed_rows.set([1.U64, 2, 3])])),
-				Html.button("Remove observed row", [], Engine.does([TableApp.cells.observed_rows.update(|rows| rows.drop_first(1))])),
-				Html.button("Clear observed rows", [], Engine.does([TableApp.cells.observed_rows.set([])])),
+				Html.button({ on_click: Engine.does([TableApp.cells.items.reset]).also(Engine.does([todos.update(|table| table.insert(3, { title: "After reset", status: Open, qty: -1 }))])) }, ["Reset with also"]),
+				Html.button({ on_click: Engine.handle(|_| [TableApp.cells.items.reset]) }, ["Start again"]),
+				Html.button({ on_click: show(Open) }, ["Show open"]),
+				Html.button({ on_click: show(All) }, ["Show all"]),
+				Html.button({ on_click: show(Done) }, ["Show done"]),
+				Html.button({ on_click: order(ByQty) }, ["By qty"]),
+				Html.button({ on_click: order(ByKey) }, ["By key"]),
+				Html.button({ on_click: scroll(|at| at + 1) }, ["Down 1"]),
+				Html.button({ on_click: scroll(|at| if (at > 0) at - 1 else 0) }, ["Up 1"]),
+				Html.button({ on_click: scroll(|at| at + page) }, ["Down page"]),
+				Html.button({ on_click: scroll(|at| if (at > page) at - page else 0) }, ["Up page"]),
+				Html.button({ on_click: Engine.handle(|_| [TableApp.cells.late.set(Shown)]) }, ["Show late list"]),
+				Html.button({ on_click: Engine.handle(|_| [TableApp.cells.late.set(Hidden)]) }, ["Hide late list"]),
+				Html.button({ on_click: Engine.handle(|_| [TableApp.cells.shadow.update(|table| table.update(0, |todo| TableApp.raised(todo, 1)))]) }, ["Touch shadow"]),
+				Html.button({ on_click: Engine.does([TableApp.cells.few.set(Shown)]) }, ["Show few list"]),
+				Html.button({ on_click: Engine.does([todos.update(TableApp.retitled)]) }, ["Retitle few"]),
+				Html.button({ on_click: Engine.does([TableApp.cells.paged.set(Shown)]) }, ["Show paged list"]),
+				Html.button({ on_click: Engine.does(TableApp.show_scrolled({})) }, ["Show scrolled list"]),
+				Html.button({ on_click: Engine.does([TableApp.cells.observed_rows.set([1.U64, 2, 3])]) }, ["Show observed rows"]),
+				Html.button({ on_click: Engine.does([TableApp.cells.observed_rows.update(|rows| rows.drop_first(1))]) }, ["Remove observed row"]),
+				Html.button({ on_click: Engine.does([TableApp.cells.observed_rows.set([])]) }, ["Clear observed rows"]),
 			],
 		)
 	}
@@ -492,12 +492,11 @@ TableApp := [Todos].{
 	paged = |{}| Engine.state(
 		{ start: 1.U64, count: 3.U64 },
 		|window| Html.div(
-			"paged",
+			{ class: "paged" },
 			[
 				Html.button(
-					"Add and page down",
-					[],
-					window.update(|w| { ..w, start: w.start + 1 }).also(Engine.handle_by(TableApp.cells.items.next.signal(), |key, _| TableApp.added(key))),
+					{ on_click: window.update(|w| { ..w, start: w.start + 1 }).also(Engine.handle_by(TableApp.cells.items.next.signal(), |key, _| TableApp.added(key))) },
+					["Add and page down"],
 				),
 				TableApp.list("paged", Engine.const({ show: Few, order: ByQty }), window.signal(), TableApp.line),
 				Engine.derive(
@@ -515,15 +514,19 @@ TableApp := [Todos].{
 	extras = |{}| {
 		todos = TableApp.cells.items.todos
 		[
-			Html.p_s(todos.signal().map(|table| "Rows: ${table.len().to_str()}"), [Engine.test_id("count")]),
-			Html.p_s(
-				todos.signal().map(
-					|table| match table.get(0) {
-						Ok(todo) => "Row 0: ${todo.title}"
-						Err(Missing) => "Row 0: gone"
-					},
-				),
-				[Engine.test_id("row0")],
+			Html.p({ attrs: [Engine.test_id("count")] }, [Html.text(todos.signal().map(|table| "Rows: ${table.len().to_str()}"))]),
+			Html.p(
+				{ attrs: [Engine.test_id("row0")] },
+				[
+					Html.text(
+						todos.signal().map(
+							|table| match table.get(0) {
+								Ok(todo) => "Row 0: ${todo.title}"
+								Err(Missing) => "Row 0: gone"
+							},
+						),
+					),
+				],
 			),
 			TableApp.list("done", Engine.const({ show: Done, order: ByKey }), Engine.const({ start: 0, count: 5 }), TableApp.line),
 			Engine.when(
@@ -563,7 +566,7 @@ TableApp := [Todos].{
 
 	view : Setup -> Elem(Engine.StoreRoot(_))
 	view = |setup| Html.div(
-		"app",
+		{ class: "app" },
 		[
 			TableApp.toolbar(setup),
 			TableApp.list("main", TableApp.cells.listing.signal(), TableApp.cells.window.signal(), TableApp.row),
@@ -571,32 +574,40 @@ TableApp := [Todos].{
 			match setup.draws {
 				Everything => TableApp.extras({})
 				Changes => TableApp.extras({}).concat([
-					Html.p_s(
-						TableApp.cells.items.todos.signal().map(
-							|table| match table.changes() {
-								Keyed(changes) => "Changed: ${changes.len().to_str()}"
-								Rewritten => "Rewritten"
-							},
-						),
-						[Engine.test_id("changes")],
+					Html.p(
+						{ attrs: [Engine.test_id("changes")] },
+						[
+							Html.text(
+								TableApp.cells.items.todos.signal().map(
+									|table| match table.changes() {
+										Keyed(changes) => "Changed: ${changes.len().to_str()}"
+										Rewritten => "Rewritten"
+									},
+								),
+							),
+						],
 					),
-					Html.p_s(
-						TableApp.cells.items.todos.signal().map(
-							|table| match table.inverse() {
-								Ok(inverse) => "Inverse: ${inverse.len().to_str()}"
-								Err(Rewritten) => "No inverse"
-							},
-						),
-						[Engine.test_id("inverse")],
+					Html.p(
+						{ attrs: [Engine.test_id("inverse")] },
+						[
+							Html.text(
+								TableApp.cells.items.todos.signal().map(
+									|table| match table.inverse() {
+										Ok(inverse) => "Inverse: ${inverse.len().to_str()}"
+										Err(Rewritten) => "No inverse"
+									},
+								),
+							),
+						],
 					),
-					Html.p_s(TableApp.cells.items.next.signal().map(|next| "Next: ${next.to_str()}"), [Engine.test_id("next")]),
+					Html.p({ attrs: [Engine.test_id("next")] }, [Html.text(TableApp.cells.items.next.signal().map(|next| "Next: ${next.to_str()}"))]),
 				])
 				Saves => [
-					Html.button("Scroll saves", [], Engine.handle(|_| [TableApp.cells.saves_window.set({ start: 1, count: 2 })])),
-					Html.button("Restore 0", [], Engine.handle(|_| [TableApp.cells.items.todos.update(|table| table.insert(0, TableApp.todo_of(0, setup.rows)))])),
-					Html.button("Restore 0 retitled", [], Engine.handle(|_| [TableApp.cells.items.todos.update(|table| table.insert(0, { ..TableApp.todo_of(0, setup.rows), title: "Again" }))])),
+					Html.button({ on_click: Engine.handle(|_| [TableApp.cells.saves_window.set({ start: 1, count: 2 })]) }, ["Scroll saves"]),
+					Html.button({ on_click: Engine.handle(|_| [TableApp.cells.items.todos.update(|table| table.insert(0, TableApp.todo_of(0, setup.rows)))]) }, ["Restore 0"]),
+					Html.button({ on_click: Engine.handle(|_| [TableApp.cells.items.todos.update(|table| table.insert(0, { ..TableApp.todo_of(0, setup.rows), title: "Again" }))]) }, ["Restore 0 retitled"]),
 					TableApp.list("saves", Engine.const({ show: All, order: ByKey }), TableApp.cells.saves_window.signal(), TableApp.saving),
-					Html.p_s(TableApp.cells.saved.signal(), [Engine.test_id("saved")]),
+					Html.p({ attrs: [Engine.test_id("saved")] }, [Html.text(TableApp.cells.saved.signal())]),
 				]
 				Main => []
 			},

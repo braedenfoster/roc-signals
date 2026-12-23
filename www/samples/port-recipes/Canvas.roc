@@ -9,9 +9,9 @@ Canvas := [].{
 	view = |props| Engine.state(
 		0.U32,
 		|state| Html.div(
-			"recipe",
+			{ class: "recipe" },
 			[
-				Html.button("Increase gauge", [], state.update(|n| (n + 1) % 101)),
+				Html.button({ on_click: state.update(|n| (n + 1) % 101) }, ["Increase gauge"]),
 				Engine.element("recipe-gauge", [Engine.test_id("gauge"), Engine.attr_s("data-value", state.signal().map(|n| n.to_str())), Engine.attr("data-animate", if (props.reduced) "false" else "true")], []),
 			],
 		),

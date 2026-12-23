@@ -38,7 +38,7 @@ main = Engine.program_boot(
 					# endregion shortcuts
 				],
 				[
-					Html.p(hint(boot), "shortcut-hint"),
+					Html.p({ class: "shortcut-hint" }, [Engine.text(hint(boot))]),
 					Engine.on_post(
 						editor.signal().map(|state| state.commands),
 						|commands| commands.map(
@@ -51,11 +51,11 @@ main = Engine.program_boot(
 						),
 						Engine.ignore({}),
 					),
-					Html.text_input(
-						Engine.const("Draft"),
-						"text",
-						editor.signal().map(|state| state.text),
-						[
+					Html.input({
+						label: "Draft",
+						value: editor.signal().map(|state| state.text),
+						on_input: editor.set_value(|state, text| { ..state, text }),
+						attrs: [
 							Engine.ref("editor"),
 							# region keymap
 							Engine.on_key(
@@ -66,34 +66,37 @@ main = Engine.program_boot(
 							),
 							# endregion keymap
 						],
-						editor.set_value(|state, text| { ..state, text }),
-					),
+					}),
 					# region focus-trap
 					Engine.element(
 						"section",
 						[Engine.attr("role", "dialog"), Html.aria_label("Tab loop")],
 						[
 							Html.button(
-								"First",
-								[
-									Engine.ref("first"),
-									Engine.on_key(
-										{ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("Tab").with_shift()])) },
-										editor.update(|state| posted(state, Focus("last"))),
-									),
-								],
-								editor.update(|state| state),
+								{
+									attrs: [
+										Engine.ref("first"),
+										Engine.on_key(
+											{ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("Tab").with_shift()])) },
+											editor.update(|state| posted(state, Focus("last"))),
+										),
+									],
+									on_click: editor.update(|state| state),
+								},
+								["First"],
 							),
 							Html.button(
-								"Last",
-								[
-									Engine.ref("last"),
-									Engine.on_key(
-										{ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("Tab")])) },
-										editor.update(|state| posted(state, Focus("first"))),
-									),
-								],
-								editor.update(|state| state),
+								{
+									attrs: [
+										Engine.ref("last"),
+										Engine.on_key(
+											{ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("Tab")])) },
+											editor.update(|state| posted(state, Focus("first"))),
+										),
+									],
+									on_click: editor.update(|state| state),
+								},
+								["Last"],
 							),
 						],
 					),

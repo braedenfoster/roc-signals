@@ -10,10 +10,10 @@ cells = store.cells()
 ## A description can be prepared before any instance has a value to read.
 prepared_page : Engine.Elem(Engine.StoreRoot(_))
 prepared_page = Html.div(
-	"",
+	{},
 	[
-		Html.p_s(cells.count.signal().to_text_signal(), []),
-		Html.button("Add one", [], Engine.does([cells.count.update(|count| count + 1)])),
+		Html.p({}, [Html.text(cells.count.signal().to_text_signal())]),
+		Html.button({ on_click: Engine.does([cells.count.update(|count| count + 1)]) }, ["Add one"]),
 	],
 )
 

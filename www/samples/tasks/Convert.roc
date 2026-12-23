@@ -114,9 +114,9 @@ Convert := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"convert",
+			{ class: "convert" },
 			[
-				Html.file_input(Engine.const("CSV file"), { accept: Types(".csv") }, st.set_value(Convert.chosen)),
+				Html.file_input({ label: "CSV file", accept: Types(".csv"), on_files: st.set_value(Convert.chosen) }),
 				# region derive
 				# The conversion follows the chosen file: a newer file stops
 				# the job for the older one. The answer's file is the page's.
@@ -127,30 +127,35 @@ Convert := [].{
 						"section",
 						[Html.aria_label("converted")],
 						[
-							Html.p_s(
-								r.map(
-									|remote| match Worker.status(remote) {
-										Working => "converting"
-										Answered(f) => "converted ${f.name()} (${f.size().to_str()} bytes)"
-										Failed(e) => "conversion failed: ${Str.inspect(e)}"
-										Unasked => "choose a CSV file"
-										other => "no answer: ${Str.inspect(other)}"
-									},
-								),
-								[Engine.test_id("converted")],
+							Html.p(
+								{ attrs: [Engine.test_id("converted")] },
+								[
+									Html.text(
+										r.map(
+											|remote| match Worker.status(remote) {
+												Working => "converting"
+												Answered(f) => "converted ${f.name()} (${f.size().to_str()} bytes)"
+												Failed(e) => "conversion failed: ${Str.inspect(e)}"
+												Unasked => "choose a CSV file"
+												other => "no answer: ${Str.inspect(other)}"
+											},
+										),
+									),
+								],
 							),
 							# A save the user asks for: the click's handler
 							# reads the answer's file and keeps it to save.
 							Html.button(
-								"Save TSV",
-								[],
-								st.lift().update_by(
-									r,
-									|s, remote| match remote.answered() {
-										Ok(f) => Convert.save_first(s, [f])
-										Err(NoAnswer) => s
-									},
-								),
+								{
+									on_click: st.lift().update_by(
+										r,
+										|s, remote| match remote.answered() {
+											Ok(f) => Convert.save_first(s, [f])
+											Err(NoAnswer) => s
+										},
+									),
+								},
+								["Save TSV"],
 							),
 						],
 					),
@@ -160,7 +165,7 @@ Convert := [].{
 				# Each click asks for one job; its answer replaces the log,
 				# and `logging` goes back to `Idle` so the request's input,
 				# which holds the old log, is not kept alive.
-				Html.button("Log a line", [], st.update(|s| { ..s, entries: s.entries + 1, logging: Append({ log: s.log, line: "entry ${(s.entries + 1).to_str()}" }) })),
+				Html.button({ on_click: st.update(|s| { ..s, entries: s.entries + 1, logging: Append({ log: s.log, line: "entry ${(s.entries + 1).to_str()}" }) }) }, ["Log a line"]),
 				Engine.watch_latest(
 					v.map(|s| s.logging),
 					|logging| match logging {
@@ -175,13 +180,13 @@ Convert := [].{
 						},
 					),
 				),
-				Html.p_s(v.map(|s| "log: ${Convert.describe(s.log)}"), [Engine.test_id("log")]),
-				Html.button("Save log", [], st.update(|s| Convert.save_first(s, s.log))),
+				Html.p({ attrs: [Engine.test_id("log")] }, [Html.text(v.map(|s| "log: ${Convert.describe(s.log)}"))]),
+				Html.button({ on_click: st.update(|s| Convert.save_first(s, s.log)) }, ["Save log"]),
 				# endregion log
 				# region fetch
 				# A download into a file: the body stays in the browser, and
 				# a task measures it.
-				Html.button("Download data", [], st.update(|s| { ..s, download: Get("/data/sales.csv") })),
+				Html.button({ on_click: st.update(|s| { ..s, download: Get("/data/sales.csv") }) }, ["Download data"]),
 				Engine.watch_latest(
 					v.map(|s| s.download),
 					|d| match d {
@@ -204,9 +209,9 @@ Convert := [].{
 							_ => Skip
 						},
 					),
-					|r| Html.p_s(
-						r.map(|remote| remote.answered().map_ok(|n| "${n.to_str()} lines downloaded") ?? "nothing downloaded"),
-						[Engine.test_id("downloaded")],
+					|r| Html.p(
+						{ attrs: [Engine.test_id("downloaded")] },
+						[Html.text(r.map(|remote| remote.answered().map_ok(|n| "${n.to_str()} lines downloaded") ?? "nothing downloaded"))],
 					),
 				),
 				# endregion fetch
@@ -215,7 +220,7 @@ Convert := [].{
 				# posted the file, so the browser sees the user's gesture.
 				Engine.on_post(v.map(|s| s.save), |f| [Engine.command(File.download(f, {}))], Engine.ignore({})),
 				# endregion save
-				Html.p_s(v.map(|s| s.status), [Engine.test_id("status")]),
+				Html.p({ attrs: [Engine.test_id("status")] }, [Html.text(v.map(|s| s.status))]),
 			],
 		)
 	}

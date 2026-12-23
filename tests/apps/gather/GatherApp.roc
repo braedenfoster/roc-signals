@@ -101,23 +101,22 @@ GatherApp := [].{
 
 	view : State(In(Root, S), S) -> Elem(In(Root, S))
 	view = |st| Html.div(
-		"gather",
+		{ class: "gather" },
 		[
-			Html.number_input(Engine.const("Shards"), st.signal().map(|s| s.shards.to_str()), [], st.set_value(|s, text| { ..s, shards: U64.from_str(text) ?? s.shards })),
-			Html.checkbox(
-				Engine.const("Fail the second shard"),
-				st.signal().map(|s| s.second == Fails),
-				[],
-				st.set_value(|s, checked| { ..s, second: if (checked) Fails else Counts }),
-			),
+			Html.input({ label: "Shards", type: Number, value: st.signal().map(|s| s.shards.to_str()), on_input: st.set_value(|s, text| { ..s, shards: U64.from_str(text) ?? s.shards }) }),
+			Html.checkbox({
+				label: "Fail the second shard",
+				checked: st.signal().map(|s| s.second == Fails),
+				on_change: st.set_value(|s, checked| { ..s, second: if (checked) Fails else Counts }),
+			}),
 			Worker.gather(
 				GatherApp.count,
 				st.signal().map(GatherApp.spans),
 				|g| Html.div(
-					"result",
+					{ class: "result" },
 					[
-						Html.p_s(g.map(|gathered| Str.join_with(gathered.jobs.map(GatherApp.job_text), " ")), [Engine.test_id("jobs")]),
-						Html.p_s(g.map(GatherApp.total_text), [Engine.test_id("total")]),
+						Html.p({ attrs: [Engine.test_id("jobs")] }, [Html.text(g.map(|gathered| Str.join_with(gathered.jobs.map(GatherApp.job_text), " ")))]),
+						Html.p({ attrs: [Engine.test_id("total")] }, [Html.text(g.map(GatherApp.total_text))]),
 					],
 				),
 			),

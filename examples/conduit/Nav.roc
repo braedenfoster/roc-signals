@@ -38,7 +38,7 @@ Nav := [].{
 		"a",
 		[
 			Engine.class(cls),
-			Html.href_s(
+			Html.href_maybe(
 				url.map(
 					|authored| match Web.Link.from_str(authored) {
 						Ok(destination) => Present(destination)

@@ -31,14 +31,13 @@ ExplorerApp := [].{
 	view = |{}| {
 		cells = Explorer.cells
 		Html.div(
-			"app-shell",
+			{ class: "app-shell" },
 			[
 				Html.section(
-					"Million-Row Explorer",
-					"app-header",
+					{ label: "Million-Row Explorer", class: "app-header" },
 					[
-						Html.h1("Million-Row Explorer", "app-title"),
-						Html.p("A year of a shop's orders, generated inside four workers and never sent to the page. Every change of the question asks each worker for a few kilobytes of counts; the page adds them to the live orders arriving now and draws the charts.", "app-subtitle"),
+						Html.h1({ class: "app-title" }, ["Million-Row Explorer"]),
+						Html.p({ class: "app-subtitle" }, ["A year of a shop's orders, generated inside four workers and never sent to the page. Every change of the question asks each worker for a few kilobytes of counts; the page adds them to the live orders arriving now and draws the charts."]),
 					],
 				),
 				Engine.watch(
@@ -60,10 +59,9 @@ ExplorerApp := [].{
 					|gathered| Engine.derive(Explorer.answering({}).map2(gathered, Explorer.board), ExplorerApp.results),
 				),
 				Html.section(
-					"Measured",
-					"grid gap-3",
+					{ label: "Measured", class: "grid gap-3" },
 					[
-						Engine.when(cells.ready.signal(), || Engine.element("query-meter", [Engine.attr("data-task", Explorer.summary.name()), Engine.attr("data-port", Feed.ports.orders.name()), Engine.attr("data-shards", Explorer.shards.to_str())], []), || Html.div("", [])),
+						Engine.when(cells.ready.signal(), || Engine.element("query-meter", [Engine.attr("data-task", Explorer.summary.name()), Engine.attr("data-port", Feed.ports.orders.name()), Engine.attr("data-shards", Explorer.shards.to_str())], []), || Html.div({}, [])),
 						Html.placeholder({}, "<div></div>", || Engine.element("worker-pool-panel", [], [])),
 					],
 				),
@@ -99,19 +97,18 @@ ExplorerApp := [].{
 		cells = Explorer.cells
 		shown = cells.shown.signal()
 		Html.section(
-			"Question",
-			"panel grid gap-3 p-4",
+			{ label: "Question", class: "panel grid gap-3 p-4" },
 			[
 				Html.div(
-					"toolbar",
+					{ class: "toolbar" },
 					[
-						Html.p_s(cells.size.signal().map(|size| "${Explorer.grouped(size)} orders. Generate"), [Engine.class("field-label"), Engine.test_id("size")]),
+						Html.p({ class: "field-label", attrs: [Engine.test_id("size")] }, [Html.text(cells.size.signal().map(|size| "${Explorer.grouped(size)} orders. Generate"))]),
 					]
 						# Each size is a link: the page loads again at that size.
-						.concat(Explorer.sizes.map(|other| Html.link(Explorer.grouped(other), Web.Link.from_str("?orders=${other.to_str()}") ?? crash "internal: relative order link", [Engine.class("button button-sm")]))),
+						.concat(Explorer.sizes.map(|other| Html.link({ href: Web.Link.from_str("?orders=${other.to_str()}") ?? crash "internal: relative order link", class: "button button-sm" }, [Engine.text(Explorer.grouped(other))]))),
 				),
 				Html.div(
-					"toolbar",
+					{ class: "toolbar" },
 					Orders.categories.map(
 						|category| {
 							name = Orders.category_name(category)
@@ -119,7 +116,7 @@ ExplorerApp := [].{
 								"label",
 								[Engine.class("flex items-center gap-1 text-sm")],
 								[
-									Html.checkbox(Engine.const(name), shown.map(|filter| filter.categories.contains(category)), [], Engine.handle_by(shown, |at, checked| Explorer.ticked(at, category, checked))),
+									Html.checkbox({ label: Engine.const(name), checked: shown.map(|filter| filter.categories.contains(category)), on_change: Engine.handle_by(shown, |at, checked| Explorer.ticked(at, category, checked)) }),
 									Engine.text(name),
 								],
 							)
@@ -127,36 +124,36 @@ ExplorerApp := [].{
 					),
 				),
 				Html.div(
-					"toolbar",
+					{ class: "toolbar" },
 					[
-						Html.p_s(shown.map(Explorer.range_text), [Engine.class("field-label numeric"), Engine.test_id("range")]),
+						Html.p({ class: "field-label numeric", attrs: [Engine.test_id("range")] }, [Html.text(shown.map(Explorer.range_text))]),
 						ExplorerApp.slider("Lowest value", shown.map(|filter| filter.lowest), Lowest),
 						ExplorerApp.slider("Highest value", shown.map(|filter| filter.highest), Highest),
 					],
 				),
 				Html.div(
-					"toolbar",
+					{ class: "toolbar" },
 					[
 						Engine.element(
 							"label",
 							[Engine.class("flex items-center gap-1 text-sm")],
 							[
-								Html.checkbox(Engine.const("Live orders"), cells.flow.signal().map(|flow| flow == Live), [], Engine.handle(Explorer.switched)),
+								Html.checkbox({ label: "Live orders", checked: cells.flow.signal().map(|flow| flow == Live), on_change: Engine.handle(Explorer.switched) }),
 								Engine.text("Live orders"),
 							],
 						),
-						Html.select(
-							Engine.const("Live orders a second"),
-							cells.rate.signal(),
-							Engine.const(Engine.Rows.distinct(Explorer.rates, |rate| rate.to_str())),
-							{ key: |rate| rate.to_str(), label: |rate| "${Explorer.grouped(rate.to_u64())} a second" },
-							[Engine.class("input")],
-							Engine.handle(Explorer.paced),
-						),
-						Html.p_s({ flow: cells.flow.signal(), rate: cells.rate.signal(), live: cells.live.signal() }.Signal.map(Explorer.live_text), [Engine.class("hint"), Engine.test_id("live")]),
+						Html.select({
+							label: "Live orders a second",
+							value: cells.rate.signal(),
+							choices: Engine.const(Engine.Rows.distinct(Explorer.rates, |rate| rate.to_str())),
+							option: { key: |rate| rate.to_str(), label: |rate| "${Explorer.grouped(rate.to_u64())} a second" },
+							on_change: Engine.handle(Explorer.paced),
+							class: "input",
+						}),
+						Html.p({ class: "hint", attrs: [Engine.test_id("live")] }, [Html.text({ flow: cells.flow.signal(), rate: cells.rate.signal(), live: cells.live.signal() }.Signal.map(Explorer.live_text))]),
 					],
 				),
-				Html.p_s(cells.note.signal(), [Engine.class("hint"), Engine.test_id("note")]),
+				Html.p({ class: "hint", attrs: [Engine.test_id("note")] }, [Html.text(cells.note.signal())]),
 			],
 		)
 	}
@@ -168,24 +165,24 @@ ExplorerApp := [].{
 		where [ctx.store : () -> Engine.Reach(ctx, _)]
 	slider = |name, bin, which| {
 		moved = Engine.handle(|text| Explorer.slid(which, text))
-		Html.text_input(
-			Engine.const(name),
-			"range",
-			bin.map(|at| at.to_str()),
-			[Engine.attr("min", "0"), Engine.attr("max", (Orders.bins - 1).to_str()), Engine.attr("step", "1"), Html.on_change(moved)],
-			moved,
-		)
+		Html.input({
+			label: Engine.const(name),
+			type: "range",
+			value: bin.map(|at| at.to_str()),
+			on_input: moved,
+			attrs: [Engine.attr("min", "0"), Engine.attr("max", (Orders.bins - 1).to_str()), Engine.attr("step", "1"), Html.on_change(moved)],
+		})
 	}
 
 	## What the question found: the headline figures, each shard's state,
 	## and the four charts.
 	results : Signal(ctx, Explorer.Board) -> Elem(ctx)
 	results = |b| Html.div(
-		"grid gap-3",
+		{ class: "grid gap-3" },
 		[
-			Html.p_s(b.map(|board| board.status), [Engine.class("hint"), Engine.test_id("status")]),
+			Html.p({ class: "hint", attrs: [Engine.test_id("status")] }, [Html.text(b.map(|board| board.status))]),
 			Html.div(
-				"stat-grid",
+				{ class: "stat-grid" },
 				[
 					ExplorerApp.stat(b, "Orders", "orders", |h| h.orders),
 					ExplorerApp.stat(b, "Revenue", "revenue", |h| h.revenue),
@@ -193,19 +190,19 @@ ExplorerApp := [].{
 				],
 			),
 			Html.div(
-				"stat-grid",
+				{ class: "stat-grid" },
 				List.from_iter((0.U64..<Explorer.shards).iter()).map(
 					|i| Html.div(
-						"stat",
+						{ class: "stat" },
 						[
-							Html.p("Shard ${(i + 1).to_str()}", "stat-label"),
-							Html.p_s(b.map(|board| board.shards.get(i) ?? ""), [Engine.class("stat-value numeric"), Engine.test_id("shard-${(i + 1).to_str()}")]),
+							Html.p({ class: "stat-label" }, [Engine.text("Shard ${(i + 1).to_str()}")]),
+							Html.p({ class: "stat-value numeric", attrs: [Engine.test_id("shard-${(i + 1).to_str()}")] }, [Html.text(b.map(|board| board.shards.get(i) ?? ""))]),
 						],
 					),
 				),
 			),
 			Html.div(
-				"grid gap-3 lg:grid-cols-2",
+				{ class: "grid gap-3 lg:grid-cols-2" },
 				[
 					ExplorerApp.chart(b, "Orders per day", |board| Charts.per_day(board.summary)),
 					ExplorerApp.chart(b, "Order values", |board| Charts.values(board.summary, board.filter)),
@@ -218,10 +215,10 @@ ExplorerApp := [].{
 
 	stat : Signal(ctx, Explorer.Board), Str, Str, ({ orders : Str, revenue : Str, average : Str } -> Str) -> Elem(ctx)
 	stat = |b, label, id, pick| Html.div(
-		"stat",
+		{ class: "stat" },
 		[
-			Html.p(label, "stat-label"),
-			Html.p_s(b.map(|board| pick(Explorer.headline(board.summary))), [Engine.class("stat-value numeric"), Engine.test_id(id)]),
+			Html.p({ class: "stat-label" }, [Engine.text(label)]),
+			Html.p({ class: "stat-value numeric", attrs: [Engine.test_id(id)] }, [Html.text(b.map(|board| pick(Explorer.headline(board.summary))))]),
 		],
 	)
 
@@ -234,7 +231,7 @@ ExplorerApp := [].{
 		"<div class='panel' style='height:300px'></div>",
 		|| Engine.element(
 			"plume-chart",
-			[Engine.class("box-content block panel"), Engine.attr("style", "height: 300px"), Engine.attr("role", "group"), Html.aria_label(label), Engine.attr_s("data-figure", b.map(draw))],
+			[Engine.class("box-content block panel"), Engine.attr("style", "height: 300px"), Engine.attr("role", "group"), Html.aria_label(Engine.const(label)), Engine.attr_s("data-figure", b.map(draw))],
 			[],
 		),
 	)

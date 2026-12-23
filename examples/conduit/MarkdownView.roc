@@ -28,7 +28,7 @@ MarkdownView := [].{
 						Link => Engine.element(
 							"a",
 							[
-								Html.href_s(
+								Html.href_maybe(
 									href.map(
 										|authored| match Web.Link.from_str(authored) {
 											Ok(destination) => Present(destination)

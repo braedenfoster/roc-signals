@@ -2,4 +2,4 @@ app [main] { pf: platform "<PLATFORM>" }
 import pf.Engine
 import pf.Html
 main : Engine.Program
-main = Engine.program(|| Engine.state(False, |state| Html.checkbox(Engine.const("Checked"), state.signal(), [], state.set_value(|_, checked| checked == "true"))))
+main = Engine.program(|| Engine.state(False, |state| Html.checkbox({ label: "Checked", checked: state.signal(), on_change: state.set_value(|_, checked| checked == "true") })))

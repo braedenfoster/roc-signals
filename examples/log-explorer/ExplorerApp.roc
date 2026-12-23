@@ -231,12 +231,12 @@ ExplorerApp := [].{
 	level_tile = |r, level| {
 		name = Log.level_name(level)
 		Html.div(
-			"stat",
+			{ class: "stat" },
 			[
-				Html.p(name, "stat-label"),
-				Html.p_s(
-					r.map(|remote| remote.answered().map_ok(|o| ExplorerApp.grouped(Log.tally_of(o.tally, level))) ?? "–"),
-					[Engine.class("stat-value numeric"), Engine.test_id("level-${Str.from_utf8_lossy(name.to_utf8().map(|b| b + 32))}")],
+				Html.p({ class: "stat-label" }, [Engine.text(name)]),
+				Html.p(
+					{ class: "stat-value numeric", attrs: [Engine.test_id("level-${Str.from_utf8_lossy(name.to_utf8().map(|b| b + 32))}")] },
+					[Html.text(r.map(|remote| remote.answered().map_ok(|o| ExplorerApp.grouped(Log.tally_of(o.tally, level))) ?? "–"))],
 				),
 			],
 		)
@@ -246,19 +246,22 @@ ExplorerApp := [].{
 		where [ctx.store : () -> Engine.Reach(ctx, _)]
 	overview_panel = |r|
 		Html.section(
-			"Overview",
-			"grid gap-3",
+			{ label: "Overview", class: "grid gap-3" },
 			[
-				Html.p_s(r.map(|remote| ExplorerApp.status(remote, "Indexing the log…", ExplorerApp.summary)), [Engine.test_id("overview")]),
-				Html.div("stat-grid", Log.levels.map(|level| ExplorerApp.level_tile(r, level))),
-				Html.p_s(
-					r.map(
-						|remote| match remote.answered() {
-							Ok(o) => "Busiest sources: ${Str.join_with(o.sources.map(|s| "${s.source} ${ExplorerApp.grouped(s.entries)}"), ", ")} (of ${o.distinct_sources.to_str()})"
-							Err(NoAnswer) => ""
-						},
-					),
-					[Engine.class("hint"), Engine.test_id("sources")],
+				Html.p({ attrs: [Engine.test_id("overview")] }, [Html.text(r.map(|remote| ExplorerApp.status(remote, "Indexing the log…", ExplorerApp.summary)))]),
+				Html.div({ class: "stat-grid" }, Log.levels.map(|level| ExplorerApp.level_tile(r, level))),
+				Html.p(
+					{ class: "hint", attrs: [Engine.test_id("sources")] },
+					[
+						Html.text(
+							r.map(
+								|remote| match remote.answered() {
+									Ok(o) => "Busiest sources: ${Str.join_with(o.sources.map(|s| "${s.source} ${ExplorerApp.grouped(s.entries)}"), ", ")} (of ${o.distinct_sources.to_str()})"
+									Err(NoAnswer) => ""
+								},
+							),
+						),
+					],
 				),
 				ExplorerApp.timeline_view(r, Engine.const(NotCounted)),
 			],
@@ -273,7 +276,7 @@ ExplorerApp := [].{
 		answered : Signal(ctx, Try({ o : Log.Overview, over_time : [NotCounted, Counted(List(U64))], theme : TimelineChart.Theme }, [NoAnswer]))
 		answered = { remote: r, over_time: matches, theme: LogStore.cells.theme.signal() }.Signal.map(|{ remote, over_time, theme }| remote.answered().map_ok(|o| { o, over_time, theme }))
 		Html.div(
-			"grid gap-1",
+			{ class: "grid gap-1" },
 			[
 				Engine.when(
 					LogStore.cells.theme_ready.signal(),
@@ -301,9 +304,9 @@ ExplorerApp := [].{
 						],
 						[],
 					),
-					|| Html.div("", []),
+					|| Html.div({}, []),
 				),
-				Html.p_s(answered.map(|a| a.map_ok(|{ o, over_time, .. }| ExplorerApp.peak_text(o, over_time)) ?? ""), [Engine.class("hint"), Engine.test_id("timeline-peak")]),
+				Html.p({ class: "hint", attrs: [Engine.test_id("timeline-peak")] }, [Html.text(answered.map(|a| a.map_ok(|{ o, over_time, .. }| ExplorerApp.peak_text(o, over_time)) ?? ""))]),
 			],
 		)
 	}
@@ -357,28 +360,30 @@ ExplorerApp := [].{
 							[Engine.attr("type", "button"), Engine.class("button-ghost button-sm numeric"), Engine.attr_s("aria-label", number.map(|n| "Show line ${n.to_str()}")), Engine.on_click(Engine.handle_by({ number: number, geometry: LogStore.cells.place.geometry.signal() }.Signal, |at, _| LogStore.shown_at(at.geometry, at.number - 1)))],
 							[Engine.text_s(number.map(|n| n.to_str()))],
 						)
-					Stay => Html.span_s(number.map(|n| n.to_str()), [Engine.class("muted numeric")])
+					Stay => Html.span({ class: "muted numeric" }, [Html.text(number.map(|n| n.to_str()))])
 				},
-				Html.span_s(
-					row.field(|line| ExplorerApp.mark_name(line.mark)),
-					[Engine.class_s(row.field(|line| ExplorerApp.mark_class(line.mark)))].concat(
-						match jump {
-							Stay => [Engine.attr("style", "padding-block:0;line-height:16px")]
-							Jump => []
-						},
-					),
+				Html.span(
+					{
+						attrs: [Engine.class_s(row.field(|line| ExplorerApp.mark_class(line.mark)))].concat(
+							match jump {
+								Stay => [Engine.attr("style", "padding-block:0;line-height:16px")]
+								Jump => []
+							},
+						),
+					},
+					[Html.text(row.field(|line| ExplorerApp.mark_name(line.mark)))],
 				),
-				Html.span_s(
-					row.field(|line| line.text),
-					[
-						Engine.class(
+				Html.span(
+					{
+						class: Engine.const(
 							match jump {
 								Jump => "whitespace-pre-wrap break-all"
 								Stay => "whitespace-pre"
 							},
 						),
-						Engine.test_id_s(number.map(|n| "line-${n.to_str()}")),
-					],
+						attrs: [Engine.test_id_s(number.map(|n| "line-${n.to_str()}"))],
+					},
+					[Html.text(row.field(|line| line.text))],
 				),
 			],
 		)
@@ -423,45 +428,44 @@ ExplorerApp := [].{
 		cells = LogStore.cells
 		query = cells.query.signal()
 		Html.section(
-			"Search",
-			"grid gap-3",
+			{ label: "Search", class: "grid gap-3" },
 			[
 				Html.div(
-					"toolbar",
+					{ class: "toolbar" },
 					[
-						Html.text_input(Engine.const("Text to find"), "search", query.map(|typed| typed.text), [Engine.class("input"), Engine.attr("placeholder", "Text to find, any case")], Engine.handle(LogStore.searched)),
-						Html.select(
-							Engine.const("Level"),
-							query.map(|typed| typed.filter),
-							Engine.const(ExplorerApp.level_choices),
-							{
+						Html.input({ label: "Text to find", type: "search", value: query.map(|typed| typed.text), on_input: Engine.handle(LogStore.searched), class: "input", attrs: [Engine.attr("placeholder", "Text to find, any case")] }),
+						Html.select({
+							label: "Level",
+							value: query.map(|typed| typed.filter),
+							choices: Engine.const(ExplorerApp.level_choices),
+							option: {
 								key: ExplorerApp.filter_key,
 								label: |filter| match filter {
 									Everything => "Any level"
 									Only(level) => Log.level_name(level)
 								},
 							},
-							[Engine.class("input")],
-							Engine.handle(LogStore.filtered),
-						),
+							on_change: Engine.handle(LogStore.filtered),
+							class: "input",
+						}),
 					],
 				),
 				Worker.resource_when(
 					ExplorerApp.search,
 					{ open: cells.log.signal(), typed: query, page: cells.place.page.signal() }.Signal.map(|at| ExplorerApp.asked(at.open, { text: at.typed.text, filter: at.typed.filter, page: at.page })),
 					|r| Html.div(
-						"grid gap-2",
+						{ class: "grid gap-2" },
 						[
-							Html.p_s(
-								cells.place.page.signal().map2(r, |page, remote| ExplorerApp.status(remote, "Searching…", |found| ExplorerApp.found_text(found, page))),
-								[Engine.test_id("search-status")],
+							Html.p(
+								{ attrs: [Engine.test_id("search-status")] },
+								[Html.text(cells.place.page.signal().map2(r, |page, remote| ExplorerApp.status(remote, "Searching…", |found| ExplorerApp.found_text(found, page))))],
 							),
 							Engine.element("ol", [Engine.class("grid gap-1"), Html.aria_label("Search results")], [Engine.each(r.map(|remote| ExplorerApp.line_rows(remote.answered().map_ok(|found| found.lines) ?? [])), |row| ExplorerApp.line_row(row, Jump))]),
 							Html.div(
-								"toolbar",
+								{ class: "toolbar" },
 								[
-									Html.button("Previous page", [Engine.class("button button-sm")], Engine.does(LogStore.paged_back)),
-									Html.button("Next page", [Engine.class("button button-sm")], Engine.handle_by(r, |remote, _| LogStore.paged_on(remote.answered()))),
+									Html.button({ class: "button button-sm", on_click: Engine.does(LogStore.paged_back) }, ["Previous page"]),
+									Html.button({ class: "button button-sm", on_click: Engine.handle_by(r, |remote, _| LogStore.paged_on(remote.answered())) }, ["Next page"]),
 								],
 							),
 							# The overview's timeline, with this search's matches
@@ -524,33 +528,37 @@ ExplorerApp := [].{
 					},
 				)
 				Html.section(
-					"Viewer",
-					"grid gap-3",
+					{ label: "Viewer", class: "grid gap-3" },
 					[
 						Html.div(
-							"toolbar",
+							{ class: "toolbar" },
 							[
-								Html.button("First", [Engine.class("button button-sm")], Engine.handle_by(cells.place.geometry.signal(), |known, _| LogStore.moved_to(known, Ok(0)))),
-								Html.button("Previous", [Engine.class("button button-sm")], stepped(r, |w| if (w.first > w.count) w.first - w.count else 0)),
-								Html.button("Next", [Engine.class("button button-sm")], stepped(r, |w| Log.window_first({ lines: w.total, wanted: w.first + w.count, count: w.count }))),
-								Html.button("Last", [Engine.class("button button-sm")], stepped(r, |w| Log.window_first({ lines: w.total, wanted: w.total, count: w.count }))),
-								Html.number_input(
-									Engine.const("Go to line"),
-									cells.place.first.signal().map(|first| (first + 1).to_str()),
-									[Engine.class("input w-32")],
-									Engine.handle_by(cells.place.geometry.signal(), LogStore.went_to),
-								),
+								Html.button({ class: "button button-sm", on_click: Engine.handle_by(cells.place.geometry.signal(), |known, _| LogStore.moved_to(known, Ok(0))) }, ["First"]),
+								Html.button({ class: "button button-sm", on_click: stepped(r, |w| if (w.first > w.count) w.first - w.count else 0) }, ["Previous"]),
+								Html.button({ class: "button button-sm", on_click: stepped(r, |w| Log.window_first({ lines: w.total, wanted: w.first + w.count, count: w.count })) }, ["Next"]),
+								Html.button({ class: "button button-sm", on_click: stepped(r, |w| Log.window_first({ lines: w.total, wanted: w.total, count: w.count })) }, ["Last"]),
+								Html.input({
+									label: "Go to line",
+									type: Number,
+									value: cells.place.first.signal().map(|first| (first + 1).to_str()),
+									on_input: Engine.handle_by(cells.place.geometry.signal(), LogStore.went_to),
+									class: "input w-32",
+								}),
 							],
 						),
-						Html.p_s(
-							r.map(
-								|remote| ExplorerApp.status(
-									remote,
-									"Reading…",
-									|w| if (w.lines.is_empty()) "The log has no lines." else "Lines ${ExplorerApp.grouped(w.first + 1)}–${ExplorerApp.grouped(w.first + w.lines.len())} of ${ExplorerApp.grouped(w.total)}.",
+						Html.p(
+							{ attrs: [Engine.test_id("viewer-status")] },
+							[
+								Html.text(
+									r.map(
+										|remote| ExplorerApp.status(
+											remote,
+											"Reading…",
+											|w| if (w.lines.is_empty()) "The log has no lines." else "Lines ${ExplorerApp.grouped(w.first + 1)}–${ExplorerApp.grouped(w.first + w.lines.len())} of ${ExplorerApp.grouped(w.total)}.",
+										),
+									),
 								),
-							),
-							[Engine.test_id("viewer-status")],
+							],
 						),
 						Engine.element(
 							"div",
@@ -610,11 +618,14 @@ ExplorerApp := [].{
 
 	tab_button : Str, LogStore.Tab -> Elem(ctx)
 		where [ctx.store : () -> Engine.Reach(ctx, _)]
-	tab_button = |label, tab| Html.action_button(
-		Engine.const(label),
-		Engine.const(Bool.False),
-		[Engine.class("button button-sm"), Html.flag("aria-pressed", LogStore.cells.tab.signal().map(|showing| showing == tab))],
-		Engine.does(LogStore.turned_to(tab)),
+	tab_button = |label, tab| Html.button(
+		{
+			disabled: Engine.const(Bool.False),
+			class: "button button-sm",
+			attrs: [Html.flag("aria-pressed", LogStore.cells.tab.signal().map(|showing| showing == tab))],
+			on_click: Engine.does(LogStore.turned_to(tab)),
+		},
+		[Engine.text(label)],
 	)
 
 	## Where a log is opened: a file chosen or dropped, or a sample of the
@@ -633,26 +644,30 @@ ExplorerApp := [].{
 				[Engine.class("panel grid gap-3 p-4"), Html.aria_label("Open a log"), Html.on_drop_files(arrival)],
 				[
 					Html.div(
-						"toolbar",
+						{ class: "toolbar" },
 						[
-							Html.file_input(Engine.const("Log file"), { accept: Types(".log,.txt,text/plain") }, arrival),
-							Html.number_input(Engine.const("Entries"), entries.signal(), [Engine.class("input w-32")], entries.set_value(|_, typed| typed)),
-							Html.button("Generate a sample log", [Engine.class("button")], Engine.handle_by(entries.signal(), |typed, _| LogStore.sample_asked(typed))),
-							Html.button("Close the log", [Engine.class("button-ghost")], Engine.does(LogStore.closed)),
+							Html.file_input({ label: "Log file", accept: Types(".log,.txt,text/plain"), on_files: arrival }),
+							Html.input({ label: "Entries", type: Number, value: entries.signal(), on_input: entries.set_value(|_, typed| typed), class: "input w-32" }),
+							Html.button({ class: "button", on_click: Engine.handle_by(entries.signal(), |typed, _| LogStore.sample_asked(typed)) }, ["Generate a sample log"]),
+							Html.button({ class: "button-ghost", on_click: Engine.does(LogStore.closed) }, ["Close the log"]),
 						],
 					),
-					Html.p_s(
-						cells.generating.signal().map2(
-							cells.log.signal(),
-							|generating, open| match (generating, open) {
-								(Generating(count), _) => "Generating a sample log of ${ExplorerApp.grouped(count)} entries…"
-								(Idle, Chosen(file)) => "${file.name()}, ${ExplorerApp.size_text(file.size())}"
-								(Idle, NoLog) => "No log open. Drop a log file here, choose one, or generate a sample."
-							},
-						),
-						[Engine.test_id("log")],
+					Html.p(
+						{ attrs: [Engine.test_id("log")] },
+						[
+							Html.text(
+								cells.generating.signal().map2(
+									cells.log.signal(),
+									|generating, open| match (generating, open) {
+										(Generating(count), _) => "Generating a sample log of ${ExplorerApp.grouped(count)} entries…"
+										(Idle, Chosen(file)) => "${file.name()}, ${ExplorerApp.size_text(file.size())}"
+										(Idle, NoLog) => "No log open. Drop a log file here, choose one, or generate a sample."
+									},
+								),
+							),
+						],
 					),
-					Html.p_s(cells.note.signal().map(ExplorerApp.note_text), [Engine.class("hint"), Engine.test_id("note")]),
+					Html.p({ class: "hint", attrs: [Engine.test_id("note")] }, [Html.text(cells.note.signal().map(ExplorerApp.note_text))]),
 				],
 			)
 		},
@@ -662,21 +677,20 @@ ExplorerApp := [].{
 	view = |{}| {
 		cells = LogStore.cells
 		Html.div(
-			"app-shell",
+			{ class: "app-shell" },
 			[
 				Html.section(
-					"Log Explorer",
-					"app-header",
+					{ label: "Log Explorer", class: "app-header" },
 					[
-						Html.h1("Log Explorer", "app-title"),
-						Html.p("Open a log of any size: a worker indexes it once, and the overview, the search and the viewer ask that index their own questions, reading only the lines they need. The file never comes into the page.", "app-subtitle"),
+						Html.h1({ class: "app-title" }, ["Log Explorer"]),
+						Html.p({ class: "app-subtitle" }, ["Open a log of any size: a worker indexes it once, and the overview, the search and the viewer ask that index their own questions, reading only the lines they need. The file never comes into the page."]),
 					],
 				),
 				Engine.watch(Engine.const({}), |_| [Engine.media_changes(LogStore.dark_query)], Engine.react(|_, result| LogStore.media_changed(result))),
 				Engine.watch(Engine.const({}), |_| [Engine.environment({})], Engine.react(|_, result| LogStore.appearance(result))),
 				ExplorerApp.opener({}),
 				Html.div(
-					"toolbar",
+					{ class: "toolbar" },
 					[
 						ExplorerApp.tab_button("Overview", Overview),
 						ExplorerApp.tab_button("Search", Search),
@@ -692,7 +706,7 @@ ExplorerApp := [].{
 					ExplorerApp.overview,
 					cells.log.signal().map(|open| ExplorerApp.asked(open, {})),
 					|answer| Html.div(
-						"panel p-4",
+						{ class: "panel p-4" },
 						[
 							Engine.switch(
 								cells.tab.signal(),

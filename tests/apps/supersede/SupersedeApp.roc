@@ -90,7 +90,7 @@ SupersedeApp := [].{
 	}
 
 	item_view : Signal(ctx, Str), Str -> Elem(ctx)
-	item_view = |item, id| Engine.resource(item, SupersedeApp.item_cfg, |l| Html.p_s(l.map(SupersedeApp.show), [Engine.test_id(id)]))
+	item_view = |item, id| Engine.resource(item, SupersedeApp.item_cfg, |l| Html.p({ attrs: [Engine.test_id(id)] }, [Html.text(l.map(SupersedeApp.show))]))
 
 	## The panel: the picked item's view.
 	panel : Signal(ctx, Str) -> Elem(ctx)
@@ -102,7 +102,7 @@ SupersedeApp := [].{
 		"span",
 		[],
 		[
-			Engine.element("button", [Html.aria_label_s(key.map(|k| "Reload ${k}")), Engine.on_click(ver.update(|v| v + 1))], [Engine.text("Reload")]),
+			Engine.element("button", [Html.aria_label(key.map(|k| "Reload ${k}")), Engine.on_click(ver.update(|v| v + 1))], [Engine.text("Reload")]),
 			Engine.resource(
 				key.map2(ver.signal(), |k, v| (k, v)),
 				{
@@ -111,7 +111,7 @@ SupersedeApp := [].{
 					plan: |(k, v)| [Engine.http_body({ url: "/row/${k}/${v.to_str()}" })],
 					resolve: |_, (k, v), res| SupersedeApp.answer_of("${k}/${v.to_str()}", res),
 				},
-				|l| Html.span_s(l, [Engine.test_id_s(key.lift().map(|k| "row ${k}"))]),
+				|l| Html.span({ attrs: [Engine.test_id_s(key.lift().map(|k| "row ${k}"))] }, [Html.text(l)]),
 			),
 		],
 	)
@@ -124,8 +124,8 @@ SupersedeApp := [].{
 			"span",
 			[],
 			[
-				Html.button("Inc ${name}", [], c.update(|n| n + 1)),
-				Html.p_s(c.signal().map(|n| "${name} ${n.to_str()}"), [Engine.test_id(name)]),
+				Html.button({ on_click: c.update(|n| n + 1) }, [Engine.text("Inc ${name}")]),
+				Html.p({ attrs: [Engine.test_id(name)] }, [Html.text(c.signal().map(|n| "${name} ${n.to_str()}"))]),
 			],
 		),
 	)
@@ -139,8 +139,8 @@ SupersedeApp := [].{
 			"span",
 			[],
 			[
-				Html.button("Inc late", [], c.update(|n| n + 1)),
-				Html.p_s(c.signal().map(|n| "late ${n.to_str()}"), [Engine.test_id("late")]),
+				Html.button({ on_click: c.update(|n| n + 1) }, ["Inc late"]),
+				Html.p({ attrs: [Engine.test_id("late")] }, [Html.text(c.signal().map(|n| "late ${n.to_str()}"))]),
 				Engine.watch_changes(c.signal(), |n| [Engine.command(Engine.title("late ${n.to_str()}"))], Engine.ignore({})),
 			],
 		),
@@ -161,12 +161,12 @@ SupersedeApp := [].{
 					"div",
 					[],
 					[
-						Html.p_s(l.map(|n| "answers ${n.to_str()}"), [Engine.test_id("answers")]),
+						Html.p({ attrs: [Engine.test_id("answers")] }, [Html.text(l.map(|n| "answers ${n.to_str()}"))]),
 						SupersedeApp.counter("below resource"),
 					],
 				),
 			),
-			Html.button("Toggle inner", [], st.update(|s| { ..s, inner: !s.inner })),
+			Html.button({ on_click: st.update(|s| { ..s, inner: !s.inner }) }, ["Toggle inner"]),
 			Engine.when(
 				st.signal().map(|s| s.inner),
 				|| Engine.state(
@@ -177,9 +177,9 @@ SupersedeApp := [].{
 							"span",
 							[],
 							[
-								Html.button("Inc outer", [], a.lift().update(|n| n + 1)),
-								Html.button("Inc inner", [], b.update(|n| n + 1)),
-								Html.p_s(a.signal().lift().map2(b.signal(), |x, y| "nested ${x.to_str()}/${y.to_str()}"), [Engine.test_id("nested")]),
+								Html.button({ on_click: a.lift().update(|n| n + 1) }, ["Inc outer"]),
+								Html.button({ on_click: b.update(|n| n + 1) }, ["Inc inner"]),
+								Html.p({ attrs: [Engine.test_id("nested")] }, [Html.text(a.signal().lift().map2(b.signal(), |x, y| "nested ${x.to_str()}/${y.to_str()}"))]),
 							],
 						),
 					),
@@ -225,15 +225,15 @@ SupersedeApp := [].{
 				"div",
 				[],
 				[
-					Html.button("Deluge", [], keys.lift().update(|_| SupersedeApp.flood_keys(SupersedeApp.deluge_size))),
-					Html.p_s(tally.signal().map(|t| "refused ${t.refused.to_str()}, answered ${t.answered.to_str()}"), [Engine.test_id("deluge")]),
+					Html.button({ on_click: keys.lift().update(|_| SupersedeApp.flood_keys(SupersedeApp.deluge_size)) }, ["Deluge"]),
+					Html.p({ attrs: [Engine.test_id("deluge")] }, [Html.text(tally.signal().map(|t| "refused ${t.refused.to_str()}, answered ${t.answered.to_str()}"))]),
 					Html.ul(
-						[],
+						{},
 						[
 							Engine.each(
 								keys.signal().lift().map(|list| Engine.Rows.distinct(list, |k| k)),
 								|row| Html.li(
-									[],
+									{},
 									[
 										Engine.watch(
 											row.key(),
@@ -260,22 +260,22 @@ SupersedeApp := [].{
 	view = |st, offer| {
 		v = st.signal()
 		Html.div(
-			"supersede",
+			{ class: "supersede" },
 			[
 				# Latest wins: one search request at a time.
-				Html.button("Search A", [], st.update(|s| { ..s, query: "a" })),
-				Html.button("Search B", [], st.update(|s| { ..s, query: "b" })),
-				Html.button("Clear", [], st.update(|s| { ..s, query: "" })),
+				Html.button({ on_click: st.update(|s| { ..s, query: "a" }) }, ["Search A"]),
+				Html.button({ on_click: st.update(|s| { ..s, query: "b" }) }, ["Search B"]),
+				Html.button({ on_click: st.update(|s| { ..s, query: "" }) }, ["Clear"]),
 				Engine.watch_latest(
 					v.map(|s| s.query),
 					|q| if (q == "") [] else [Engine.http_body({ url: "/search?q=${q}", timeout: Ms(1000) })],
 					st.on_result(|s, q, r| { ..s, results: SupersedeApp.answer_of(q, r) }),
 				),
-				Html.p_s(v.map(|s| s.results), [Engine.test_id("results")]),
+				Html.p({ attrs: [Engine.test_id("results")] }, [Html.text(v.map(|s| s.results))]),
 				# Latest wins for a subscription: one ticker interval at a time.
-				Html.button("Fast", [], st.update(|s| { ..s, rate: 100 })),
-				Html.button("Slow", [], st.update(|s| { ..s, rate: 1000 })),
-				Html.button("Pause", [], st.update(|s| { ..s, rate: 0 })),
+				Html.button({ on_click: st.update(|s| { ..s, rate: 100 }) }, ["Fast"]),
+				Html.button({ on_click: st.update(|s| { ..s, rate: 1000 }) }, ["Slow"]),
+				Html.button({ on_click: st.update(|s| { ..s, rate: 0 }) }, ["Pause"]),
 				Engine.watch_latest(
 					v.map(|s| s.rate),
 					|r| match Engine.Milliseconds.from_u32(r) {
@@ -284,43 +284,43 @@ SupersedeApp := [].{
 					},
 					st.on_result(|s, _, _| { ..s, ticks: s.ticks + 1 }),
 				),
-				Html.p_s(v.map(|s| s.ticks.to_str()), [Engine.test_id("ticks")]),
+				Html.p({ attrs: [Engine.test_id("ticks")] }, [Html.text(v.map(|s| s.ticks.to_str()))]),
 				# An asynchronous layer at the top level.
-				Html.button("Item 1", [], st.update(|s| { ..s, item: "1" })),
-				Html.button("Item 2", [], st.update(|s| { ..s, item: "2" })),
-				Html.button("No item", [], st.update(|s| { ..s, item: "" })),
+				Html.button({ on_click: st.update(|s| { ..s, item: "1" }) }, ["Item 1"]),
+				Html.button({ on_click: st.update(|s| { ..s, item: "2" }) }, ["Item 2"]),
+				Html.button({ on_click: st.update(|s| { ..s, item: "" }) }, ["No item"]),
 				SupersedeApp.item_view(v.map(|s| s.item), "item"),
 				# The same layer in each row, reloaded by a row-local state.
-				Html.button("Load rows", [], st.update(|s| { ..s, rows: ["a", "b"] })),
-				Html.button("Drop a", [], st.update(|s| { ..s, rows: s.rows.drop_if(|k| k == "a") })),
+				Html.button({ on_click: st.update(|s| { ..s, rows: ["a", "b"] }) }, ["Load rows"]),
+				Html.button({ on_click: st.update(|s| { ..s, rows: s.rows.drop_if(|k| k == "a") }) }, ["Drop a"]),
 				Html.ul(
-					[],
+					{},
 					[
 						Engine.each(
 							v.map(|s| Engine.Rows.distinct(s.rows, |k| k)),
-							|row| Html.li([], [Engine.state(0.U64, |ver| SupersedeApp.row_view(row.key().lift(), ver))]),
+							|row| Html.li({}, [Engine.state(0.U64, |ver| SupersedeApp.row_view(row.key().lift(), ver))]),
 						),
 					],
 				),
 				# The same layer inside a panel that a branch owns.
-				Html.button("Open panel", [], st.update(|s| { ..s, panel: True })),
-				Html.button("Close panel", [], st.update(|s| { ..s, panel: False })),
-				Html.button("Pick 1", [], st.update(|s| { ..s, picked: "1" })),
-				Html.button("Pick 2", [], st.update(|s| { ..s, picked: "2" })),
+				Html.button({ on_click: st.update(|s| { ..s, panel: True }) }, ["Open panel"]),
+				Html.button({ on_click: st.update(|s| { ..s, panel: False }) }, ["Close panel"]),
+				Html.button({ on_click: st.update(|s| { ..s, picked: "1" }) }, ["Pick 1"]),
+				Html.button({ on_click: st.update(|s| { ..s, picked: "2" }) }, ["Pick 2"]),
 				# A state below a derive and below a resource, mounted with the page.
 				Engine.derive(Engine.const(1.U64), |_| SupersedeApp.counter("early derived")),
 				Engine.resource(Engine.const("e"), { init: 0.U64, pending: |n, _| n, plan: |_| [], resolve: |n, _, _| n }, |_| SupersedeApp.counter("early resource")),
 				# Layers mounted only in a later branch.
 				# A flood of rows fetching at mount.
-				Html.button("Flood", [], st.update(|s| { ..s, flood: SupersedeApp.flood_keys(100) })),
-				Html.p_s(v.map(|s| "refused ${s.refused.to_str()}, answered ${s.answered.to_str()}"), [Engine.test_id("flood")]),
+				Html.button({ on_click: st.update(|s| { ..s, flood: SupersedeApp.flood_keys(100) }) }, ["Flood"]),
+				Html.p({ attrs: [Engine.test_id("flood")] }, [Html.text(v.map(|s| "refused ${s.refused.to_str()}, answered ${s.answered.to_str()}"))]),
 				Html.ul(
-					[],
+					{},
 					[
 						Engine.each(
 							v.map(|s| Engine.Rows.distinct(s.flood, |k| k)),
 							|row| Html.li(
-								[],
+								{},
 								[
 									Engine.watch(
 										row.key(),
@@ -342,11 +342,11 @@ SupersedeApp := [].{
 					WithDeluge => SupersedeApp.deluge({})
 					Standard => Engine.text("")
 				},
-				Html.button("Toggle solo", [], st.update(|s| { ..s, solo: !s.solo })),
+				Html.button({ on_click: st.update(|s| { ..s, solo: !s.solo }) }, ["Toggle solo"]),
 				Engine.when(v.map(|s| s.solo), || SupersedeApp.solo_branch({}), || Engine.text("solo closed")),
-				Html.button("Toggle late", [], st.update(|s| { ..s, late: !s.late })),
+				Html.button({ on_click: st.update(|s| { ..s, late: !s.late }) }, ["Toggle late"]),
 				Engine.when(v.map(|s| s.late), || SupersedeApp.late_branch(st), || Engine.text("late closed")),
-				Html.button("Counting case", [], st.update(|s| { ..s, case: "counting" })),
+				Html.button({ on_click: st.update(|s| { ..s, case: "counting" }) }, ["Counting case"]),
 				Engine.switch(
 					v.map(|s| s.case),
 					["plain", "counting"],

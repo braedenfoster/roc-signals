@@ -35,7 +35,7 @@ lock = |_session| Locked
 # endregion ownership
 
 main : Engine.Program
-main = Engine.program(|| Html.p("Use the typed requests in an effect site.", ""))
+main = Engine.program(|| Html.p({}, ["Use the typed requests in an effect site."]))
 
 ## The sample's first frame creates no cryptographic work.
 mounted : U64

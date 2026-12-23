@@ -20,13 +20,13 @@ Preview := [].{
 		"section",
 		[Engine.attr("aria-label", "Preview"), Engine.attr("data-panel", "preview"), Engine.class("panel flex flex-col")],
 		[
-			Html.div("panel-head", [Html.h2("Preview", "panel-title")]),
+			Html.div({ class: "panel-head" }, [Html.h2({ class: "panel-title" }, ["Preview"])]),
 			Html.div(
-				"panel-body content-start",
+				{ class: "panel-body content-start" },
 				[
 					Engine.when(
 						blocks.map(|l| l.is_empty()),
-						|| Html.p("Preview is empty: type markdown to see it rendered.", "empty-state"),
+						|| Html.p({ class: "empty-state" }, ["Preview is empty: type markdown to see it rendered."]),
 						|| Engine.element(
 							"div",
 							[Engine.attr("data-panel", "preview-body"), Engine.class("prose-signals")],
@@ -59,7 +59,7 @@ segment_view = |row, style| {
 		Link => Engine.element(
 			"a",
 			[
-				Html.href_s(
+				Html.href_maybe(
 					href.map(
 						|authored| match Web.Link.from_str(authored) {
 							Ok(destination) => Present(destination)

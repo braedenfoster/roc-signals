@@ -70,7 +70,7 @@ RuntimeScaling := [Rows].{
 			},
 			window: Engine.const({ start: 0, count }),
 		},
-		|_, row| Html.li([Engine.attr_s("data-rank", row.signal().map(|value| padded(value.rank)))], [inner(row)]),
+		|_, row| Html.li({ attrs: [Engine.attr_s("data-rank", row.signal().map(|value| padded(value.rank)))] }, [inner(row)]),
 	)
 
 	## The turns the guard measures, each one change to the short table's
@@ -81,16 +81,16 @@ RuntimeScaling := [Rows].{
 		"div",
 		[],
 		[
-			Html.button("Rename", [], Engine.does([cells.rows.update(|table| table.update(7, |row| { ..row, name: "${row.name}!" }))])),
-			Html.button("Remove", [], Engine.does([cells.rows.update(|table| table.remove(7))])),
-			Html.button("Restore", [], Engine.does([cells.rows.update(|table| table.insert(7, row_of("row", 7)))])),
-			Html.button("Move", [], Engine.does([cells.rows.update(|table| table.update(3, |row| { ..row, rank: 1000 }))])),
-			Html.button("Count", [], Engine.does([cells.count.update(|n| n + 1)])),
-			Html.p_s(cells.count.signal().map(|n| "Count ${n.to_str()}"), []),
+			Html.button({ on_click: Engine.does([cells.rows.update(|table| table.update(7, |row| { ..row, name: "${row.name}!" }))]) }, ["Rename"]),
+			Html.button({ on_click: Engine.does([cells.rows.update(|table| table.remove(7))]) }, ["Remove"]),
+			Html.button({ on_click: Engine.does([cells.rows.update(|table| table.insert(7, row_of("row", 7)))]) }, ["Restore"]),
+			Html.button({ on_click: Engine.does([cells.rows.update(|table| table.update(3, |row| { ..row, rank: 1000 }))]) }, ["Move"]),
+			Html.button({ on_click: Engine.does([cells.count.update(|n| n + 1)]) }, ["Count"]),
+			Html.p({}, [Html.text(cells.count.signal().map(|n| "Count ${n.to_str()}"))]),
 			Html.ul(
-				[],
+				{},
 				[
-					drawn(cells.rows, short, |row| Html.button_s(row.signal().map(|value| value.name), [], row.update(|value| { ..value, name: "${value.name}?" }))),
+					drawn(cells.rows, short, |row| Html.button({ on_click: row.update(|value| { ..value, name: "${value.name}?" }) }, [Html.text(row.signal().map(|value| value.name))])),
 					drawn(cells.page, count, |row| Engine.text_s(row.signal().map(|value| value.name))),
 				],
 			),

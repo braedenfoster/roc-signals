@@ -54,24 +54,23 @@ Search := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"search",
+			{ class: "search" },
 			[
 				Html.form(
-					"Search",
-					[Html.on_submit(st.update(|s| { ..s, query: s.draft, round: s.round + 1, status: Loading }))],
+					{ label: "Search", on_submit: st.update(|s| { ..s, query: s.draft, round: s.round + 1, status: Loading }) },
 					[
-						Html.text_input(Engine.const("Query"), "search", v.map(|s| s.draft), [], st.set_value(|s, t| { ..s, draft: t })),
-						Html.submit_button("Search", []),
+						Html.input({ label: "Query", type: "search", value: v.map(|s| s.draft), on_input: st.set_value(|s, t| { ..s, draft: t }) }),
+						Html.button({ type: Submit }, ["Search"]),
 					],
 				),
-				Html.checkbox(Engine.const("Auto-refresh"), v.map(|s| s.live), [], st.set_value(|s, p| { ..s, live: p })),
+				Html.checkbox({ label: "Auto-refresh", checked: v.map(|s| s.live), on_change: st.set_value(|s, p| { ..s, live: p }) }),
 				Engine.when(
 					v.map(|s| s.live),
 					|| Engine.watch(Engine.const({}), |_| [Engine.interval(30000)], st.on_result(|s, _, _| { ..s, round: s.round + 1 })),
 					|| Engine.text(""),
 				),
 				Engine.watch_changes(v.map(|s| { query: s.query, round: s.round }), Search.requests, st.on_result(Search.answered)),
-				Html.p_s(v.map(|s| Search.shown(s.status)), [Engine.test_id("results")]),
+				Html.p({ attrs: [Engine.test_id("results")] }, [Html.text(v.map(|s| Search.shown(s.status)))]),
 			],
 		)
 	}

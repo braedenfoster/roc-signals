@@ -222,33 +222,33 @@ FileEffectsApp := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"file-effects",
+			{ class: "file-effects" },
 			[
-				Html.file_input(Engine.const("Upload"), { selection: Multiple }, st.set_value(FileEffectsApp.received)),
-				Html.p_s(v.map(|s| FileEffectsApp.listing(s.files)), [Engine.test_id("files")]),
-				Html.button("Clear", [], st.update(|s| { ..s, files: [] })),
-				Html.button("Read text", [], st.update(|s| FileEffectsApp.ask_first(s, |f| Text(f)))),
-				Html.button("Read bytes", [], st.update(|s| FileEffectsApp.ask_first(s, |f| Bytes(f)))),
-				Html.button("Read large", [], st.update(|s| FileEffectsApp.ask_first(s, |f| Large(f)))),
-				Html.button("Read tail", [], st.update(|s| FileEffectsApp.ask_first(s, |f| Bytes(FileEffectsApp.tail_of(f))))),
-				Html.button("Read cut", [], st.update(|s| FileEffectsApp.ask_first(s, FileEffectsApp.cut_of))),
-				Html.button("Forget", [], st.update(|s| { ..s, read: Skip })),
-				FileEffectsApp.reader(v.map(|s| s.read), |r| Html.p_s(r.map(FileEffectsApp.show), [Engine.test_id("read")])),
-				Html.button("Panel", [], st.update(|s| { ..s, panel: !s.panel })),
+				Html.file_input({ label: "Upload", selection: Multiple, on_files: st.set_value(FileEffectsApp.received) }),
+				Html.p({ attrs: [Engine.test_id("files")] }, [Html.text(v.map(|s| FileEffectsApp.listing(s.files)))]),
+				Html.button({ on_click: st.update(|s| { ..s, files: [] }) }, ["Clear"]),
+				Html.button({ on_click: st.update(|s| FileEffectsApp.ask_first(s, |f| Text(f))) }, ["Read text"]),
+				Html.button({ on_click: st.update(|s| FileEffectsApp.ask_first(s, |f| Bytes(f))) }, ["Read bytes"]),
+				Html.button({ on_click: st.update(|s| FileEffectsApp.ask_first(s, |f| Large(f))) }, ["Read large"]),
+				Html.button({ on_click: st.update(|s| FileEffectsApp.ask_first(s, |f| Bytes(FileEffectsApp.tail_of(f)))) }, ["Read tail"]),
+				Html.button({ on_click: st.update(|s| FileEffectsApp.ask_first(s, FileEffectsApp.cut_of)) }, ["Read cut"]),
+				Html.button({ on_click: st.update(|s| { ..s, read: Skip }) }, ["Forget"]),
+				FileEffectsApp.reader(v.map(|s| s.read), |r| Html.p({ attrs: [Engine.test_id("read")] }, [Html.text(r.map(FileEffectsApp.show))])),
+				Html.button({ on_click: st.update(|s| { ..s, panel: !s.panel }) }, ["Panel"]),
 				Engine.when(
 					v.map(|s| s.panel),
 					|| Engine.element(
 						"section",
 						[Html.aria_label("panel")],
-						[FileEffectsApp.reader(v.map(|s| FileEffectsApp.first_text(s.files)), |r| Html.p_s(r.map(FileEffectsApp.show), [Engine.test_id("panel-read")]))],
+						[FileEffectsApp.reader(v.map(|s| FileEffectsApp.first_text(s.files)), |r| Html.p({ attrs: [Engine.test_id("panel-read")] }, [Html.text(r.map(FileEffectsApp.show))]))],
 					),
 					|| Engine.text(""),
 				),
-				Html.button("Send", [], st.update(|s| { ..s, send: FileEffectsApp.pick_first(s.files, FileEffectsApp.whole) })),
-				Html.button("Send tail", [], st.update(|s| { ..s, send: FileEffectsApp.pick_first(s.files, FileEffectsApp.tail_of) })),
-				FileEffectsApp.operation(v.map(|s| s.send), FileEffectsApp.upload, FileEffectsApp.sent, |r| Html.p_s(r.map(FileEffectsApp.show_op), [Engine.test_id("sent")])),
-				Html.button("Send progress", [], st.update(|s| { ..s, progress_pick: FileEffectsApp.pick_first(s.files, FileEffectsApp.whole), progress: "waiting" })),
-				Html.button("Cancel progress", [], st.update(|s| { ..s, progress_pick: Skip })),
+				Html.button({ on_click: st.update(|s| { ..s, send: FileEffectsApp.pick_first(s.files, FileEffectsApp.whole) }) }, ["Send"]),
+				Html.button({ on_click: st.update(|s| { ..s, send: FileEffectsApp.pick_first(s.files, FileEffectsApp.tail_of) }) }, ["Send tail"]),
+				FileEffectsApp.operation(v.map(|s| s.send), FileEffectsApp.upload, FileEffectsApp.sent, |r| Html.p({ attrs: [Engine.test_id("sent")] }, [Html.text(r.map(FileEffectsApp.show_op))])),
+				Html.button({ on_click: st.update(|s| { ..s, progress_pick: FileEffectsApp.pick_first(s.files, FileEffectsApp.whole), progress: "waiting" }) }, ["Send progress"]),
+				Html.button({ on_click: st.update(|s| { ..s, progress_pick: Skip }) }, ["Cancel progress"]),
 				Engine.watch_latest(
 					v.map(|s| s.progress_pick),
 					|pick| match pick {
@@ -257,9 +257,9 @@ FileEffectsApp := [].{
 					},
 					st.on_result(|s, _, result| { ..s, progress_sent: FileEffectsApp.sent(result) }).with_progress({ every_ms: 1 }, st.on_progress(|s, _, transfer| { ..s, progress: FileEffectsApp.transfer_text(transfer) })),
 				),
-				Html.p_s(v.map(|s| s.progress), [Engine.test_id("transfer-progress")]),
-				Html.p_s(v.map(|s| s.progress_sent), [Engine.test_id("transfer-result")]),
-				Html.button("Send panel", [], st.update(|s| { ..s, send_panel: !s.send_panel })),
+				Html.p({ attrs: [Engine.test_id("transfer-progress")] }, [Html.text(v.map(|s| s.progress))]),
+				Html.p({ attrs: [Engine.test_id("transfer-result")] }, [Html.text(v.map(|s| s.progress_sent))]),
+				Html.button({ on_click: st.update(|s| { ..s, send_panel: !s.send_panel }) }, ["Send panel"]),
 				Engine.when(
 					v.map(|s| s.send_panel),
 					|| Engine.element(
@@ -278,20 +278,20 @@ FileEffectsApp := [].{
 					),
 					|| Engine.text(""),
 				),
-				Html.p_s(v.map(|s| s.panel_sent), [Engine.test_id("panel-sent")]),
-				Html.button("Digest", [], st.update(|s| { ..s, digest: FileEffectsApp.pick_first(s.files, FileEffectsApp.whole) })),
-				Html.button("Digest tail", [], st.update(|s| { ..s, digest: FileEffectsApp.pick_first(s.files, FileEffectsApp.tail_of) })),
-				FileEffectsApp.operation(v.map(|s| s.digest), |f| f.sha256(), FileEffectsApp.digested, |r| Html.p_s(r.map(FileEffectsApp.show_op), [Engine.test_id("digest")])),
-				Html.button("Show", [], st.update(|s| { ..s, show: FileEffectsApp.pick_first(s.files, FileEffectsApp.whole) })),
-				Html.button("Hide", [], st.update(|s| { ..s, show: Skip })),
+				Html.p({ attrs: [Engine.test_id("panel-sent")] }, [Html.text(v.map(|s| s.panel_sent))]),
+				Html.button({ on_click: st.update(|s| { ..s, digest: FileEffectsApp.pick_first(s.files, FileEffectsApp.whole) }) }, ["Digest"]),
+				Html.button({ on_click: st.update(|s| { ..s, digest: FileEffectsApp.pick_first(s.files, FileEffectsApp.tail_of) }) }, ["Digest tail"]),
+				FileEffectsApp.operation(v.map(|s| s.digest), |f| f.sha256(), FileEffectsApp.digested, |r| Html.p({ attrs: [Engine.test_id("digest")] }, [Html.text(r.map(FileEffectsApp.show_op))])),
+				Html.button({ on_click: st.update(|s| { ..s, show: FileEffectsApp.pick_first(s.files, FileEffectsApp.whole) }) }, ["Show"]),
+				Html.button({ on_click: st.update(|s| { ..s, show: Skip }) }, ["Hide"]),
 				FileEffectsApp.operation(
 					v.map(|s| s.show),
 					|f| f.object_url(),
 					FileEffectsApp.shown_url,
 					|r| Html.div(
-						"preview",
+						{ class: "preview" },
 						[
-							Html.p_s(r.map(FileEffectsApp.url_state), [Engine.test_id("shown")]),
+							Html.p({ attrs: [Engine.test_id("shown")] }, [Html.text(r.map(FileEffectsApp.url_state))]),
 							Engine.element("a", [Engine.attr_presence("href", r.map(FileEffectsApp.url_of)), Engine.attr("title", ""), Engine.test_id("preview")], [Engine.text("preview")]),
 						],
 					),
@@ -301,6 +301,6 @@ FileEffectsApp := [].{
 	}
 
 	program : Engine.Program
-	program = Engine.program(|| Html.div("file-services", [Engine.state({ files: [], read: Skip, panel: Bool.False, send: Skip, send_panel: Bool.False, panel_sent: "nothing sent", progress: "none", progress_sent: "idle", progress_pick: Skip, digest: Skip, show: Skip }, |st| FileEffectsApp.view(st)), PickerApp.view({})]))
+	program = Engine.program(|| Html.div({ class: "file-services" }, [Engine.state({ files: [], read: Skip, panel: Bool.False, send: Skip, send_panel: Bool.False, panel_sent: "nothing sent", progress: "none", progress_sent: "idle", progress_pick: Skip, digest: Skip, show: Skip }, |st| FileEffectsApp.view(st)), PickerApp.view({})]))
 		.with_workers([PickerApp.copy_task.registration()])
 }

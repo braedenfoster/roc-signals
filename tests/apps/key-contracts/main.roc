@@ -28,16 +28,16 @@ case = |path| match path {
 	"/document-bound" => Engine.state(0.I64, |count| Engine.element("div", [], List.repeat({}, 33).map(|_| Engine.element("span", [Engine.on_document_key({ keymap: Engine.const(Engine.Keymap.every) }, count.update(|n| n + 1))], []))))
 	"/apply-noncontrol" => Engine.element("div", [Engine.ref("bad")], [Engine.watch(Engine.const({}), |_| [Engine.command(ApplyValue("bad"))], Engine.ignore({}))])
 	"/apply-without-value" => Engine.element("input", [Engine.ref("bad")], [Engine.watch(Engine.const({}), |_| [Engine.command(ApplyValue("bad"))], Engine.ignore({}))])
-	"/dialog-open" => Html.dialog("Controlled", { open: Engine.const(False), on_close: Engine.does([]) }, [Engine.attr("open", "")], [])
-	"/dialog-dynamic-open" => Html.dialog("Controlled", { open: Engine.const(False), on_close: Engine.does([]) }, [Engine.attr_s("oPeN", Engine.const(""))], [])
-	"/dialog-popover" => Html.dialog("Controlled", { open: Engine.const(False), on_close: Engine.does([]) }, [Engine.attr("popover", "auto")], [])
-	"/dialog-dynamic-popover" => Html.dialog("Controlled", { open: Engine.const(False), on_close: Engine.does([]) }, [Engine.attr_s("pOpOvEr", Engine.const("auto"))], [])
-	"/dialog-closedby" => Html.dialog("Controlled", { open: Engine.const(False), on_close: Engine.does([]) }, [Engine.attr("closedby", "any")], [])
-	"/dialog-dynamic-closedby" => Html.dialog("Controlled", { open: Engine.const(False), on_close: Engine.does([]) }, [Engine.attr_s("cLoSeDbY", Engine.const("any"))], [])
-	"/controlled-beforetoggle" => Html.dialog("Controlled", { open: Engine.const(False), on_close: Engine.does([]) }, [Engine.on("beforetoggle", Engine.does([]))], [])
-	"/popover-beforetoggle" => Html.popover("Controlled", { open: Engine.const(False), on_toggle: Engine.does([]) }, [Engine.on("beforetoggle", Engine.does([]))], [])
-	"/popover-duplicate" => Html.popover("Controlled", { open: Engine.const(False), on_toggle: Engine.does([]) }, [Engine.attr("POPOVER", "manual")], [])
-	"/popover-dynamic-popover" => Html.popover("Controlled", { open: Engine.const(False), on_toggle: Engine.does([]) }, [Engine.attr_s("popover", Engine.const("manual"))], [])
+	"/dialog-open" => Html.dialog({ label: "Controlled", open: Engine.const(False), on_close: Engine.does([]), attrs: [Engine.attr("open", "")] }, [])
+	"/dialog-dynamic-open" => Html.dialog({ label: "Controlled", open: Engine.const(False), on_close: Engine.does([]), attrs: [Engine.attr_s("oPeN", Engine.const(""))] }, [])
+	"/dialog-popover" => Html.dialog({ label: "Controlled", open: Engine.const(False), on_close: Engine.does([]), attrs: [Engine.attr("popover", "auto")] }, [])
+	"/dialog-dynamic-popover" => Html.dialog({ label: "Controlled", open: Engine.const(False), on_close: Engine.does([]), attrs: [Engine.attr_s("pOpOvEr", Engine.const("auto"))] }, [])
+	"/dialog-closedby" => Html.dialog({ label: "Controlled", open: Engine.const(False), on_close: Engine.does([]), attrs: [Engine.attr("closedby", "any")] }, [])
+	"/dialog-dynamic-closedby" => Html.dialog({ label: "Controlled", open: Engine.const(False), on_close: Engine.does([]), attrs: [Engine.attr_s("cLoSeDbY", Engine.const("any"))] }, [])
+	"/controlled-beforetoggle" => Html.dialog({ label: "Controlled", open: Engine.const(False), on_close: Engine.does([]), attrs: [Engine.on("beforetoggle", Engine.does([]))] }, [])
+	"/popover-beforetoggle" => Html.popover({ label: "Controlled", open: Engine.const(False), on_toggle: Engine.does([]), attrs: [Engine.on("beforetoggle", Engine.does([]))] }, [])
+	"/popover-duplicate" => Html.popover({ label: "Controlled", open: Engine.const(False), on_toggle: Engine.does([]), attrs: [Engine.attr("POPOVER", "manual")] }, [])
+	"/popover-dynamic-popover" => Html.popover({ label: "Controlled", open: Engine.const(False), on_toggle: Engine.does([]), attrs: [Engine.attr_s("popover", Engine.const("manual"))] }, [])
 	"/media-undeclared" => Engine.watch(Engine.const({}), |_| [Engine.media_changes("missing-media")], Engine.ignore({}))
 	"/table-order-same" =>
 		Engine.table_view(
@@ -47,7 +47,7 @@ case = |path| match path {
 				plan: |_| { keep: |_, _| Bool.True, sort: |_, _| 0.U64 },
 				window: Engine.const(Engine.every_row),
 			},
-			|_, row| Html.li([], [Engine.text_s(row.signal().map(U64.to_str))]),
+			|_, row| Html.li({}, [Engine.text_s(row.signal().map(U64.to_str))]),
 		)
 	"/signal-text-manual-arity" => {
 		join : Iter(Engine.Signal(Engine.StoreRoot(_), Str)) -> Engine.Signal(Engine.StoreRoot(_), Str)

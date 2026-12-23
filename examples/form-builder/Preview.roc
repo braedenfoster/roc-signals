@@ -88,8 +88,7 @@ Preview := [].{
 		ready = sums.map(Form.is_submittable)
 		submit = Engine.handle_by({ totals: sums, first: Preview.first_problem(props) }.Signal, |reading, _event| Preview.submitted(props, reading))
 		Html.section(
-			"Live preview",
-			"panel",
+			{ label: "Live preview", class: "panel" },
 			[
 				Engine.on_post(
 					props.ui.reveal.signal(),
@@ -97,57 +96,64 @@ Preview := [].{
 					Engine.ignore({}),
 				),
 				Html.div(
-					"panel-head",
+					{ class: "panel-head" },
 					[
-						Html.h2("Live preview", "panel-title"),
+						Html.h2({ class: "panel-title" }, ["Live preview"]),
 						Html.div(
-							"flex items-center gap-2",
+							{ class: "flex items-center gap-2" },
 							[
-								Html.p_s(ready.map(|ok| if (ok) "Ready to submit" else "Not ready"), [Engine.class_s(ready.map(|ok| if (ok) "badge badge-ok" else "badge badge-warn")), Engine.test_id("submittable-state")]),
-								Html.button("Clear preview answers", [Engine.attr("type", "button"), Engine.class("button-ghost")], Engine.does(Preview.cleared(props.answers))),
+								Html.p({ class: ready.map(|ok| if (ok) "badge badge-ok" else "badge badge-warn"), attrs: [Engine.test_id("submittable-state")] }, [Html.text(ready.map(|ok| if (ok) "Ready to submit" else "Not ready"))]),
+								Html.button({ class: "button-ghost", attrs: [Engine.attr("type", "button")], on_click: Engine.does(Preview.cleared(props.answers)) }, ["Clear preview answers"]),
 							],
 						),
 					],
 				),
 				Html.div(
-					"panel-body",
+					{ class: "panel-body" },
 					[
 						Html.form(
-							"Preview form",
-							[Engine.class("grid gap-4"), Html.on_submit(submit)],
+							{
+								label: "Preview form",
+								class: "grid gap-4",
+								on_submit: submit,
+							},
 							[
 								Engine.when(
 									Schema.has_fields(props.fields),
 									|| Schema.each_field(props.fields, |key, field| answer_row(props.answers, { key, field, attempted: props.ui.attempted.signal() })),
-									|| Html.div("empty-state", [Html.p_attrs("No fields yet. The generated form is empty.", [])]),
+									|| Html.div({ class: "empty-state" }, [Html.p({}, ["No fields yet. The generated form is empty."])]),
 								),
 								Html.div(
-									"flex justify-end border-t border-zinc-200 pt-4",
+									{ class: "flex justify-end border-t border-zinc-200 pt-4" },
 									[
-										Html.submit_button(
-											"Submit form",
-											[Engine.class("button-primary"), Engine.attr("style", "anchor-name:--preview-submit")],
+										Html.button(
+											{
+												type: Submit,
+												class: "button-primary",
+												attrs: [Engine.attr("style", "anchor-name:--preview-submit")],
+											},
+											["Submit form"],
 										),
 									],
 								),
 							],
 						),
 						Html.popover(
-							"Form problems",
 							{
+								label: "Form problems",
 								open: props.ui.problems_open.signal().map2(ready, |wanted, valid| wanted and !valid),
 								on_toggle: Engine.handle(|open| [props.ui.problems_open.set(open)]),
+								class: "panel max-w-sm p-4",
+								attrs: [
+									Engine.test_id("form-problems"),
+									Engine.attr("style", "position-anchor:--preview-submit;position-area:top;inset:auto;margin:0 0 0.5rem;position-try-fallbacks:flip-block"),
+								],
 							},
 							[
-								Engine.test_id("form-problems"),
-								Engine.class("panel max-w-sm p-4"),
-								Engine.attr("style", "position-anchor:--preview-submit;position-area:top;inset:auto;margin:0 0 0.5rem;position-try-fallbacks:flip-block"),
-							],
-							[
-								Html.h2("Review your answers", "panel-title"),
-								Html.p_s(
-									sums.map(|now| if (now.fields == 0) "Add a field before submitting." else "${now.problems.to_str()} problems need attention. Focus has moved to the first problem."),
-									[Engine.class("mt-2 text-sm")],
+								Html.h2({ class: "panel-title" }, ["Review your answers"]),
+								Html.p(
+									{ class: "mt-2 text-sm" },
+									[Html.text(sums.map(|now| if (now.fields == 0) "Add a field before submitting." else "${now.problems.to_str()} problems need attention. Focus has moved to the first problem."))],
 								),
 							],
 						),
@@ -177,45 +183,46 @@ answer_row = |answers, { key, field, attempted }| {
 	reference = Engine.ref_s(key.map(|number| "answer-${Form.id_of(number)}"))
 	text = answer.map(|now| now.text)
 	write_text = Engine.handle_by(key, |number, typed| Preview.answered_text(answers, { key: number, text: typed }))
-	Html.section_s(
-		named("Preview field"),
-		"field",
+	Html.section(
+		{ label: named("Preview field"), class: "field" },
 		[
-			Html.p_s(defined.map(|now| if (now.required) "${now.label} (required)" else now.label), [Engine.class("field-label"), Engine.test_id_s(key.map(|number| "preview-${Form.id_of(number)}-label"))]),
+			Html.p({ class: "field-label", attrs: [Engine.test_id_s(key.map(|number| "preview-${Form.id_of(number)}-label"))] }, [Html.text(defined.map(|now| if (now.required) "${now.label} (required)" else now.label))]),
 			Engine.when(
 				defined.map(|now| Form.is_checkbox(now.kind)),
 				|| Html.div(
-					"check-row",
+					{ class: "check-row" },
 					[
-						Html.checkbox(
-							named("Answer"),
-							answer.map(|now| now.flag),
-							[Engine.class("checkbox"), invalid, reference],
-							Engine.handle_by(key, |number, checked| Preview.answered_flag(answers, { key: number, flag: checked })),
-						),
+						Html.checkbox({
+							label: named("Answer"),
+							checked: answer.map(|now| now.flag),
+							on_change: Engine.handle_by(key, |number, checked| Preview.answered_flag(answers, { key: number, flag: checked })),
+							class: "checkbox",
+							attrs: [invalid, reference],
+						}),
 						Engine.text("Yes"),
 					],
 				),
 				|| Engine.when(
 					defined.map(|now| Form.is_select(now.kind)),
-					|| Html.select(
-						named("Answer"),
-						text,
-						defined.map(|now| Engine.Rows.distinct([""].concat(Form.options_of(now.options_text)), |option| option)),
-						{ key: |option| option, label: |option| if (option == "") "Choose..." else option },
-						[Engine.class("input"), invalid, reference],
-						Engine.handle_by(key, |number, picked| Preview.answered_choice(answers, { key: number, picked })),
-					),
-					|| Html.text_input(
-						named("Answer"),
-						"text",
-						text,
-						[Engine.class("input"), Engine.attr_s("placeholder", defined.map(|now| if (Form.is_number(now.kind)) "42" else "Ada Lovelace")), invalid, reference],
-						write_text,
-					),
+					|| Html.select({
+						label: named("Answer"),
+						value: text,
+						choices: defined.map(|now| Engine.Rows.distinct([""].concat(Form.options_of(now.options_text)), |option| option)),
+						option: { key: |option| option, label: |option| if (option == "") "Choose..." else option },
+						on_change: Engine.handle_by(key, |number, picked| Preview.answered_choice(answers, { key: number, picked })),
+						class: "input",
+						attrs: [invalid, reference],
+					}),
+					|| Html.input({
+						label: named("Answer"),
+						value: text,
+						on_input: write_text,
+						class: "input",
+						attrs: [Engine.attr_s("placeholder", defined.map(|now| if (Form.is_number(now.kind)) "42" else "Ada Lovelace")), invalid, reference],
+					}),
 				),
 			),
-			Html.p_s(resolved.map(Form.verdict_text), [Engine.class_s(resolved.map2(attempted, |row, tried| if (tried and row.error != "") "text-xs font-medium text-red-600" else Form.verdict_tone(row))), Engine.test_id_s(key.map(|number| "preview-${Form.id_of(number)}-verdict"))]),
+			Html.p({ class: resolved.map2(attempted, |row, tried| if (tried and row.error != "") "text-xs font-medium text-red-600" else Form.verdict_tone(row)), attrs: [Engine.test_id_s(key.map(|number| "preview-${Form.id_of(number)}-verdict"))] }, [Html.text(resolved.map(Form.verdict_text))]),
 		],
 	)
 }

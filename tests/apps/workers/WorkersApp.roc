@@ -159,17 +159,17 @@ WorkersApp := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"workers",
+			{ class: "workers" },
 			[
-				Html.button("Upper", [], st.update(|s| { ..s, upper: s.upper + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, upper: s.upper + 1 }) }, ["Upper"]),
 				Engine.watch_changes(v.map(|s| s.upper), |n| [WorkersApp.job(WorkersApp.upper, "job ${n.to_str()}".to_utf8())], WorkersApp.logs_of(st, "upper")),
-				Html.button("Batch", [], st.update(|s| { ..s, batch: s.batch + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, batch: s.batch + 1 }) }, ["Batch"]),
 				Engine.watch_changes(
 					v.map(|s| s.batch),
 					|n| [1.U64, 2, 3, 4].map(|i| WorkersApp.job(WorkersApp.upper, "b${n.to_str()}-${i.to_str()}".to_utf8())),
 					WorkersApp.logs_of(st, "batch"),
 				),
-				Html.button("Panel", [], st.update(|s| { ..s, panel: !s.panel })),
+				Html.button({ on_click: st.update(|s| { ..s, panel: !s.panel }) }, ["Panel"]),
 				Engine.when(
 					v.map(|s| s.panel),
 					|| Engine.element(
@@ -182,24 +182,24 @@ WorkersApp := [].{
 					),
 					|| Engine.text(""),
 				),
-				Html.text_input(Engine.const("Rounds"), "text", v.map(|s| s.rounds), [], st.set_value(|s, t| { ..s, rounds: t })),
+				Html.input({ label: "Rounds", value: v.map(|s| s.rounds), on_input: st.set_value(|s, t| { ..s, rounds: t }) }),
 				# Each press posts the rounds it was made with, so editing
 				# "Rounds" alone issues nothing and pressing twice runs twice.
-				Html.button("Spin", [], st.update(|s| { ..s, spin: s.spin.post(s.rounds) })),
+				Html.button({ on_click: st.update(|s| { ..s, spin: s.spin.post(s.rounds) }) }, ["Spin"]),
 				Engine.on_post(v.map(|s| s.spin), |rounds| [WorkersApp.job(WorkersApp.spin, rounds.to_utf8())], WorkersApp.logs_of(st, "spin")),
-				Html.button("Slow", [], st.update(|s| { ..s, slow: s.slow.post(s.rounds) })),
+				Html.button({ on_click: st.update(|s| { ..s, slow: s.slow.post(s.rounds) }) }, ["Slow"]),
 				Engine.on_post(v.map(|s| s.slow), |rounds| [WorkersApp.job(WorkersApp.slow, rounds.to_utf8())], WorkersApp.logs_of(st, "slow")),
-				Html.button("Crash", [], st.update(|s| { ..s, crashes: s.crashes + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, crashes: s.crashes + 1 }) }, ["Crash"]),
 				Engine.watch_changes(v.map(|s| s.crashes), |_| [WorkersApp.job(WorkersApp.crasher, [])], WorkersApp.logs_of(st, "crash")),
-				Html.button("Tail", [], st.update(|s| { ..s, tails: s.tails + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, tails: s.tails + 1 }) }, ["Tail"]),
 				Engine.watch_changes(v.map(|s| s.tails), |n| [WorkersApp.job(WorkersApp.tail, "xtail ${n.to_str()}".to_utf8())], WorkersApp.logs_of(st, "tail")),
-				Html.button("Missing", [], st.update(|s| { ..s, missing: s.missing + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, missing: s.missing + 1 }) }, ["Missing"]),
 				Engine.watch_changes(v.map(|s| s.missing), |_| [WorkersApp.job(WorkersApp.missing, [])], WorkersApp.logs_of(st, "missing")),
-				Html.button("Grow", [], st.update(|s| { ..s, grows: s.grows + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, grows: s.grows + 1 }) }, ["Grow"]),
 				Engine.watch_changes(v.map(|s| s.grows), |_| [WorkersApp.job(WorkersApp.grow, "16777216".to_utf8())], WorkersApp.logs_of(st, "grow")),
-				Html.button("Deep", [], st.update(|s| { ..s, deeps: s.deeps + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, deeps: s.deeps + 1 }) }, ["Deep"]),
 				Engine.watch_changes(v.map(|s| s.deeps), |_| [WorkersApp.deep.ask(600)], WorkersApp.logs(st, "deep", |r| WorkersApp.described(r, |_| "chain"))),
-				Html.p_s(v.map(|s| Str.join_with(s.log, "|")), [Engine.test_id("log")]),
+				Html.p({ attrs: [Engine.test_id("log")] }, [Html.text(v.map(|s| Str.join_with(s.log, "|")))]),
 			],
 		)
 	}

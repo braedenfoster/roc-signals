@@ -171,18 +171,17 @@ panel = |live, { visible, seed }| {
 	lv = live.signal()
 	following = visible.map2(lv, |showing, l| showing and l.visible and l.mode == Following)
 	Html.section(
-		"Live latency",
-		Parts.panel_class,
+		{ label: "Live latency", class: Engine.const(Parts.panel_class) },
 		[
 			Html.div(
-				"flex flex-wrap items-baseline justify-between gap-2",
+				{ class: "flex flex-wrap items-baseline justify-between gap-2" },
 				[
-					Html.h2("Live p95 latency", "panel-title"),
-					Html.p_s(lv.map(Live.status_text), [Engine.class("hint"), Engine.test_id("live-status")]),
+					Html.h2({ class: "panel-title" }, ["Live p95 latency"]),
+					Html.p({ class: "hint", attrs: [Engine.test_id("live-status")] }, [Html.text(lv.map(Live.status_text))]),
 				],
 			),
 			Html.div(
-				"stat-grid",
+				{ class: "stat-grid" },
 				[
 					Parts.metric("live-api-p95", "API p95 now", lv.map(Live.latest_api_text)),
 					Parts.metric("live-received", "Readings received", lv.map(|l| l.received.to_str())),
@@ -203,18 +202,18 @@ panel = |live, { visible, seed }| {
 				}),
 			),
 			Html.div(
-				"toolbar",
+				{ class: "toolbar" },
 				[
 					Engine.when(
 						lv.map(|l| l.mode == Following),
-						|| Html.button("Pause the feed", [Engine.class("button-ghost")], live.update(Live.toggle_mode)),
-						|| Html.button("Resume the feed", [Engine.class("button-primary")], live.update(Live.toggle_mode)),
+						|| Html.button({ class: "button-ghost", on_click: live.update(Live.toggle_mode) }, ["Pause the feed"]),
+						|| Html.button({ class: "button-primary", on_click: live.update(Live.toggle_mode) }, ["Resume the feed"]),
 					),
-					Html.button("Drop the connection", [Engine.class("button-ghost")], live.update(Live.drop_connection)),
+					Html.button({ class: "button-ghost", on_click: live.update(Live.drop_connection) }, ["Drop the connection"]),
 					Engine.when(
 						lv.map(Live.has_ended),
-						|| Html.button("Reconnect", [Engine.class("button-primary")], live.update(Live.reconnect)),
-						|| Html.div("hidden", []),
+						|| Html.button({ class: "button-primary", on_click: live.update(Live.reconnect) }, ["Reconnect"]),
+						|| Html.div({ class: "hidden" }, []),
 					),
 				],
 			),
@@ -224,7 +223,7 @@ panel = |live, { visible, seed }| {
 			Engine.when(
 				following,
 				|| Html.div(
-					"hidden",
+					{ class: "hidden" },
 					[
 						Engine.when(
 							lv.map(
@@ -238,7 +237,7 @@ panel = |live, { visible, seed }| {
 								|issue| [Latency.ports.readings.ask({ seed: Latency.seed, after: issue.after })],
 								live.on_result(|l, _, res| Live.receive(l, res)),
 							),
-							|| Html.div("hidden", []),
+							|| Html.div({ class: "hidden" }, []),
 						),
 						Engine.when(
 							lv.map(
@@ -257,7 +256,7 @@ panel = |live, { visible, seed }| {
 								|ms| [Engine.timer(ms)],
 								live.on_result(|l, _, res| Live.retried(l, res)),
 							),
-							|| Html.div("hidden", []),
+							|| Html.div({ class: "hidden" }, []),
 						),
 						Engine.when(
 							lv.map(
@@ -267,11 +266,11 @@ panel = |live, { visible, seed }| {
 								},
 							),
 							|| Engine.watch(Engine.const(Live.redraw_ms), |ms| [Engine.interval(ms)], live.on_result(|l, _, _| Live.draw(l))),
-							|| Html.div("hidden", []),
+							|| Html.div({ class: "hidden" }, []),
 						),
 					],
 				),
-				|| Html.div("hidden", []),
+				|| Html.div({ class: "hidden" }, []),
 			),
 			Engine.on_post(lv.map(|l| l.outage), |cut| [Engine.command(Latency.ports.drop.send(cut))], Engine.ignore({})),
 			Engine.watch_changes(seed, |_| [Engine.again({})], live.on_result(|l, value, _| { ..l, rng: value.to_u64_wrap().bitwise_xor(value.shr_zf_wrap(64).to_u64_wrap()) })),
