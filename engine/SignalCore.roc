@@ -63,6 +63,16 @@ SignalCore := [].{
 		to_text_signal : Value(ctx, a) -> Value(ctx, Str)
 			where [a.to_str : a -> Str]
 		to_text_signal = |signal| signal.map(|value| value.to_str())
+
+		## Use a signal's user-facing text as a hole of an interpolated literal
+		## among an element's children. Interpolation calls this; app code
+		## rarely needs to.
+		to_text_part : Value(ctx, a) -> Core.TextPart(ctx)
+			where [a.to_str : a -> Str]
+		to_text_part = |signal| match signal {
+			Fixed(value) => Core.fixed_text(value.to_str())
+			Varies(value) => Core.varying_text(value.map(|current| current.to_str()))
+		}
 	}
 
 	## Keep constants distinct from a varying reader with an empty read set.

@@ -26,14 +26,12 @@ ClassCheck := [].{
 	run! = |root| {
 		css = Path.read_utf8!(Path.utf8("${root}/www/static/signals.css"))?
 		known = ClassCheck.selectors(css)
-		html = Path.read_utf8!(Path.utf8("${root}/platform/Html.roc"))?
-		checked = ClassCheck.constructors_of(html) ? |line| UnreadableClassParameter("platform/Html.roc:${line.to_str()}: passes a class to Engine.class from a definition the class check cannot read; write it as `name = |params| ...` on one line")
 		var $problems = []
 		var $literals = 0
 		var $tokens = 0
 		for path in SpecSuite.files_under!("${root}/examples", ".roc")? {
 			source = Path.read_utf8!(Path.utf8(path))?
-			scanned = ClassCheck.analyze(checked, source) ? |line| InvalidClassSource("${path}:${line.to_str()}: cannot parse Roc class positions")
+			scanned = ClassCheck.analyze(source) ? |line| InvalidClassSource("${path}:${line.to_str()}: cannot parse Roc class positions")
 			$literals = $literals + scanned.literals
 			$tokens = $tokens + scanned.uses.len()
 			for use in ClassCheck.missing(known, scanned.uses) {
@@ -243,49 +241,13 @@ ClassCheck := [].{
 	## Only literal arguments at documented class positions are inspected.
 	## An interpolation's adjacent partial word is dynamic; complete static
 	## words on either side still require stylesheet definitions.
-	uses : List(Constructor), Str -> Try(List(Use), U64)
-	uses = |checked, source| ClassCheck.analyze(checked, source).map_ok(|scanned| scanned.uses)
-
-	## A function whose argument at `position` (1 for the first) is a class.
-	Constructor : { name : Str, position : U64 }
-
-	## The functions whose class arguments are checked: `Engine.class`, and
-	## every function of `platform/Html.roc` that passes one of its own
-	## parameters to `Engine.class`, found in that module's source so that a
-	## constructor added later is checked with no other edit. A line that
-	## calls `Engine.class` outside a one-line `name = |params| ...`
-	## definition, or with something other than a parameter, is the error,
-	## with its line, rather than a constructor left unchecked.
-	constructors_of : Str -> Try(List(Constructor), U64)
-	constructors_of = |html| {
-		var $out = [{ name: "Engine.class", position: 1 }]
-		var $line = 0.U64
-		for source_line in html.split_on("\n") {
-			$line = $line + 1
-			if source_line.contains("Engine.class(") {
-				found = match source_line.trim().split_on(" = |") {
-					[name, rest] =>
-						match rest.split_on("|") {
-							[params, .. as body] => {
-								names = params.split_on(",").map(|param| param.trim())
-								argument = (Str.join_with(body, "|").split_on("Engine.class(").get(1) ?? "").split_on(")").first() ?? ""
-								names.find_first_index(|param| param == argument.trim()).map_ok(|index| { name: "Html.${name}", position: index.to_u64() + 1 })
-							}
-							_ => Err(NotFound)
-						}
-					_ => Err(NotFound)
-				}
-				line = $line
-				$out = $out.append(found ? |_| line)
-			}
-		}
-		Ok($out)
-	}
+	uses : Str -> Try(List(Use), U64)
+	uses = |source| ClassCheck.analyze(source).map_ok(|scanned| scanned.uses)
 
 	## Parse every example before counting literals, retaining byte-to-line
 	## positions once for diagnostics. A syntax diagnostic fails the check.
-	analyze : List(Constructor), Str -> Try({ uses : List(Use), literals : U64 }, U64)
-	analyze = |constructors, source| {
+	analyze : Str -> Try({ uses : List(Use), literals : U64 }, U64)
+	analyze = |source| {
 		parsed = RocSyntax.parse_str(source, {})
 		var $line = 1.U64
 		var $lines = []
@@ -308,7 +270,7 @@ ClassCheck := [].{
 		var $uses = []
 		var $literals = 0
 		for node in parsed.nodes.keep_if(|node| node.kind == Call or node.kind == RecordField) {
-			found = if (node.kind == Call) ClassCheck.class_literal(constructors, parsed, node) else ClassCheck.class_field(parsed, node)
+			found = if (node.kind == Call) ClassCheck.class_literal(parsed, node) else ClassCheck.class_field(parsed, node)
 			match found {
 				Ok(literal) => {
 					$literals = $literals + 1
@@ -511,25 +473,24 @@ ClassCheck := [].{
 		$uses
 	}
 
-	## Select the literal at each constructor’s class argument. A dynamic
+	## Select the literal given to `Engine.class` or `Engine.class_s`. A dynamic
 	## expression remains outside the static class check.
-	class_literal : List(Constructor), RocSyntax.Parsed, RocSyntax.Node -> Try(RocSyntax.Node, [NotClassLiteral])
-	class_literal = |constructors, parsed, call| {
-		args = ClassCheck.children(parsed, call)
-		function = args.first() ?? return Err(NotClassLiteral)
-		name = ClassCheck.function_name(parsed, function)
-		position = match constructors.find_first(|c| c.name == name) {
-			Ok(c) => c.position
-			Err(_) => return Err(NotClassLiteral)
-		}
-		ClassCheck.string_literal(parsed, args.get(position) ?? return Err(NotClassLiteral))
+	class_literal : RocSyntax.Parsed, RocSyntax.Node -> Try(RocSyntax.Node, [NotClassLiteral])
+	class_literal = |parsed, call| match ClassCheck.children(parsed, call) {
+		[function, argument, ..] if ["Engine.class", "Engine.class_s"].contains(ClassCheck.function_name(parsed, function)) => ClassCheck.string_literal(parsed, argument)
+		_ => Err(NotClassLiteral)
 	}
 
 	## Select the literal given to a record field named `class`, which is how
-	## an app's props carry a class to the function that draws it.
+	## an `Html` element or an app's own props take a class. A literal with
+	## plain text holes reaches the field through `Engine.const`.
 	class_field : RocSyntax.Parsed, RocSyntax.Node -> Try(RocSyntax.Node, [NotClassLiteral])
 	class_field = |parsed, field| match ClassCheck.children(parsed, field) {
-		[name, value] if ClassCheck.text(parsed, name) == "class" => ClassCheck.string_literal(parsed, value)
+		[name, value] if ClassCheck.text(parsed, name) == "class" =>
+			match ClassCheck.children(parsed, value) {
+				[function, argument] if value.kind == Call and ClassCheck.function_name(parsed, function) == "Engine.const" => ClassCheck.string_literal(parsed, argument)
+				_ => ClassCheck.string_literal(parsed, value)
+			}
 		_ => Err(NotClassLiteral)
 	}
 
@@ -595,40 +556,11 @@ ClassCheck := [].{
 	}
 }
 
-## Lines of `platform/Html.roc` as they are written, for the tests.
-sample_html : Str
-sample_html =
-	\\	div = |cls, kids| Engine.element("div", [Engine.class(cls)], kids)
-	\\	section = |name, cls, kids| Engine.element("section", [Engine.attr("aria-label", name), Engine.class(cls)], kids)
-	\\	section_s = |name, cls, kids| Engine.element("section", [Engine.attr_s("aria-label", name), Engine.class(cls)], kids)
-	\\	h1 = |t, cls| Engine.element("h1", [Engine.class(cls)], [Engine.text(t)])
-	\\	h2 = |t, cls| Engine.element("h2", [Engine.class(cls)], [Engine.text(t)])
-	\\	p = |t, cls| Engine.element("p", [Engine.class(cls)], [Engine.text(t)])
-	\\	icon_button = |glyph, name, attrs, h| Engine.element("button", [Engine.attr_s("aria-label", name), Engine.attr("type", "button")].concat(attrs).append(Engine.on_click(h)), [Engine.text(glyph)])
-	\\	div_s = |cls, kids| Engine.element("div", [Engine.class_s(cls)], kids)
-	\\	h3 = |t, cls| Engine.element("h3", [Engine.class(cls)], [Engine.text(t)])
-
-## The class words of a source, with the constructors of `sample_html`.
-sample_uses : Str -> Try(List(ClassCheck.Use), U64)
-sample_uses = |source| ClassCheck.uses(ClassCheck.constructors_of(sample_html) ?? [], source)
-
-## Every function of the module that passes a parameter to `Engine.class` is
-## a constructor at that parameter's place; one passing a signal to
-## `Engine.class_s` is not.
-expect ClassCheck.constructors_of(sample_html) == Ok([{ name: "Engine.class", position: 1 }, { name: "Html.div", position: 1 }, { name: "Html.section", position: 2 }, { name: "Html.section_s", position: 2 }, { name: "Html.h1", position: 2 }, { name: "Html.h2", position: 2 }, { name: "Html.p", position: 2 }, { name: "Html.h3", position: 2 }])
-
-## A class passed from a definition the check cannot read is an error at its
-## line, never a constructor left out.
-expect [
-	ClassCheck.constructors_of("\tbox = |cls| Engine.element(\"div\", [Engine.class(\"fixed\")], [])\n"),
-	ClassCheck.constructors_of("\n\tbox = |cls|\n\t\tEngine.element(\"div\", [Engine.class(cls)], [])\n"),
-] == [Err(1), Err(3)]
-
-## A literal in a record field named `class` is checked, as an app's props
-## carry it; other fields and dynamic values are not.
+## A literal in a record field named `class` is checked, bare or through
+## `Engine.const`; other fields and dynamic values are not.
 expect {
-	source = "props = { label: \"Open\", class: \"button button-sm\", style: \"wide\" }\nother = { class: (\"tall\"), title: \"x\" }\ndynamic = { class: chosen }\n"
-	sample_uses(source)? == [{ name: "button", line: 1 }, { name: "button-sm", line: 1 }, { name: "tall", line: 2 }]
+	source = "props = { label: \"Open\", class: \"button button-sm\", style: \"wide\" }\nother = { class: (\"tall\"), title: \"x\" }\ndynamic = { class: chosen }\nheld = { class: Engine.const(\"card \${tone}\") }\n"
+	ClassCheck.uses(source)? == [{ name: "button", line: 1 }, { name: "button-sm", line: 1 }, { name: "tall", line: 2 }, { name: "card", line: 4 }]
 }
 
 ## CSS selector names decode every escape spelling, including supplementary
@@ -666,9 +598,9 @@ expect {
 ## The parser selects actual class arguments, never text content, comments,
 ## other attributes, function names inside strings or dynamic producers.
 expect {
-	source = "value = Html.div(\"outer\", [Html.p(\"prose is not a class\", \"small\"), Html.h1(\"heading\", \"title\"), Html.h2(\"heading\", \"title\"), Html.h3(\"heading\", \"title\"), Html.section(\"Region\", \"region\", []), Html.section_s(name, \"region\", []), Html.icon_button(\"↑\", name, [Engine.class(\"button\")], handler), Engine.class((\"direct\")), Engine.class(producer()), Engine.attr(\"title\", \"not-a-class\"), Engine.text(\"Engine.class(\\\"fake\\\")\")])\n# Engine.class(\"comment\")\n"
-	uses = sample_uses(source)?
-	uses.map(|use| use.name).sort_with(|a, b| SpecSuite.compare_str(a, b)) == ["button", "direct", "outer", "region", "region", "small", "title", "title", "title"]
+	source = "value = Html.div({ class: \"outer\" }, [Html.p({ class: \"small\" }, [\"prose is not a class\"]), Html.section({ label: \"Region\", class: \"region\" }, []), Html.button({ attrs: [Engine.class(\"button\")], on_click: handler }, [\"↑\"]), Engine.class((\"direct\")), Engine.class_s(\"follows\"), Engine.class(producer()), Engine.attr(\"title\", \"not-a-class\"), Engine.text(\"Engine.class(\\\"fake\\\")\")])\n# Engine.class(\"comment\")\n"
+	uses = ClassCheck.uses(source)?
+	uses.map(|use| use.name).sort_with(|a, b| SpecSuite.compare_str(a, b)) == ["button", "direct", "follows", "outer", "region", "small"]
 }
 
 ## Interpolation preserves complete static words, including escaped Unicode
@@ -676,14 +608,14 @@ expect {
 ## adjacent to dynamic text are fixed classes.
 expect {
 	source = "value = Engine.class(\"bg-\${color}-500\\ttext-sm \${extra} font-bold\\n\\u(00e9)clair\\u(000c)end\")\n"
-	sample_uses(source)?.map(|use| use.name) == ["text-sm", "font-bold", "éclair", "end"]
+	ClassCheck.uses(source)?.map(|use| use.name) == ["text-sm", "font-bold", "éclair", "end"]
 }
 
 ## Source lines refer to original bytes even when decoded escapes change
 ## lengths or create whitespace. Malformed Roc is refused rather than skipped.
 expect {
-	uses = sample_uses("# café\nvalue = Html.div(\n  \"ok\\nmissing\",\n  [],\n)\n")?
-	uses == [{ name: "ok", line: 3 }, { name: "missing", line: 3 }] and sample_uses("# café\nvalue = Engine.class(\"unfinished") == Err(2)
+	uses = ClassCheck.uses("# café\nvalue = Html.div(\n  { class: \"ok\\nmissing\" },\n  [],\n)\n")?
+	uses == [{ name: "ok", line: 3 }, { name: "missing", line: 3 }] and ClassCheck.uses("# café\nvalue = Engine.class(\"unfinished") == Err(2)
 }
 
 ## Missing words are diagnosed after CSS and Roc escape decoding agree.
@@ -691,7 +623,7 @@ expect {
 ## remain part of a class name under HTML's class-token whitespace rules.
 expect {
 	known = ClassCheck.selectors(".hover\\:red{} .\\e9 clair{} .x\\a0 y{} .\\0 {}")
-	uses = sample_uses("# heading\nvalue = Engine.class(\"hover:red \\u(00e9)clair x\\u(00a0)y missing \\u(0000)\")\n")?
+	uses = ClassCheck.uses("# heading\nvalue = Engine.class(\"hover:red \\u(00e9)clair x\\u(00a0)y missing \\u(0000)\")\n")?
 	ClassCheck.missing(known, uses) == [{ name: "missing", line: 2 }, { name: "\u(0000)", line: 2 }]
 }
 
@@ -699,35 +631,35 @@ expect {
 ## complete static word after an interpolation on the previous line is checked.
 expect {
 	source = "value = Engine.class(\n  \\\\head \${dynamic}\n  \\\\tail\n)\n"
-	sample_uses(source)?.map(|use| use.name) == ["head", "tail"]
+	ClassCheck.uses(source)?.map(|use| use.name) == ["head", "tail"]
 }
 
 ## Multiline strings preserve literal backslashes. A spelling that looks
 ## like a quoted-string escape remains one class word, not a newline.
 expect {
 	source = "value = Engine.class(\n  \\\\literal\\nname\n)\n"
-	sample_uses(source)? == [{ name: "literal\\nname", line: 2 }]
+	ClassCheck.uses(source)? == [{ name: "literal\\nname", line: 2 }]
 }
 
 ## Explicit HTML/SVG annotations and literal suffixes inspect fixed class
 ## attributes, including nested elements beside live text and class holes.
 expect {
 	source = "html : Html.Markup(ctx)\nhtml = \"<div class='known missing'><span class='inner'>\${count}</span><i class='\${chosen}'></i></div>\"\nsvg : Svg.Markup(ctx)\nsvg = \"<svg class='icon'><g class='shape'></g></svg>\"\nsuffix = \"<p class='suffix'></p>\".Html.Markup"
-	sample_uses(source) == Ok([{ name: "known", line: 2 }, { name: "missing", line: 2 }, { name: "inner", line: 2 }, { name: "icon", line: 4 }, { name: "shape", line: 4 }, { name: "suffix", line: 5 }])
+	ClassCheck.uses(source) == Ok([{ name: "known", line: 2 }, { name: "missing", line: 2 }, { name: "inner", line: 2 }, { name: "icon", line: 4 }, { name: "shape", line: 4 }, { name: "suffix", line: 5 }])
 }
 
 ## Roc escapes and markup references decode before class tokenization,
 ## retaining the original authored line for every token.
 expect {
 	source = "view : Html.Markup(ctx)\nview = \"<div class='one&#32;two\\nthree\\u(20)four'></div>\"\n"
-	sample_uses(source) == Ok([{ name: "one", line: 2 }, { name: "two", line: 2 }, { name: "three", line: 2 }, { name: "four", line: 2 }])
+	ClassCheck.uses(source) == Ok([{ name: "one", line: 2 }, { name: "two", line: 2 }, { name: "three", line: 2 }, { name: "four", line: 2 }])
 }
 
 ## Raw multiline markup retains each class's actual source line. Static
 ## classes beside an interpolation remain checked; a whole class hole does not.
 expect {
 	source = "view : Html.Markup(ctx)\nview =\n    \\\\<div class=\"first\n    \\\\second&#x20;third\"><span class=\"last\">\${count}</span></div>\n"
-	sample_uses(source) == Ok([{ name: "first", line: 3 }, { name: "second", line: 4 }, { name: "third", line: 4 }, { name: "last", line: 4 }])
+	ClassCheck.uses(source) == Ok([{ name: "first", line: 3 }, { name: "second", line: 4 }, { name: "third", line: 4 }, { name: "last", line: 4 }])
 }
 
 ## Prose, unrelated attributes, comments and another scope's identically
@@ -743,20 +675,20 @@ expect {
 		\\    view = "<div class='ordinary-too'></div>"
 		\\    view
 		\\}
-	sample_uses(source) == Ok([])
+	ClassCheck.uses(source) == Ok([])
 }
 
 ## The post-Tailwind comparison rejects a missing markup class at its
 ## authored line and succeeds when the stylesheet defines that class.
 expect {
 	source = "view : Svg.Markup(ctx)\nview =\n  \\\\<svg class=\"known\">\n  \\\\  <g class=\"missing\"></g>\n  \\\\</svg>\n"
-	uses = sample_uses(source)?
+	uses = ClassCheck.uses(source)?
 	ClassCheck.missing(ClassCheck.selectors(".known {}"), uses) == [{ name: "missing", line: 4 }] and ClassCheck.missing(ClassCheck.selectors(".known {} .missing {}"), uses) == []
 }
 
 ## First-class static content participates in the same source-position class
 ## check; computed escaped text and lookalike prose do not become markup.
 expect {
-	source = "fixed : Html.Static\nfixed = \"<p class='named'></p>\"\ninline = Html.placeholder({}, \"<p class='direct'></p>\", || body)\nsuffix = \"<p class='suffixed'></p>\".Html.Static\ntext = Html.Static.text(\"<p class='prose'></p>\")"
-	sample_uses(source) == Ok([{ name: "named", line: 2 }, { name: "direct", line: 3 }, { name: "suffixed", line: 4 }])
+	source = "fixed : Html.Static\nfixed = \"<p class='named'></p>\"\ninline = Html.placeholder({}, \"<p class='direct'></p>\", || body)\nsuffix = \"<p class='suffixed'></p>\".Html.Static\ntext = Html.Static.from_text(\"<p class='prose'></p>\")"
+	ClassCheck.uses(source) == Ok([{ name: "named", line: 2 }, { name: "direct", line: 3 }, { name: "suffixed", line: 4 }])
 }

@@ -14,7 +14,7 @@ StartupBuild := [].{
 			|state| {
 				label = if (route == 0) "home" else "tasks"
 				Html.div(
-					"startup-build",
+					{ class: "startup-build" },
 					[
 						Engine.element("span", [Engine.test_id("retained"), Engine.attr("title", "app.wasm")], [Engine.text("retained ${label}")]),
 						Engine.watch(
@@ -29,9 +29,9 @@ StartupBuild := [].{
 							),
 						),
 						Engine.when(state.signal().map(|current| current.ready), || Engine.element("p", [Engine.test_id("phase")], [Engine.text("active ${label}")]), || Engine.element("p", [Engine.test_id("phase")], [Engine.text("cold ${label}")])),
-						Html.p_s(state.signal().map(|current| if (current.refused) "refused" else "waiting"), [Engine.test_id("refusal")]),
-						Html.span_s("${state.signal().map(|current| current.count)}", [Engine.test_id("count")]),
-						Html.button("+", [Html.aria_label("Increment")], state.update(|current| { ..current, count: current.count + 1 })),
+						Html.p({ attrs: [Engine.test_id("refusal")] }, [Html.text(state.signal().map(|current| if (current.refused) "refused" else "waiting"))]),
+						Html.span({ attrs: [Engine.test_id("count")] }, ["${state.signal().map(|current| current.count)}"]),
+						Html.button({ label: "Increment", on_click: state.update(|current| { ..current, count: current.count + 1 }) }, ["+"]),
 					],
 				)
 			},

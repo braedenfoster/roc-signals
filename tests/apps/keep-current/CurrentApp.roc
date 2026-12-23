@@ -51,10 +51,10 @@ CurrentApp := [].{
 	local_view = |_| Engine.state(
 		1.U64,
 		|local| Html.div(
-			"",
+			{},
 			[
-				Html.button("Advance local", [], local.update(|n| n + 1)),
-				Html.p_s(local.signal().map(|n| n.to_str()), [Engine.test_id("local-value")]),
+				Html.button({ on_click: local.update(|n| n + 1) }, ["Advance local"]),
+				Html.p({ attrs: [Engine.test_id("local-value")] }, [Html.text(local.signal().map(|n| n.to_str()))]),
 				Engine.keep_current(local.signal(), |value| [Engine.http_body({ url: "/current/local/${value.to_str()}" })], local.on_result(CurrentApp.local_answered)),
 			],
 		),
@@ -64,19 +64,19 @@ CurrentApp := [].{
 	view = |state| {
 		value = state.signal()
 		Html.div(
-			"",
+			{},
 			[
-				Html.text_input(Engine.const("Question"), "text", value.map(|s| s.question), [], state.set_value(|s, text| { ..s, question: text })),
-				Html.checkbox(Engine.const("Shown"), value.map(|s| s.shown), [], state.set_value(|s, shown| { ..s, shown })),
-				Html.checkbox(Engine.const("Two requests"), value.map(|s| s.multiple), [], state.set_value(|s, multiple| { ..s, multiple })),
-				Html.button("Hide and choose B", [], state.update(|s| { ..s, shown: False, question: "B" })),
-				Html.button("Open local", [], state.update(|s| { ..s, local: True })),
-				Html.button("Close local", [], state.update(|s| { ..s, local: False })),
-				Html.button("Reset", [], state.update(|_| CurrentApp.initial)),
-				Html.p_s(value.map(|s| if (s.shown) "shown" else "hidden"), [Engine.test_id("site-status")]),
-				Html.p_s(value.map(|s| if (s.local) "open" else "closed"), [Engine.test_id("local-status")]),
-				Html.p_s(value.map(|s| if (s.answers.is_empty()) "no results" else Str.join_with(s.answers, "|")), [Engine.test_id("answers")]),
-				Html.p_s(value.map(|s| s.progress), [Engine.test_id("progress")]),
+				Html.input({ label: "Question", value: value.map(|s| s.question), on_input: state.set_value(|s, text| { ..s, question: text }) }),
+				Html.checkbox({ label: "Shown", checked: value.map(|s| s.shown), on_change: state.set_value(|s, shown| { ..s, shown }) }),
+				Html.checkbox({ label: "Two requests", checked: value.map(|s| s.multiple), on_change: state.set_value(|s, multiple| { ..s, multiple }) }),
+				Html.button({ on_click: state.update(|s| { ..s, shown: False, question: "B" }) }, ["Hide and choose B"]),
+				Html.button({ on_click: state.update(|s| { ..s, local: True }) }, ["Open local"]),
+				Html.button({ on_click: state.update(|s| { ..s, local: False }) }, ["Close local"]),
+				Html.button({ on_click: state.update(|_| CurrentApp.initial) }, ["Reset"]),
+				Html.p({ attrs: [Engine.test_id("site-status")] }, [Html.text(value.map(|s| if (s.shown) "shown" else "hidden"))]),
+				Html.p({ attrs: [Engine.test_id("local-status")] }, [Html.text(value.map(|s| if (s.local) "open" else "closed"))]),
+				Html.p({ attrs: [Engine.test_id("answers")] }, [Html.text(value.map(|s| if (s.answers.is_empty()) "no results" else Str.join_with(s.answers, "|")))]),
+				Html.p({ attrs: [Engine.test_id("progress")] }, [Html.text(value.map(|s| s.progress))]),
 				Engine.when(
 					value.map(|s| s.shown),
 					|| Engine.keep_current(

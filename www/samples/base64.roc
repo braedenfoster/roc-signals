@@ -17,7 +17,7 @@ read_envelope = |stored| Base64.decode(stored)
 # endregion codec
 
 main : Engine.Program
-main = Engine.program(|| Html.p(saved_envelope, ""))
+main = Engine.program(|| Html.p({}, [Engine.text(saved_envelope)]))
 
 ## The persisted text round-trips to the exact binary envelope.
 expect read_envelope(saved_envelope)? == [0, 255, 128, 1]

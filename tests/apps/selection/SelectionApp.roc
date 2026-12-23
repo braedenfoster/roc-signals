@@ -75,11 +75,11 @@ SelectionApp := [Selection].{
 		where [r.store : () -> Engine.Reach(r, _)]
 	row = |key, text, picked, focused, note|
 		Html.li(
-			[Engine.test_id_s(key.map(|id| "row-${id.to_str()}")), Engine.class_s(picked), Engine.attr_s("data-focus", focused)],
+			{ class: picked, attrs: [Engine.test_id_s(key.map(|id| "row-${id.to_str()}")), Engine.attr_s("data-focus", focused)] },
 			[
-				Html.span_s(text, []),
-				Html.span_s(note, []),
-				Html.button_s(key.map(|id| "Pick ${id.to_str()}"), [], Engine.handle_by(key, |id, _| [SelectionApp.cells.picked.update(|table| SelectionApp.toggled(table, id))])),
+				Html.span({}, [Html.text(text)]),
+				Html.span({}, [Html.text(note)]),
+				Html.button({ on_click: Engine.handle_by(key, |id, _| [SelectionApp.cells.picked.update(|table| SelectionApp.toggled(table, id))]) }, [Html.text(key.map(|id| "Pick ${id.to_str()}"))]),
 			],
 		)
 
@@ -89,18 +89,18 @@ SelectionApp := [Selection].{
 	toolbar = |{}| {
 		picked = SelectionApp.cells.picked
 		Html.div(
-			"toolbar",
+			{ class: "toolbar" },
 			[
-				Html.button("Pick 3 and 5", [], Engine.does([picked.update(|table| SelectionApp.toggled_all(table, [3, 5]))])),
-				Html.button("Pick 500", [], Engine.does([picked.update(|table| SelectionApp.toggled(table, 500))])),
-				Html.button("Pick the first hundred", [], Engine.does([picked.set(SelectionApp.range_picked(0, 100))])),
-				Html.button("Pick none", [], Engine.does([picked.set(Table.empty({}))])),
-				Html.button("Undo picks", [], Engine.handle_by(picked.signal(), |table, _| SelectionApp.undone(table))),
-				Html.button("Note 4", [], Engine.does([SelectionApp.cells.notes.update(|table| table.put(4, "noted"))])),
-				Html.button("Focus 2", [], Engine.does([SelectionApp.cells.focus.set(Selected(2))])),
-				Html.button("Focus 7", [], Engine.does([SelectionApp.cells.focus.set(Selected(7))])),
-				Html.button("Focus none", [], Engine.does([SelectionApp.cells.focus.set(Unselected)])),
-				Html.button("Scroll and pick 12", [], Engine.does([picked.update(|table| SelectionApp.toggled(table, 12)), SelectionApp.cells.window.set({ start: 5, count: 10 })])),
+				Html.button({ on_click: Engine.does([picked.update(|table| SelectionApp.toggled_all(table, [3, 5]))]) }, ["Pick 3 and 5"]),
+				Html.button({ on_click: Engine.does([picked.update(|table| SelectionApp.toggled(table, 500))]) }, ["Pick 500"]),
+				Html.button({ on_click: Engine.does([picked.set(SelectionApp.range_picked(0, 100))]) }, ["Pick the first hundred"]),
+				Html.button({ on_click: Engine.does([picked.set(Table.empty({}))]) }, ["Pick none"]),
+				Html.button({ on_click: Engine.handle_by(picked.signal(), |table, _| SelectionApp.undone(table)) }, ["Undo picks"]),
+				Html.button({ on_click: Engine.does([SelectionApp.cells.notes.update(|table| table.put(4, "noted"))]) }, ["Note 4"]),
+				Html.button({ on_click: Engine.does([SelectionApp.cells.focus.set(Selected(2))]) }, ["Focus 2"]),
+				Html.button({ on_click: Engine.does([SelectionApp.cells.focus.set(Selected(7))]) }, ["Focus 7"]),
+				Html.button({ on_click: Engine.does([SelectionApp.cells.focus.set(Unselected)]) }, ["Focus none"]),
+				Html.button({ on_click: Engine.does([picked.update(|table| SelectionApp.toggled(table, 12)), SelectionApp.cells.window.set({ start: 5, count: 10 })]) }, ["Scroll and pick 12"]),
 			],
 		)
 	}
@@ -123,11 +123,11 @@ SelectionApp := [Selection].{
 			"",
 		)
 		Html.div(
-			"selection",
+			{ class: "selection" },
 			[
 				SelectionApp.toolbar({}),
 				Html.ul(
-					[Engine.test_id("rows")],
+					{ attrs: [Engine.test_id("rows")] },
 					[
 						Engine.table_view(
 							SelectionApp.cells.items,
@@ -137,8 +137,8 @@ SelectionApp := [Selection].{
 					],
 				),
 				Html.ul(
-					[Engine.test_id("names")],
-					[Engine.each(Engine.const(Engine.Rows.distinct(["1", "2", "7", "9"], |key| key)), |entry| Html.li([Engine.test_id_s(entry.key().map(|key| "name-${key}")), Engine.attr_s("data-focus", entry.select(named))], [Html.span_s(entry.key(), [])]))],
+					{ attrs: [Engine.test_id("names")] },
+					[Engine.each(Engine.const(Engine.Rows.distinct(["1", "2", "7", "9"], |key| key)), |entry| Html.li({ attrs: [Engine.test_id_s(entry.key().map(|key| "name-${key}")), Engine.attr_s("data-focus", entry.select(named))] }, [Html.span({}, [Html.text(entry.key())])]))],
 				),
 			],
 		)

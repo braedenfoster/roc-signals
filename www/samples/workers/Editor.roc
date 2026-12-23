@@ -41,9 +41,9 @@ Editor := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"editor",
+			{ class: "editor" },
 			[
-				Html.textarea(Engine.const("Text"), v.map(|s| s.text), [], st.set_value(|s, text| { ..s, text })),
+				Html.textarea({ label: "Text", value: v.map(|s| s.text), on_input: st.set_value(|s, text| { ..s, text }) }),
 				Editor.length(v),
 				Editor.summary(v),
 				Editor.find(st),
@@ -59,7 +59,7 @@ Editor := [].{
 	length = |v|
 		Engine.derive(
 			v.map(|s| Words.split(s.text).len()),
-			|n| Html.p_s(n.map(|words| "${words.to_str()} words"), [Engine.test_id("length")]),
+			|n| Html.p({ attrs: [Engine.test_id("length")] }, [Html.text(n.map(|words| "${words.to_str()} words"))]),
 		)
 	# endregion cheap
 
@@ -70,7 +70,7 @@ Editor := [].{
 		Worker.resource(
 			Words.summary,
 			v.map(|s| s.text),
-			|remote| Html.p_s(remote.map(Editor.show_summary), [Engine.test_id("summary")]),
+			|remote| Html.p({ attrs: [Engine.test_id("summary")] }, [Html.text(remote.map(Editor.show_summary))]),
 		)
 
 	## While a job is wanted, the previous answer stays and says it is being
@@ -104,9 +104,9 @@ Editor := [].{
 	find = |st| {
 		v = st.signal()
 		Html.div(
-			"find",
+			{ class: "find" },
 			[
-				Html.text_input(Engine.const("Find"), "search", v.map(|s| s.query), [], st.set_value(|s, query| { ..s, query })),
+				Html.input({ label: "Find", type: "search", value: v.map(|s| s.query), on_input: st.set_value(|s, query| { ..s, query }) }),
 				Worker.resource_when(
 					Words.find,
 					v.map(|s| if (s.query == "") Skip else Run({ text: s.text, word: s.query })),
@@ -121,7 +121,7 @@ Editor := [].{
 	## `In(Ctx, Engine.Remote(List(U64), Worker.Error(Worker.Never)))`, which
 	## a named body has no need to spell out.
 	found : Signal(ctx, Engine.Remote(List(U64), Worker.Error(Worker.Never))) -> Elem(ctx)
-	found = |remote| Html.p_s(remote.map(Editor.show_lines), [Engine.test_id("found")])
+	found = |remote| Html.p({ attrs: [Engine.test_id("found")] }, [Html.text(remote.map(Editor.show_lines))])
 
 	show_lines : Engine.Remote(List(U64), Worker.Error(Worker.Never)) -> Str
 	show_lines = |{ request, answer }|
@@ -140,10 +140,10 @@ Editor := [].{
 	count = |st| {
 		v = st.signal()
 		Html.div(
-			"count",
+			{ class: "count" },
 			[
-				Html.button("Count words", [], st.update(|s| { ..s, presses: s.presses + 1, ask: Count({ press: s.presses + 1, text: s.text }), counted: Counting })),
-				Html.button("Cancel", [], st.update(|s| { ..s, ask: Idle, counted: Editor.cancelled(s.counted) })),
+				Html.button({ on_click: st.update(|s| { ..s, presses: s.presses + 1, ask: Count({ press: s.presses + 1, text: s.text }), counted: Counting }) }, ["Count words"]),
+				Html.button({ on_click: st.update(|s| { ..s, ask: Idle, counted: Editor.cancelled(s.counted) }) }, ["Cancel"]),
 				Engine.watch_latest(
 					v.map(|s| s.ask),
 					|ask|
@@ -153,7 +153,7 @@ Editor := [].{
 						},
 					st.on_result(|s, _, res| { ..s, counted: Editor.counted(res) }),
 				),
-				Html.p_s(v.map(|s| Editor.show_counted(s.counted)), [Engine.test_id("counted")]),
+				Html.p({ attrs: [Engine.test_id("counted")] }, [Html.text(v.map(|s| Editor.show_counted(s.counted)))]),
 			],
 		)
 	}
@@ -190,10 +190,10 @@ Editor := [].{
 	total = |st| {
 		v = st.signal()
 		Html.div(
-			"total",
+			{ class: "total" },
 			[
-				Html.text_input(Engine.const("Numbers"), "text", v.map(|s| s.numbers), [], st.set_value(|s, numbers| { ..s, numbers })),
-				Worker.resource(Words.total, v.map(|s| s.numbers), |sum| Html.p_s(sum.map(Editor.show_total), [Engine.test_id("total")])),
+				Html.input({ label: "Numbers", value: v.map(|s| s.numbers), on_input: st.set_value(|s, numbers| { ..s, numbers }) }),
+				Worker.resource(Words.total, v.map(|s| s.numbers), |sum| Html.p({ attrs: [Engine.test_id("total")] }, [Html.text(sum.map(Editor.show_total))])),
 			],
 		)
 	}

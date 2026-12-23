@@ -13,13 +13,13 @@ main = Engine.program_startup_store({ max_inflight: 0 }, entries, |_| store, |ro
 
 page : Str -> Engine.Elem(Engine.StoreRoot(_))
 page = |route| Html.div(
-	"",
+	{},
 	[
 		Engine.element("p", [Engine.test_id("route")], [Engine.text(route)]),
-		Html.button("Increment", [], Engine.does([cells.count.update(|n| n + 1)])),
-		Html.button("Ready", [], Engine.does([cells.ready.set(True)])),
-		Html.button("Wait", [], Engine.does([cells.ready.set(False)])),
-		Html.button("Toggle region", [], Engine.does([cells.shown.update(Bool.not)])),
+		Html.button({ on_click: Engine.does([cells.count.update(|n| n + 1)]) }, ["Increment"]),
+		Html.button({ on_click: Engine.does([cells.ready.set(True)]) }, ["Ready"]),
+		Html.button({ on_click: Engine.does([cells.ready.set(False)]) }, ["Wait"]),
+		Html.button({ on_click: Engine.does([cells.shown.update(Bool.not)]) }, ["Toggle region"]),
 		Engine.when(
 			cells.shown.signal(),
 			|| Html.placeholder(
@@ -28,11 +28,11 @@ page = |route| Html.div(
 				|| Engine.state(
 					0.I64,
 					|local| Html.div(
-						"",
+						{},
 						[
-							Html.p_s(cells.count.signal().map2(local.signal(), |count, taps| "${count.to_str()}/${taps.to_str()}"), [Engine.test_id("live")]),
-							Html.button("Tap", [], local.update(|n| n + 1)),
-							Html.placeholder({}, Html.Static.text("Nested waiting"), || Engine.element("p", [Engine.test_id("nested")], [Engine.text("Nested active")])),
+							Html.p({ attrs: [Engine.test_id("live")] }, [Html.text(cells.count.signal().map2(local.signal(), |count, taps| "${count.to_str()}/${taps.to_str()}"))]),
+							Html.button({ on_click: local.update(|n| n + 1) }, ["Tap"]),
+							Html.placeholder({}, Html.Static.from_text("Nested waiting"), || Engine.element("p", [Engine.test_id("nested")], [Engine.text("Nested active")])),
 						],
 					),
 				),

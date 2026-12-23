@@ -58,22 +58,21 @@ page : State(C2, Signup), State(C2, Bool) -> Elem(C2)
 page = |form, compact| {
 	s = form.signal()
 	shown = |p| s.map(|v| v.tried and problems(v).contains(p))
-	Html.div_s(
-		compact.signal().map(|c| if (c) "signup compact" else "signup"),
+	Html.div(
+		{ class: compact.signal().map(|c| if (c) "signup compact" else "signup") },
 		[
-			Html.checkbox(Engine.const("Compact"), compact.signal(), [], compact.set_value(|_, v| v)),
+			Html.checkbox({ label: "Compact", checked: compact.signal(), on_change: compact.set_value(|_, v| v) }),
 			Html.form(
-				"Sign up",
-				[Html.on_submit(form.update(submit))],
+				{ label: "Sign up", on_submit: form.update(submit) },
 				[
-					Html.text_input(Engine.const("Name"), "text", s.map(|v| v.name), [Html.aria_invalid(shown(NameMissing))], form.set_value(|v, text| { ..v, name: text })),
-					Html.text_input(Engine.const("Email"), "email", s.map(|v| v.email), [Html.aria_invalid(shown(EmailInvalid))], form.set_value(|v, text| { ..v, email: text })),
-					Html.checkbox(Engine.const("I accept the terms"), s.map(|v| v.agreed), [], form.set_value(|v, flag| { ..v, agreed: flag })),
-					Html.submit_button("Sign up", []),
+					Html.input({ label: "Name", value: s.map(|v| v.name), on_input: form.set_value(|v, text| { ..v, name: text }), attrs: [Html.aria_invalid(shown(NameMissing))] }),
+					Html.input({ label: "Email", type: "email", value: s.map(|v| v.email), on_input: form.set_value(|v, text| { ..v, email: text }), attrs: [Html.aria_invalid(shown(EmailInvalid))] }),
+					Html.checkbox({ label: "I accept the terms", checked: s.map(|v| v.agreed), on_change: form.set_value(|v, flag| { ..v, agreed: flag }) }),
+					Html.button({ type: Submit }, ["Sign up"]),
 				],
 			),
-			Html.p_s(s.map(|v| if (v.tried) Str.join_with(problems(v).map(message), " ") else ""), [Engine.test_id("problems")]),
-			Html.p_s(s.map(|v| "Sent ${v.sent.to_str()} times"), [Engine.test_id("sent")]),
+			Html.p({ attrs: [Engine.test_id("problems")] }, [Html.text(s.map(|v| if (v.tried) Str.join_with(problems(v).map(message), " ") else ""))]),
+			Html.p({ attrs: [Engine.test_id("sent")] }, [Html.text(s.map(|v| "Sent ${v.sent.to_str()} times"))]),
 		],
 	)
 }
@@ -88,7 +87,7 @@ word_count : State(C2, Signup) -> Elem(C2)
 word_count = |form|
 	Engine.derive(
 		form.signal().map(|v| v.name.split_on(" ").count_if(|w| !w.is_empty())),
-		|count| Html.p_s(count.map(|n| "${n.to_str()} words"), []),
+		|count| Html.p({}, [Html.text(count.map(|n| "${n.to_str()} words"))]),
 	)
 
 # endregion derive

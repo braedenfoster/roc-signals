@@ -3266,7 +3266,7 @@ reachability or destination trustworthiness.
 
 `Html.link` requires a checked destination and refuses extra attributes that
 replace it at construction. `Html.href` supplies one for custom link layouts;
-`Html.href_s` takes explicit `Absent` or `Present(Web.Link)`. Apps handle refusal;
+`Html.href_maybe` takes explicit `Absent` or `Present(Web.Link)`. Apps handle refusal;
 choosing `Absent` removes any earlier destination and repeated absence prunes.
 Raw `Engine.attr`, computed markup APIs and unsafe HTML retain their semantics.
 Image-source and exported-HTML restrictions remain explicit application rules.
@@ -3283,14 +3283,14 @@ exercise opaque descendants. Malformed payloads are routed-site contract faults.
 
 ## Dialogs, Popovers and Scrolling
 
-`Html.dialog(label, props, attrs, children)` pairs a required `open` signal
+`Html.dialog(props, children)` pairs a required `open` signal
 and `on_close : HandlerOf(ctx, Bool)` with one controlled dialog property.
 `modal` is fixed at construction, `Modal` by default or `NonModal`. The
 dialog element stays mounted while closed; its content is one conditional
 scope mounted only while open. Removing an open dialog would bypass native
 focus restoration, so closing hides before disposing that content.
 
-`Html.popover(label, props, attrs, children)` makes a named div with a fixed
+`Html.popover(props, children)` makes a named div with a fixed
 `dismiss: Auto|Manual` (default Auto), an `open` signal and required Boolean
 `on_toggle` handler. Auto popovers accept Escape and outside pointer
 press-and-release dismissal. Showing another unrelated auto popover hides
@@ -5073,6 +5073,7 @@ of them is platform semantics.
 | Not filed: Boxy keeps the fields of a record with an open type shared (Roc 0.1.0 only) | With `--specialize=no`, a record or a tuple with a field whose type is a type variable keeps its other fields shared after it is taken apart, so the first write to a list or a dictionary in one of them copies it. `AppBody` held the store (`st`) beside the turn, so each answer copied the table of the requests still in flight: 64,360 bytes with 1,000 requests and 257,512 with 4,000. Taking the turn out in a function of its own, or putting an empty one in its place first, copies as much. `--specialize=yes` copies nothing. The open/closed pair reproducer requests 0 bytes on `nightly-2026-12-21-7b8f42a`. A program that shows it follows this table | `AppBody` keeps the store in the box that the sites read it from, so no field of it is a bare value of the open type. A turn made that box before too, so it allocates no more. A `resource` site holds its input and its layer in boxes for the same reason, and a `gather` layer the whole answer beside its list of jobs: without them an answer to one of 4,096 jobs requested 71,856 bytes. A view site holds its query and its view in boxes: without them each turn in one drawn row copied a list of all drawn rows. It also keeps the turn out of the tuple with the view that was drawn: beside it, the first node that a turn added or released copied the table of all routes. A `remount_on` site holds its key in a box: without it each turn inside copied the list of the sites in its body. Hold the plain store, input, layer, answer, query, view and key again when the compiler has the fix |
 | Not filed, cause not known: in a specialized build a state site's list of sites was copied while its layer could hold a function (Roc 0.1.0) | A state site's closure held the list of its block's sites and, in the variant for an outbox, a function. In a specialized build (`--specialize=yes`) every event that came through a state then copied the list, 32 bytes a site. It did so in a page without an outbox too. A small program with closures of that shape did not copy | The function is in a box (`OutboxEnd` in engine/Core.roc), and the event copies nothing there. No gate builds specialized code, so none holds this. A build without specialization copies the list only when the state itself is written, which is the next row |
 | Not filed: Boxy copies a sparse write of a large value (Roc 0.1.0 only) | Under Boxy, the default lowering of `--opt=dev` and `--opt=size`, Roc 0.1.0 copies the value written by a keyed write of a table (its rows), by a write of one element of a list in a store cell and by one in a local state, on every write; the same source built with `--specialize=yes` makes all three in place, in development and size builds alike, as do `nightly-2026-11-30-67e986d`'s specialized builds. The nightlies since 2026-11-27 cannot lower the fixture with Boxy at all (roc-lang/roc#13619). The reductions of roc-lang/roc#12957 and roc-lang/roc#13012, which first showed the keyed-write and local-state copies, are fixed upstream | No workaround in code. The allocation guard (`tests/runtime/write-scaling.mjs`) is told each build's lowering: a specialized build asserts all four writes in place, and a Boxy build asserts the small write and measures and prints the three copies beside this defect (see [In-place ownership](engine/design.md#in-place-ownership)). The keyed-turn scaling gate shows the same copy in a native engine turn: every keyed write retains and requests 16 bytes per row of the table under Roc 0.1.0's `--opt=size`, `--opt=dev` and `--opt=speed --specialize=no`, and is declared known there (`Scaling.known_defects`); `nightly-2026-11-30-67e986d`'s Boxy builds make all five in place. The ordered-turn scaling gate shows the same in the same builds and declares it the same way: every keyed write of an ordered table drawn by an `ordered_view` or `ordered_view_where` copies its rows (16 to 108 bytes a row of the table), and a move inside one chunk copies the order's chunk list (24 bytes a chunk); the nightly's Boxy builds make them in place. The cell-turn scaling gate shows it for a write of one element of a list in a cell (`list-cell`), and for a write of a state whose block has many sites (`fan-out`), which copies the list of them, under the same three builds of Roc 0.1.0, and these are declared known there too; `nightly-2026-11-30-67e986d`'s Boxy builds make each in place. The table-view scaling gates (`view-window-scaling`, `view-query-scaling`, `table-reclaim-scaling`) show the same in the same three builds of Roc 0.1.0 (copying and retaining the table rows or ordered keys) and are declared known there too; `nightly-2026-11-30-67e986d`'s Boxy builds make each in place. The list and disposal scaling gates (`each-turn-scaling` `append`, `dispose-scaling` `view-row-windowed`, and the `dispose view-row-windowed` workload) show the same in the same three builds of Roc 0.1.0 (copying and retaining the cell list, row columns, free-id list or table rows) and are declared known there too; `nightly-2026-11-30-67e986d`'s Boxy builds make each in place. The turns that copied the list of a block, of a site or of the requests in flight pass since the store left the turn's record (the row above). Not filed: a standalone reduction of the engine's cell and keyed-write shapes copies on Roc 0.1.0 and writes in place on `nightly-2026-11-30-67e986d`'s Boxy builds, so it is fixed upstream after 0.1.0. Assert the three writes in place in Boxy builds once `roc-stable` moves past 0.1.0 and roc-lang/roc#13619 lets the nightly lower the fixture. What a decision asks of a selection waits in a chain (`Chain` in `SelectionCore`), because a list in the cell was copied by each of the decision's writes. Make it a list again when the gate `replaced-turn-scaling` passes with one. The posts of an outbox wait in trees (`PostStack`) for the same reason: a list was copied for each `OutboxCell.post` of a decision. Its case is `posts-waiting` of `effects-scaling`. |
+| Not filed: `roc check` crashes on literals in a context-generic view (Roc 0.1.0) | Some functions that are generic in their context, open an `Engine.state` and hold two or more signal or element literals crash the compiler with a segmentation fault. The platform's earlier API reached it too, through `Engine.class_s("...")`. It is not reduced: small functions of that shape pass | `ReadingApp.edit_book` builds its state's body in its own function, `editing`, and `ControlsApp.references` names its context instead of being generic. Undo both once the pinned compiler accepts them |
 | [roc-lang/roc#13081](https://github.com/roc-lang/roc/issues/13081) | On nightlies `2026-11-13-03dce41` and `2026-11-14-a87808d`, an opaque nominal record (`::`) with a function anywhere in its fields loses its unique hold on the list beside that field under `--opt=speed` and `--opt=size`, so every write of it copies the whole list. The issue's fix (roc-lang/roc#13129) is in Roc 0.1.0 and `nightly-2026-11-30-67e986d`, but the same shape still copies in Roc 0.1.0: with every body put back into its opaque type, the write-scaling fixture's `--opt=size --specialize=yes` build on 0.1.0 copies a local state's list on every write (12,782 B at 1,000 elements and 84,782 B at 10,000, against a flat 2,806 B with the bodies), while 0.1.0's development build and the nightly's specialized development and size builds stay flat. With only `WireCodec`'s and `PortJson`'s bodies put back, that build stays flat at 2,806 B, and the wire, port-json and wire-encode-scaling fuzz targets and the worker and port specs pass on both compilers, so the copy comes from `Core.App` and `Core.Sites`. Roc 0.1.0 only: the nightly's specialized builds stay flat, and a standalone reduction does not reproduce it, so it is not filed | One place holds such a record: `Core.App` and `Core.Sites` hold the root site beside the store. Each stays opaque, so an application cannot build or open it, and wraps a transparent body (`AppBody`, `SitesBody`) that only `Core` names, so a write of a store cell's list is in place in a shipping build. `WireCodec`'s `Enc`, `Items` and `State` and `PortJson`'s `Out` and `Entries`, which hold each `Engine.File`'s job effects, are opaque records themselves again. Each body goes back into its opaque type once the compiler is fixed |
 | [roc-lang/roc#13667](https://github.com/roc-lang/roc/issues/13667) (closed 2026-12-13; [roc-signals#325](https://github.com/lukewilliamboswell/roc-signals/issues/325)) | Under Boxy (`--specialize=no`: `--opt=size`, `--opt=speed --specialize=no`; and `--opt=dev`), a lambda that a generic function calls with a record and a refcounted value, and that hands the record to a function of another module, hands it on shared, so an append to a list inside it copies the list. Every derived encoder has this shape: `List.encoder_for` folds over its items and the codec glue calls each item's encoder with the format's state. Encoding a payload of refcounted items (texts, lists, records holding them) copies the whole output at every item: 15,000 records of five short texts (1 MB) take 12 s to encode natively under `--opt=size` on Roc 0.1.0 and on `nightly-2026-11-30-67e986d`, against 65 ms with `--opt=size --specialize=yes` and 39 ms with `--opt=speed`; decoding is linear in every build. Plain roc-cbor 0.6.3 was affected the same way before the pin moved to 0.6.4-rc.1. Even on `nightly-2026-12-21-7b8f42a` (after `#13667` closed), a derived list of records still copies quadratically (290.2 MiB at 2,048 records, 282 MiB in `roc-cbor`'s `put_head`), while direct `Cbor.encode` is linear | A state that is a record arrives shared at the format's `encode_str`, and one that is a list does not. The state of `WireCodec` is therefore a list of one item, which holds the output and what is counted beside it. One function (`wrote`) takes the output out of it, appends in place and puts it back, so nothing is copied, and a worker input or answer costs in proportion to its items in every build. What a row still allocates is the encoder's own: a function for each field, one for the row and one for its place in the list. Keep the one-item list until a numbered release fixes both `#13667` and the remaining list-of-records copy. The JSON of a port message is still appended to one list, so a message of refcounted items is quadratic to encode in a shipping build. The `wire-encode-scaling` and `port-json-scaling` gates measure the encode and decode of each container shape at n and 8n items in `FuzzScalingData`'s lowered builds: decoding, every `wire-encode-scaling` encode and specialized `--opt=speed` encoding pass, while the affected Boxy encodes (`port-json-scaling` `Records` and `Texts` in `size` and `speed-specialize-no` on Roc 0.1.0) are declared known (`Scaling.known_defects`) until the compiler is fixed |
 | [roc-lang/roc#13022](https://github.com/roc-lang/roc/issues/13022) | Format derivation cannot resolve inherited hooks through a public format alias | Port.Registering declares its safe format hooks directly; catalogue accumulation remains in the unexposed PortRegistry module. Web's `Wire.Sendable` names the canonical `WireCodec.Format` in its constraint. `Wire` gives handwritten codecs names for that format and its opaque cursor and attachment types |
@@ -5311,9 +5312,6 @@ through an attach function rather than supplying an unchecked codec.
 ```roc
 HandlerOf.from_payload_by : HandlerOf(ctx, q), Signal(ctx, b), (b, p -> q) -> HandlerOf(ctx, p)
 on_checked : HandlerOf(ctx, Bool) -> Attr(ctx)
-Html.Choices(a) := { key : a -> Str, label : a -> Str }
-Html.checkbox : Signal(ctx, Str), Signal(ctx, Bool), List(Attr(ctx)), HandlerOf(ctx, Bool) -> Elem(ctx)
-Html.select : Signal(ctx, Str), Signal(ctx, a), Signal(ctx, List(a)), Html.Choices(a), List(Attr(ctx)), HandlerOf(ctx, [Chose(a), NotOffered]) -> Elem(ctx) where [a.is_eq : a, a -> Bool]
 
 # Program entry
 program : (() -> Elem(Root)) -> Program({})
@@ -5365,7 +5363,7 @@ Entries.path : Entries(route), route -> Try(EntryPath, [NotAnEntry])
 # Explicit deferred content
 Html.Static                                   # checked fixed markup or escaped text; no live readers
 Html.Static.from_quote : Str -> Try(Html.Static, [BadQuotedBytes(Str)])
-Html.Static.text : Str -> Html.Static
+Html.Static.from_text : Str -> Html.Static
 Html.PlaceholderProps(ctx) := { ready : Signal(ctx, Bool) ?? const(True) }
 Html.placeholder : Html.PlaceholderProps(ctx), Html.Static, (() -> Elem(ctx)) -> Elem(ctx)
 
@@ -5381,6 +5379,7 @@ Signal.from_quote : Str -> Try(Signal(ctx, Str), [BadQuotedBytes(Str)])
 Signal.from_interpolation : List(Str) -> Try((Iter(part) -> Signal(ctx, Str)), [InvalidInterpolation(Str)])
     where [part.to_text_signal : part -> Signal(ctx, Str)]
 Signal.to_text_signal : Signal(ctx, a) -> Signal(ctx, Str) where [a.to_str : a -> Str]
+Signal.to_text_part : Signal(ctx, a) -> TextPart(ctx) where [a.to_str : a -> Str]   # a hole of an Elem literal
 
 
 # The store: cells, their description and the store built from it
@@ -5461,6 +5460,10 @@ Web.UploadMethod.from_str : Str -> Try(UploadMethod, [NotAMethod(Str), NoBody(St
 element : Tag, List(Attr(ctx)), List(Elem(ctx)) -> Elem(ctx)
 text : Str -> Elem(ctx)
 text_s : Signal(ctx, Str) -> Elem(ctx)
+Elem.from_quote : Str -> Try(Elem(ctx), [BadQuotedBytes(Str)])        # a literal child is a static text node
+Elem.from_interpolation : List(Str) -> Try((Iter(part) -> Elem(ctx)), [InvalidInterpolation(Str)])
+    where [part.to_text_part : part -> TextPart(ctx)]
+TextPart(ctx)                                 # opaque: one constant or varying hole
 when : Signal(ctx, Bool), (() -> Elem(ctx)), (() -> Elem(ctx)) -> Elem(ctx)
 switch : Signal(ctx, k), List(k), (k -> Elem(ctx)) -> Elem(ctx)
 remount_on : Signal(ctx, k), (() -> Elem(ctx)) -> Elem(ctx)         # built again when the key changes; k has is_eq
@@ -5843,25 +5846,58 @@ Port.resource : Call(input, output), Signal(ctx, input),
 Port.resource_when : Call(input, output), Signal(ctx, [Run(input), Skip]), ... -> Elem(ctx)
 ```
 
-`Html` (`platform/Html.roc`) is the typed element vocabulary above `Engine`:
-structure (`div`, `section`, `p`, `h1`–`h3`, `ul`/`li`, `pre_s`, `link`),
-controls (`button`, `action_button`, `text_input`, `number_input`, `textarea`,
-`checkbox`, `radio`, `select`/`option`, `form`, `submit_button`, `file_input`,
-whose props are `FileInputProps := { selection : [Single, Multiple] ?? Single,
-accept : [Any, Types(Str)] ?? Any }`), accessibility attributes (`aria_label`,
-`aria_invalid`, `aria_describedby`) and event helpers (`on_input`, `on_change`,
+`Html` (`platform/Html.roc`) is the typed element vocabulary above `Engine`.
+Every element takes one nominal props record and, where it has content, its
+children: `Html.button({ class: "button", on_click: save }, ["Save"])`. There
+is one function per element. A text field is a `Signal(ctx, Str)`, which a
+literal also makes, and a constant signal lowers to a static attribute, so no
+element needs a second form for a value that varies. An optional field that is
+left out adds no attribute, and a misspelt one is a type error. A name the
+spec locators and assistive technology need is a required `label` on controls,
+forms, regions, dialogs and popovers; it becomes `aria-label`. `attrs` carries
+every other attribute and handler.
+
+A text literal is also an element, so children are written as
+`["Save"]` or `["${count} items"]`. An interpolation of constants alone is a
+static node; one with a varying part is one text hole.
+
+Elements are `div`, `section`, `h1`–`h3`, `p`, `span`, `pre`, `ul`, `li`,
+`link`, `label`, `dialog`, `popover` and `text` (a signal as a text node).
+Controls are `button`, `form`, `input`, `textarea`, `checkbox`, `radio`,
+`select` and `file_input`. Attribute helpers are `aria_label`,
+`aria_invalid`, `aria_describedby`, `disabled`, `hidden`, `href`,
+`href_maybe` and `zone`; event helpers are `on_input`, `on_change`,
 `on_focus`, `on_blur`, `on_submit`, `on_cancel`, `on_drop_files`,
 `on_paste_files`, `on_pointer_down`, `on_pointer_down_capture`,
-`on_pointer_move`, `on_pointer_move_paced`, `on_pointer_up`,
-`on_pointer_cancel`) and zone properties (`zone`, `zone_s`). Accessible names go in `aria-label`, which the spec locators
-match.
+`on_pointer_move`, `on_pointer_move_paced`, `on_pointer_up` and
+`on_pointer_cancel`.
 
-The controlled helpers are:
+An app may expose element names on import. Roc lets a parameter or local hide
+an exposed name without a warning, so documentation and examples qualify
+`Html.label`, `Html.input`, `Html.select` and `Html.form`.
 
 ```roc
-Html.DialogProps(ctx) := { open : Signal(ctx, Bool), on_close : HandlerOf(ctx, Bool), modal : [Modal, NonModal] ?? Modal }
-Html.dialog : Str, Html.DialogProps(ctx), List(Attr(ctx)), List(Elem(ctx)) -> Elem(ctx)
-Html.PopoverProps(ctx) := { open : Signal(ctx, Bool), on_toggle : HandlerOf(ctx, Bool), dismiss : [Auto, Manual] ?? Auto }
+Html.Props(ctx) := { class ?: Signal(ctx, Str), label ?: Signal(ctx, Str), attrs : List(Attr(ctx)) ?? [] }
+Html.text : Signal(ctx, a) -> Elem(ctx) where [a.to_str : a -> Str]
+Html.div, h1, h2, h3, p, span, pre, ul, li : Html.Props(ctx), List(Elem(ctx)) -> Elem(ctx)
+
+# Every record below also has class ?: Signal(ctx, Str) and attrs : List(Attr(ctx)) ?? [].
+Html.section : { label : Signal(ctx, Str) }, List(Elem(ctx)) -> Elem(ctx)
+Html.link : { href : Web.Link, label ?: Signal(ctx, Str) }, List(Elem(ctx)) -> Elem(ctx)
+Html.label : { for_id : Signal(ctx, Str) }, List(Elem(ctx)) -> Elem(ctx)
+Html.dialog : { label : Signal(ctx, Str), open : Signal(ctx, Bool), on_close : HandlerOf(ctx, Bool), modal : [Modal, NonModal] ?? Modal }, List(Elem(ctx)) -> Elem(ctx)
+Html.popover : { label : Signal(ctx, Str), open : Signal(ctx, Bool), on_toggle : HandlerOf(ctx, Bool), dismiss : [Auto, Manual] ?? Auto }, List(Elem(ctx)) -> Elem(ctx)
+Html.form : { label : Signal(ctx, Str), on_submit ?: Handler(ctx) }, List(Elem(ctx)) -> Elem(ctx)
+
+# Every control below also has disabled ?: Signal(ctx, Bool).
+Html.button : { label ?: Signal(ctx, Str), type ?: [Button, Submit, Reset], on_click ?: HandlerOf(ctx, Click) }, List(Elem(ctx)) -> Elem(ctx)
+Html.input : { label : Signal(ctx, Str), value : Signal(ctx, Str), on_input : Handler(ctx), type : InputType ?? Text } -> Elem(ctx)
+Html.textarea : { label : Signal(ctx, Str), value : Signal(ctx, Str), on_input : Handler(ctx) } -> Elem(ctx)
+Html.checkbox : { label : Signal(ctx, Str), checked : Signal(ctx, Bool), on_change : HandlerOf(ctx, Bool) } -> Elem(ctx)
+Html.radio : { label : Signal(ctx, Str), group : Str, value : Str, selected : Signal(ctx, Str), on_change : Handler(ctx) } -> Elem(ctx)
+Html.Choices(a) := { key : a -> Str, label : a -> Str }
+Html.select : { label : Signal(ctx, Str), value : Signal(ctx, a), choices : Signal(ctx, Rows(a)), option : Html.Choices(a), on_change : HandlerOf(ctx, [Chose(a), NotOffered]) } -> Elem(ctx) where [a.is_eq : a, a -> Bool]
+Html.file_input : { label : Signal(ctx, Str), on_files : FilesHandler(ctx), selection : [Single, Multiple] ?? Single, accept : [Any, Types(Str)] ?? Any } -> Elem(ctx)
 
 # Layout reports (Layout is plain data, with no engine dependency)
 Layout.Scroll : { top : U32, left : U32 }
@@ -5875,7 +5911,6 @@ Html.on_scroll : HandlerOf(ctx, Layout.Scroll) -> Attr(ctx)
 Html.on_size : HandlerOf(ctx, Layout.Size) -> Attr(ctx)
 Html.SeenProps := { ahead : Bool ?? False }
 Html.on_seen : Html.SeenProps, HandlerOf(ctx, Layout.Seen) -> Attr(ctx)
-Html.popover : Str, Html.PopoverProps(ctx), List(Attr(ctx)), List(Elem(ctx)) -> Elem(ctx)
 Html.on_cancel : Handler(ctx) -> Attr(ctx)
 ```
 

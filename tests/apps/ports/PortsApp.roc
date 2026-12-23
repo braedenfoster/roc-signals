@@ -145,17 +145,17 @@ PortsApp := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"ports",
+			{ class: "ports" },
 			[
-				Html.button("Send", [], st.update(|s| { ..s, sends: s.sends + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, sends: s.sends + 1 }) }, ["Send"]),
 				Engine.watch_changes(v.map(|s| s.sends), |n| [Engine.command(PortsApp.ports.log.send({ text: "hello ${n.to_str()}" }))], Engine.ignore({})),
-				Html.button("Get", [], st.update(|s| { ..s, gets: s.gets + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, gets: s.gets + 1 }) }, ["Get"]),
 				Engine.watch_latest(
 					v.map(|s| s.gets),
 					|n| if (n == 0) [] else [PortsApp.ports.get.ask({ key: "k${n.to_str()}" })],
 					st.on_result(|s, n, r| PortsApp.log_line(s, "get k${n.to_str()}:${PortsApp.shown(r, |a| a.value)}")),
 				),
-				Html.button("Panel", [], st.update(|s| { ..s, panel: !s.panel })),
+				Html.button({ on_click: st.update(|s| { ..s, panel: !s.panel }) }, ["Panel"]),
 				Engine.when(
 					v.map(|s| s.panel),
 					|| Engine.element(
@@ -169,27 +169,27 @@ PortsApp := [].{
 					),
 					|| Engine.text(""),
 				),
-				Html.button("Feed", [], st.update(|s| { ..s, feed: !s.feed })),
+				Html.button({ on_click: st.update(|s| { ..s, feed: !s.feed }) }, ["Feed"]),
 				Engine.watch_latest(
 					v.map(|s| s.feed),
 					|on| if (on) [PortsApp.ports.feed.ask("news")] else [],
 					st.on_result(|s, _, r| PortsApp.log_line(s, "feed:${PortsApp.shown(r, |t| t)}")),
 				),
-				Html.button("Binary feed", [], st.update(|s| { ..s, binary: !s.binary })),
+				Html.button({ on_click: st.update(|s| { ..s, binary: !s.binary }) }, ["Binary feed"]),
 				Engine.watch_latest(
 					v.map(|s| s.binary),
 					|on| if (on) [PortsApp.ports.binary.ask({})] else [],
 					st.on_result(|s, _, r| PortsApp.log_line(s, "binary:${PortsApp.shown(r, |bytes| Str.inspect(bytes.to_list()))}")),
 				),
-				Html.text_input(Engine.const("Size"), "text", v.map(|s| s.size), [], st.set_value(|s, t| { ..s, size: t })),
-				Html.button("Echo", [], st.update(|s| { ..s, echoes: { n: s.echoes.n + 1, size: s.size } })),
+				Html.input({ label: "Size", value: v.map(|s| s.size), on_input: st.set_value(|s, t| { ..s, size: t }) }),
+				Html.button({ on_click: st.update(|s| { ..s, echoes: { n: s.echoes.n + 1, size: s.size } }) }, ["Echo"]),
 				Engine.watch_changes(
 					v.map(|s| s.echoes),
 					|p| [PortsApp.ports.echo.ask(PortsApp.payload(U64.from_str(p.size) ?? 0))],
 					st.on_result(|s, _, r| PortsApp.log_line(s, "echo:${PortsApp.shown(r, PortsApp.echoed)}")),
 				),
-				Html.file_input(Engine.const("Upload"), {}, st.set_value(|s, { files, refused: _ }| { ..s, chosen: files })),
-				Html.button("Inspect", [], st.update(|s| { ..s, inspects: s.inspects + 1 })),
+				Html.file_input({ label: "Upload", on_files: st.set_value(|s, { files, refused: _ }| { ..s, chosen: files }) }),
+				Html.button({ on_click: st.update(|s| { ..s, inspects: s.inspects + 1 }) }, ["Inspect"]),
 				Engine.watch_changes(
 					v.map(|s| (s.inspects, s.chosen)),
 					|(_, chosen)| match chosen.first() {
@@ -198,7 +198,7 @@ PortsApp := [].{
 					},
 					st.on_result(|s, _, r| PortsApp.log_line(s, "inspect:${PortsApp.shown(r, |a| "${a.name} ${a.size.to_str()}")}")),
 				),
-				Html.button("Make", [], st.update(|s| { ..s, makes: s.makes + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, makes: s.makes + 1 }) }, ["Make"]),
 				Engine.watch_changes(
 					v.map(|s| s.makes),
 					|n| [PortsApp.ports.make.ask("made ${n.to_str()}")],
@@ -209,22 +209,22 @@ PortsApp := [].{
 						},
 					),
 				),
-				Html.button("Forget", [], st.update(|s| { ..s, made: [], chosen: [] })),
-				Html.text_input(Engine.const("Depth"), "text", v.map(|s| s.depth), [], st.set_value(|s, t| { ..s, depth: t })),
-				Html.button("Nest", [], st.update(|s| { ..s, nests: { n: s.nests.n + 1, size: s.depth } })),
+				Html.button({ on_click: st.update(|s| { ..s, made: [], chosen: [] }) }, ["Forget"]),
+				Html.input({ label: "Depth", value: v.map(|s| s.depth), on_input: st.set_value(|s, t| { ..s, depth: t }) }),
+				Html.button({ on_click: st.update(|s| { ..s, nests: { n: s.nests.n + 1, size: s.depth } }) }, ["Nest"]),
 				Engine.watch_changes(
 					v.map(|s| s.nests),
 					|p| [PortsApp.ports.nest.ask(PortsApp.nest(U64.from_str(p.size) ?? 0))],
 					st.on_result(|s, _, r| PortsApp.log_line(s, "nest:${PortsApp.shown(r, |n| n.to_str())}")),
 				),
-				Html.button("Log nest", [], st.update(|s| { ..s, nest_logs: { n: s.nest_logs.n + 1, size: s.depth } })),
+				Html.button({ on_click: st.update(|s| { ..s, nest_logs: { n: s.nest_logs.n + 1, size: s.depth } }) }, ["Log nest"]),
 				Engine.watch_changes(v.map(|s| s.nest_logs), |p| [Engine.command(PortsApp.ports.nest_log.send(PortsApp.nest(U64.from_str(p.size) ?? 0)))], Engine.ignore({})),
-				Html.button("Undeclared", [], st.update(|s| { ..s, undeclared: s.undeclared + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, undeclared: s.undeclared + 1 }) }, ["Undeclared"]),
 				Engine.watch_changes(v.map(|s| s.undeclared), |_| [Engine.command(PortsApp.undeclared.send({}))], Engine.ignore({})),
-				Html.button("Wrong", [], st.update(|s| { ..s, wrong: s.wrong + 1 })),
+				Html.button({ on_click: st.update(|s| { ..s, wrong: s.wrong + 1 }) }, ["Wrong"]),
 				Engine.watch_changes(v.map(|s| s.wrong), |_| [PortsApp.wrong_kind.ask({})], Engine.ignore({})),
-				Html.button("Clear log", [], st.update(|s| { ..s, log: [] })),
-				Html.p_s(v.map(|s| Str.join_with(s.log, "|")), [Engine.test_id("log")]),
+				Html.button({ on_click: st.update(|s| { ..s, log: [] }) }, ["Clear log"]),
+				Html.p({ attrs: [Engine.test_id("log")] }, [Html.text(v.map(|s| Str.join_with(s.log, "|")))]),
 			],
 		)
 	}

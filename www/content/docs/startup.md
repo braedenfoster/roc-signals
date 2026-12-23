@@ -81,7 +81,7 @@ Defer these constructions in a placeholder body or use `--no-prerender`.
 
 `Html.placeholder` owns static content and a deferred live body. Its static
 content is `Html.Static`: a checked fixed markup literal or escaped computed
-text from `Html.Static.text`. It cannot contain live handlers, state, references
+text from `Html.Static.from_text`. It cannot contain live handlers, state, references
 or engine effects. Images and styles may still load through normal browser
 resource behavior.
 

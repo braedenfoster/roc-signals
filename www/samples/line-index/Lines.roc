@@ -87,20 +87,19 @@ Lines := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"lines",
+			{ class: "lines" },
 			[
-				Html.file_input(
-					Engine.const("Text file"),
-					{},
-					st.set_value(
+				Html.file_input({
+					label: "Text file",
+					on_files: st.set_value(
 						|s, { files, refused: _ }| match files {
 							[first, ..] => { ..s, doc: Loaded(first) }
 							[] => s
 						},
 					),
-				),
-				Worker.resource_when(Lines.count, v.map(|s| Lines.asked(s, {})), |r| Html.p_s(r.map(|x| Lines.show(x, |n| "${n.to_str()} lines")), [Engine.test_id("count")])),
-				Html.number_input(Engine.const("Line"), v.map(|s| s.wanted), [], st.set_value(|s, wanted| { ..s, wanted })),
+				}),
+				Worker.resource_when(Lines.count, v.map(|s| Lines.asked(s, {})), |r| Html.p({ attrs: [Engine.test_id("count")] }, [Html.text(r.map(|x| Lines.show(x, |n| "${n.to_str()} lines")))])),
+				Html.input({ label: "Line", type: Number, value: v.map(|s| s.wanted), on_input: st.set_value(|s, wanted| { ..s, wanted }) }),
 				Worker.resource_when(
 					Lines.line,
 					v.map(
@@ -109,17 +108,21 @@ Lines := [].{
 							Err(_) => Skip
 						},
 					),
-					|r| Html.p_s(
-						r.map(
-							|x| Lines.show(
-								x,
-								|found| match found {
-									Text(text) => text
-									PastTheEnd => "past the end"
-								},
+					|r| Html.p(
+						{ attrs: [Engine.test_id("line")] },
+						[
+							Html.text(
+								r.map(
+									|x| Lines.show(
+										x,
+										|found| match found {
+											Text(text) => text
+											PastTheEnd => "past the end"
+										},
+									),
+								),
 							),
-						),
-						[Engine.test_id("line")],
+						],
 					),
 				),
 			],

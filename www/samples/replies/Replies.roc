@@ -21,9 +21,9 @@ Replies := [].{
 	view : State(Mail, Message) -> Elem(Mail)
 	view = |open|
 		Html.div(
-			"mail",
+			{ class: "mail" },
 			Replies.inbox
-				.map(|message| Html.button(message.subject, [], open.update(|_| message)))
+				.map(|message| Html.button({ on_click: open.update(|_| message) }, [Engine.text(message.subject)]))
 				.append(Engine.remount_on(open.signal().map(|message| message.id), || Replies.reply(open.signal()))),
 		)
 	# endregion open
@@ -38,11 +38,11 @@ Replies := [].{
 			"",
 			|draft|
 				Html.div(
-					"reply",
+					{ class: "reply" },
 					[
-						Html.p_s(to.lift().map(|message| "Reply to ${message.subject}"), [Engine.test_id("to")]),
-						Html.textarea(Engine.const("Reply"), draft.signal(), [], draft.set_value(|_, typed| typed)),
-						Html.p_s(draft.signal().map(Replies.length), [Engine.test_id("length")]),
+						Html.p({ attrs: [Engine.test_id("to")] }, [Html.text(to.lift().map(|message| "Reply to ${message.subject}"))]),
+						Html.textarea({ label: "Reply", value: draft.signal(), on_input: draft.set_value(|_, typed| typed) }),
+						Html.p({ attrs: [Engine.test_id("length")] }, [Html.text(draft.signal().map(Replies.length))]),
 					],
 				),
 		)

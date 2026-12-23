@@ -17,8 +17,8 @@ Model : { gesture : Gesture, place : Str }
 view : {} -> Engine.Elem(Engine.Root)
 view = |{}| Engine.state(
 	{ gesture: Idle, place: "Outside" },
-	|state| Html.div_attrs(
-		[Engine.attr("style", "display:flex;gap:24px;align-items:start")],
+	|state| Html.div(
+		{ attrs: [Engine.attr("style", "display:flex;gap:24px;align-items:start")] },
 		[
 			Engine.element(
 				"div",
@@ -34,7 +34,7 @@ view = |{}| Engine.state(
 				[Engine.text("Drag from here")],
 			),
 			Engine.element("div", [Html.zone("target"), Html.aria_label("Drop zone"), Engine.attr("style", "width:160px;height:160px;border:1px solid")], [Engine.text("Move over this zone")]),
-			Html.p_s(state.signal().map(|model| model.place), [Engine.test_id("pointer-place")]),
+			Html.p({ attrs: [Engine.test_id("pointer-place")] }, [Html.text(state.signal().map(|model| model.place))]),
 		],
 	),
 )

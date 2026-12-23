@@ -21,7 +21,7 @@ RawInputApp := [].{
 					],
 					[],
 				),
-				Html.p_s(state.signal().map(|s| if (s.checked) "true" else "false"), [Engine.test_id("mixed-checked")]),
+				Html.p({ attrs: [Engine.test_id("mixed-checked")] }, [Html.text(state.signal().map(|s| if (s.checked) "true" else "false"))]),
 				Engine.element(
 					"input",
 					[
@@ -44,7 +44,7 @@ RawInputApp := [].{
 					],
 					[],
 				),
-				Html.p_s(state.signal().map(|s| s.radio), [Engine.test_id("mixed-radio")]),
+				Html.p({ attrs: [Engine.test_id("mixed-radio")] }, [Html.text(state.signal().map(|s| s.radio))]),
 				Engine.element(
 					"input",
 					[
@@ -55,7 +55,7 @@ RawInputApp := [].{
 					],
 					[],
 				),
-				Html.p_s(state.signal().map(|s| s.text), [Engine.test_id("mixed-text")]),
+				Html.p({ attrs: [Engine.test_id("mixed-text")] }, [Html.text(state.signal().map(|s| s.text))]),
 				Engine.element(
 					"input",
 					[
@@ -65,7 +65,7 @@ RawInputApp := [].{
 					],
 					[],
 				),
-				Html.p_s(state.signal().map(|s| s.files), [Engine.test_id("mixed-files")]),
+				Html.p({ attrs: [Engine.test_id("mixed-files")] }, [Html.text(state.signal().map(|s| s.files))]),
 			],
 		),
 	)

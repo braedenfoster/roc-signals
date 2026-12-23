@@ -10,24 +10,23 @@ main = Engine.program(
 	|| Engine.state(
 		{ selected: "", shown: False },
 		|state| Html.div(
-			"stack",
+			{ class: "stack" },
 			[
-				Html.select(
-					Engine.const("Works"),
-					state.signal().map(|s| s.selected),
-					Engine.const(Engine.Rows.distinct(["", "a"], |value| value)),
-					{ key: |value| value, label: |value| if (value == "") "All works" else "Work A" },
-					[],
-					state.set_value(
+				Html.select({
+					label: "Works",
+					value: state.signal().map(|s| s.selected),
+					choices: Engine.const(Engine.Rows.distinct(["", "a"], |value| value)),
+					option: { key: |value| value, label: |value| if (value == "") "All works" else "Work A" },
+					on_change: state.set_value(
 						|s, picked| match picked {
 							Chose(value) => { ..s, selected: value }
 							NotOffered => s
 						},
 					),
-				),
-				Html.p_s(state.signal().map(|s| if (s.selected == "") "All works" else "Work A"), [Engine.test_id("selection")]),
+				}),
+				Html.p({ attrs: [Engine.test_id("selection")] }, [Html.text(state.signal().map(|s| if (s.selected == "") "All works" else "Work A"))]),
 				Engine.element("img", [Engine.attr("alt", ""), Engine.test_id("decoration")], []),
-				Html.button("Toggle note", [], state.update(|s| { ..s, shown: !s.shown })),
+				Html.button({ on_click: state.update(|s| { ..s, shown: !s.shown }) }, ["Toggle note"]),
 				# region presence
 				Engine.element(
 					"div",

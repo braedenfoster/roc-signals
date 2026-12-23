@@ -54,10 +54,10 @@ OutboxApp := [].{
 			draft = st.signal().map(|s| s.draft).lift()
 			clear = st.lift().update(OutboxApp.cleared)
 			Html.div(
-				"notes",
+				{ class: "notes" },
 				[
-					Html.button("Send", [], box.post_by(draft, |note, _| [note]).also(clear)),
-					Html.button("Send twice", [], box.post_by(draft, |note, _| [note]).also(box.post_by(draft, |note, _| ["${note}2"])).also(clear)),
+					Html.button({ on_click: box.post_by(draft, |note, _| [note]).also(clear) }, ["Send"]),
+					Html.button({ on_click: box.post_by(draft, |note, _| [note]).also(box.post_by(draft, |note, _| ["${note}2"])).also(clear) }, ["Send twice"]),
 					OutboxApp.once_more(st.lift(), box),
 				],
 			)
@@ -67,26 +67,25 @@ OutboxApp := [].{
 	once_more : State(In(In(Root, S), Posts(Str)), S), Engine.Outbox(In(In(Root, S), Posts(Str)), Str) -> Elem(In(In(Root, S), Posts(Str)))
 	once_more = |st, box| Engine.outbox(
 		Engine.on_post(|note| [OutboxApp.request(note)], st.on_result(OutboxApp.answered).also(box.on_result(|note, _| ["${note}-again"]))),
-		|first| Html.button("Answer once more", [], first.post_by(st.signal().map(|s| s.draft).lift(), |note, _| [note]).also(st.lift().update(OutboxApp.cleared))),
+		|first| Html.button({ on_click: first.post_by(st.signal().map(|s| s.draft).lift(), |note, _| [note]).also(st.lift().update(OutboxApp.cleared)) }, ["Answer once more"]),
 	)
 
 	view : State(In(Root, S), S) -> Elem(In(Root, S))
 	view = |st| Html.div(
-		"outbox",
+		{ class: "outbox" },
 		[
-			Html.text_input(Engine.const("Note"), "text", st.signal().map(|s| s.draft), [], st.set_value(|s, text| { ..s, draft: text })),
-			Html.checkbox(
-				Engine.const("Sending"),
-				st.signal().map(|s| s.sending == Sending),
-				[],
-				st.set_value(|s, checked| { ..s, sending: if (checked) Sending else Paused }),
-			),
+			Html.input({ label: "Note", value: st.signal().map(|s| s.draft), on_input: st.set_value(|s, text| { ..s, draft: text }) }),
+			Html.checkbox({
+				label: "Sending",
+				checked: st.signal().map(|s| s.sending == Sending),
+				on_change: st.set_value(|s, checked| { ..s, sending: if (checked) Sending else Paused }),
+			}),
 			Engine.when(st.signal().map(|s| s.sending == Sending), || OutboxApp.notes(st), || Engine.text("")),
 			Engine.outbox(
 				Engine.on_post(|both| both.map(OutboxApp.request), st.on_result(|s, both, res| OutboxApp.answered(s, Str.join_with(both, "+"), res))),
-				|box| Html.button("Send both", [], box.post_by(st.signal().lift(), |s, _| [[s.draft, "${s.draft}2"]]).also(st.lift().update(OutboxApp.cleared))),
+				|box| Html.button({ on_click: box.post_by(st.signal().lift(), |s, _| [[s.draft, "${s.draft}2"]]).also(st.lift().update(OutboxApp.cleared)) }, ["Send both"]),
 			),
-			Html.p_s(st.signal().map(|s| Str.join_with(s.log, " | ")), [Engine.test_id("log")]),
+			Html.p({ attrs: [Engine.test_id("log")] }, [Html.text(st.signal().map(|s| Str.join_with(s.log, " | ")))]),
 		],
 	)
 

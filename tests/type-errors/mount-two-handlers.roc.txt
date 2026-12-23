@@ -4,7 +4,7 @@ import pf.Engine
 import pf.Html
 
 main : Engine.Program
-main = Engine.program(|| Engine.state(0.I64, |state| Html.button("Save", [Engine.on("click", state.update(|n| n + 1))], state.update(|n| n + 1))))
+main = Engine.program(|| Engine.state(0.I64, |state| Html.button({ attrs: [Engine.on("click", state.update(|n| n + 1))], on_click: state.update(|n| n + 1) }, ["Save"])))
 
 ## Force the default first page to mount during compilation.
 mounted : U64

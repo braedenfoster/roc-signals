@@ -9,6 +9,6 @@ main = Engine.program(
 	|| {
 		initial : S
 		initial = { saving: Engine.outbox({}), title: "" }
-		Engine.state(initial, |state| Html.p_s(state.signal().map(|s| s.title), []))
+		Engine.state(initial, |state| Html.p({}, [Html.text(state.signal().map(|s| s.title))]))
 	},
 )

@@ -178,10 +178,9 @@ for example to run two tasks at once.
 
 After Tailwind writes `www/static/signals.css`, the `site` task checks the
 examples' class literals against that stylesheet: a string literal given as
-the class argument of `Engine.class` or of any `Html` function that passes
-one of its parameters to `Engine.class` (found in `platform/Html.roc`, so a
-new constructor is checked with no other edit), and one given to a record
-field named `class`, as an app's props carry it. Fixed `class` attributes in
+the argument of `Engine.class` or `Engine.class_s`, and one given to a record
+field named `class`, bare or through `Engine.const`, as `Html` elements and an
+app's own props take it. Fixed `class` attributes in
 explicit `Html.Markup` and `Svg.Markup` declarations and literal suffixes are
 also checked with the pinned markup parser. Whole dynamic attribute holes
 remain dynamic; ordinary strings containing HTML remain prose. Roc escapes,

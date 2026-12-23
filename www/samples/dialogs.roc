@@ -15,12 +15,14 @@ main = Engine.program(|| Engine.state({ settings: False, help: False }, page))
 ## with the same signal. The helper owns the dialog's content scope.
 settings : State(Ctx, Model) -> Elem(Ctx)
 settings = |model| Html.dialog(
-	"Settings",
-	{ open: model.signal().map(|m| m.settings), on_close: model.set_value(|m, open| { ..m, settings: open }) },
-	[],
+	{
+		label: "Settings",
+		open: model.signal().map(|m| m.settings),
+		on_close: model.set_value(|m, open| { ..m, settings: open }),
+	},
 	[
-		Html.h2("Settings", ""),
-		Html.button("Close settings", [], model.update(|m| { ..m, settings: False })),
+		Html.h2({}, ["Settings"]),
+		Html.button({ on_click: model.update(|m| { ..m, settings: False }) }, ["Close settings"]),
 	],
 )
 
@@ -31,9 +33,11 @@ settings = |model| Html.dialog(
 ## and opening another unrelated automatic popover.
 help : State(Ctx, Model) -> Elem(Ctx)
 help = |model| Html.popover(
-	"Help",
-	{ open: model.signal().map(|m| m.help), on_toggle: model.set_value(|m, open| { ..m, help: open }) },
-	[],
+	{
+		label: "Help",
+		open: model.signal().map(|m| m.help),
+		on_toggle: model.set_value(|m, open| { ..m, help: open }),
+	},
 	[Engine.text("Choose settings to change your preferences.")],
 )
 
@@ -41,10 +45,10 @@ help = |model| Html.popover(
 
 page : State(Ctx, Model) -> Elem(Ctx)
 page = |model| Html.div(
-	"",
+	{},
 	[
-		Html.button("Open settings", [], model.update(|m| { ..m, settings: True })),
-		Html.button("Show help", [], model.update(|m| { ..m, help: True })),
+		Html.button({ on_click: model.update(|m| { ..m, settings: True }) }, ["Open settings"]),
+		Html.button({ on_click: model.update(|m| { ..m, help: True }) }, ["Show help"]),
 		settings(model),
 		help(model),
 	],

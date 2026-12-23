@@ -14,7 +14,7 @@ EffectiveTypesApp := [].{
 				Engine.element(
 					"input",
 					[
-						Html.aria_label(label),
+						Html.aria_label(Engine.const(label)),
 						Engine.prop_s(Engine.Prop.value, state.signal().map(|s| s.value)),
 						Html.on_input(state.set_value(|s, value| { ..s, value })),
 						Html.on_change(state.set_value(|s, value| { ..s, committed: value, changes: s.changes + 1 })),
@@ -26,7 +26,7 @@ EffectiveTypesApp := [].{
 					),
 					[],
 				),
-				Html.p_s(state.signal().map(|s| "${s.committed}:${s.changes.to_str()}"), [Engine.test_id("commit-${label}")]),
+				Html.p({ attrs: [Engine.test_id("commit-${label}")] }, [Html.text(state.signal().map(|s| "${s.committed}:${s.changes.to_str()}"))]),
 			],
 		),
 	)
@@ -38,13 +38,13 @@ EffectiveTypesApp := [].{
 		0.U64,
 		|submitted| Engine.element(
 			"form",
-			[Html.aria_label(props.name), Html.on_submit(submitted.update(|count| count + 1))],
+			[Html.aria_label(Engine.const(props.name)), Html.on_submit(submitted.update(|count| count + 1))],
 			[
-				Engine.element("input", [Html.aria_label("${props.name} input"), Engine.attr("type", "txet")], []),
-				Html.p_s(submitted.signal().map(|count| count.to_str()), [Engine.test_id("submitted-${props.name}")]),
+				Engine.element("input", [Html.aria_label(Engine.const("${props.name} input")), Engine.attr("type", "txet")], []),
+				Html.p({ attrs: [Engine.test_id("submitted-${props.name}")] }, [Html.text(submitted.signal().map(|count| count.to_str()))]),
 			].concat(
 				if props.two_inputs {
-					[Engine.element("input", [Html.aria_label("${props.name} second"), Engine.attr("type", "text")], [])]
+					[Engine.element("input", [Html.aria_label(Engine.const("${props.name} second")), Engine.attr("type", "text")], [])]
 				} else [],
 			).concat(
 				if props.button {
@@ -70,7 +70,7 @@ EffectiveTypesApp := [].{
 				Engine.element("input", [Html.aria_label("Short"), Engine.attr("minlength", "3")], []),
 				Engine.element("textarea", [Html.aria_label("Notes"), Engine.attr("pattern", "a+")], []),
 				Engine.element("input", [Html.aria_label("Amount"), Engine.attr("type", "number"), Engine.attr("step", "Any")], []),
-				Html.p_s(submitted.signal().map(|count| count.to_str()), [Engine.test_id("submitted-Constraints")]),
+				Html.p({ attrs: [Engine.test_id("submitted-Constraints")] }, [Html.text(submitted.signal().map(|count| count.to_str()))]),
 			],
 		),
 	)

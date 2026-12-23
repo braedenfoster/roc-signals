@@ -11,10 +11,10 @@ main = Engine.program(
 	|| Engine.state(
 		False,
 		|show_details| Html.div(
-			"",
+			{},
 			[
-				Html.button("Details", [], show_details.update(|visible| !visible)),
-				Engine.when(show_details.signal(), || Html.p("More about this book", ""), || Html.p("Book summary", "")),
+				Html.button({ on_click: show_details.update(|visible| !visible) }, ["Details"]),
+				Engine.when(show_details.signal(), || Html.p({}, ["More about this book"]), || Html.p({}, ["Book summary"])),
 				Engine.watch_changes(show_details.signal(), |_| [Engine.command(ViewTransition(["shelf"]))], Engine.ignore({})),
 				long_exit({}),
 			],
@@ -39,7 +39,7 @@ long_exit = |_| Engine.state(
 			[Engine.class_s(row.item().map(|book| if (book.leaving) "leaving" else ""))],
 			[
 				Engine.text_s(row.item().map(|book| book.title)),
-				Html.button("Remove slowly", [], books.lift_row().update_by(row.key(), |current, id| current.map(|book| if (book.id == id) { ..book, leaving: True } else book))),
+				Html.button({ on_click: books.lift_row().update_by(row.key(), |current, id| current.map(|book| if (book.id == id) { ..book, leaving: True } else book)) }, ["Remove slowly"]),
 				Engine.watch_changes(
 					row.item(),
 					|book| if (book.leaving) [Engine.timer(1500)] else [],

@@ -74,7 +74,7 @@ initial value `0` and passes its `State` to `view`. Inside `view`:
 - `Ctx` names the *context* the view runs in: inside one state of type `I64`
   at the root. Every signal, `State` and element is typed by the context it
   belongs to, so a value can never be read where it does not exist.
-- `Html.aria_label` gives each button an accessible name, which is also how
+- `label` gives each button an accessible name, which is also how
   specs find it.
 
 `view` runs once, when the app starts. It does not run again on a click: the

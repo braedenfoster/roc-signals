@@ -10,7 +10,7 @@ cells : { sending : Engine.OutboxCell(_, Str), title : Engine.Cell(_, Str) }
 cells = store.cells()
 
 main : Engine.Program
-main = Engine.program_store({}, |_| store, |_| Html.button("Send", [], Engine.handle(|_| [cells.sending.post("one")])))
+main = Engine.program_store({}, |_| store, |_| Html.button({ on_click: Engine.handle(|_| [cells.sending.post("one")]) }, ["Send"]))
 
 mounted : U64
 mounted = Engine.mounts(main)

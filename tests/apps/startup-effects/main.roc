@@ -13,12 +13,12 @@ main = Engine.program_startup_store({ max_inflight: 2 }, entries, |_| store, |_|
 
 view : {} -> Engine.Elem(Engine.StoreRoot(_))
 view = |_| Html.div(
-	"",
+	{},
 	[
-		Html.button("Toggle", [], Engine.does([cells.shown.update(Bool.not)])),
-		Html.button("Reset", [], Engine.does([cells.shown.set(True), cells.http.set(0), cells.timer.set(0)])),
-		Html.p_s(cells.http.signal().to_text_signal(), [Engine.test_id("http")]),
-		Html.p_s(cells.timer.signal().to_text_signal(), [Engine.test_id("timer")]),
+		Html.button({ on_click: Engine.does([cells.shown.update(Bool.not)]) }, ["Toggle"]),
+		Html.button({ on_click: Engine.does([cells.shown.set(True), cells.http.set(0), cells.timer.set(0)]) }, ["Reset"]),
+		Html.p({ attrs: [Engine.test_id("http")] }, [Html.text(cells.http.signal().to_text_signal())]),
+		Html.p({ attrs: [Engine.test_id("timer")] }, [Html.text(cells.timer.signal().to_text_signal())]),
 		Engine.when(
 			cells.shown.signal(),
 			|| Html.placeholder({}, "<p data-testid=\"waiting\">Waiting</p>", || body({})),

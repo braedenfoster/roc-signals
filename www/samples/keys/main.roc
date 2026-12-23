@@ -33,12 +33,12 @@ main = Engine.program_boot(
 						# endregion shortcuts
 					],
 					[
-						Html.p(hint(boot), "shortcut-hint"),
-						Html.text_input(
-							Engine.const("Draft"),
-							"text",
-							editor.signal(),
-							[
+						Html.p({ class: "shortcut-hint" }, [Engine.text(hint(boot))]),
+						Html.input({
+							label: "Draft",
+							value: editor.signal(),
+							on_input: editor.set_value(|_, text| text),
+							attrs: [
 								Engine.ref("editor"),
 								# region keymap
 								Engine.on_key(
@@ -49,34 +49,37 @@ main = Engine.program_boot(
 								),
 								# endregion keymap
 							],
-							editor.set_value(|_, text| text),
-						),
+						}),
 						# region focus-trap
 						Engine.element(
 							"section",
 							[Engine.attr("role", "dialog"), Html.aria_label("Tab loop")],
 							[
 								Html.button(
-									"First",
-									[
-										Engine.ref("first"),
-										Engine.on_key(
-											{ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("Tab").with_shift()])) },
-											commands.post(Focus("last")),
-										),
-									],
-									editor.update(|state| state),
+									{
+										on_click: editor.update(|state| state),
+										attrs: [
+											Engine.ref("first"),
+											Engine.on_key(
+												{ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("Tab").with_shift()])) },
+												commands.post(Focus("last")),
+											),
+										],
+									},
+									["First"],
 								),
 								Html.button(
-									"Last",
-									[
-										Engine.ref("last"),
-										Engine.on_key(
-											{ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("Tab")])) },
-											commands.post(Focus("first")),
-										),
-									],
-									editor.update(|state| state),
+									{
+										on_click: editor.update(|state| state),
+										attrs: [
+											Engine.ref("last"),
+											Engine.on_key(
+												{ keymap: Engine.const(Engine.Keymap.prevent([Engine.Chord.plain("Tab")])) },
+												commands.post(Focus("first")),
+											),
+										],
+									},
+									["Last"],
 								),
 							],
 						),

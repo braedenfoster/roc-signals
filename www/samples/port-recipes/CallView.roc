@@ -28,10 +28,10 @@ CallView := [].{
 				shown = state.lift().signal()
 				call = state.lift().update(|_| { pending: True, text: "Waiting…" }).also(calling.post({}))
 				Html.div(
-					"recipe-call",
+					{ class: "recipe-call" },
 					[
-						Html.button(props.label, [Html.disabled(shown.map(|s| s.pending))], call),
-						Html.p_s(shown.map(|s| s.text), [Engine.test_id(props.test_id)]),
+						Html.button({ disabled: shown.map(|s| s.pending), on_click: call }, [Engine.text(props.label)]),
+						Html.p({ attrs: [Engine.test_id(props.test_id)] }, [Html.text(shown.map(|s| s.text))]),
 					],
 				)
 			},

@@ -11,7 +11,7 @@ main = Engine.program_startup({}, entries, |route| page(route))
 # endregion entries
 
 page : Str -> Engine.Elem(Engine.Root)
-page = |route| Html.div("", [Html.h1(route, ""), landscape({}), controls({}), current_location({})])
+page = |route| Html.div({}, [Html.h1({}, [Engine.text(route)]), landscape({}), controls({}), current_location({})])
 
 # region retained
 landscape : {} -> Engine.Elem(ctx)
@@ -28,13 +28,13 @@ controls : {} -> Engine.Elem(ctx)
 controls = |_| Engine.state(
 	0.I64,
 	|count| Html.div(
-		"",
+		{},
 		[
-			Html.button("Increment", [], count.update(|n| n + 1)),
+			Html.button({ on_click: count.update(|n| n + 1) }, ["Increment"]),
 			Html.placeholder(
 				{},
 				"<p>Preparing the controls</p>",
-				|| Html.p_s(count.signal().to_text_signal(), []),
+				|| Html.p({}, [Html.text(count.signal().to_text_signal())]),
 			),
 		],
 	),
@@ -55,7 +55,7 @@ current_location = |_| Engine.resource(
 			Err(Refused) => "The request was refused"
 		},
 	},
-	|location| Html.p_s(location, []),
+	|location| Html.p({}, [Html.text(location)]),
 )
 
 # endregion environment

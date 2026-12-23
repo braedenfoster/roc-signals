@@ -41,18 +41,18 @@ view = |route| Engine.state(
 		inert_template : Html.Markup(_)
 		inert_template = "<template data-testid='template'><span data-testid='content-span'>inert content</span><!--authored roc:node=1--></template>"
 		Html.div(
-			"",
+			{},
 			[
 				Engine.element("p", [Engine.test_id("route")], [Engine.text(route)]),
-				Html.p_s(cells.score.signal().to_text_signal(), [Engine.test_id("store-score")]),
-				Html.button("Add store score", [Engine.test_id("store-increment")], Engine.does([cells.score.update(|score| score + 1)])),
+				Html.p({ attrs: [Engine.test_id("store-score")] }, [Html.text(cells.score.signal().to_text_signal())]),
+				Html.button({ attrs: [Engine.test_id("store-increment")], on_click: Engine.does([cells.score.update(|score| score + 1)]) }, ["Add store score"]),
 				Engine.element("p", [Engine.test_id("selection")], [Engine.text("alpha"), Engine.text(""), Engine.text("beta")]),
 				Engine.element("img", [Engine.test_id("image"), Engine.attr("src", "/startup-image.svg"), Engine.attr("alt", "Blue hills"), Engine.attr("width", "160"), Engine.attr("height", "90")], []),
 				Engine.element("iframe", [Engine.test_id("frame"), Engine.attr("src", "/startup-frame.html"), Engine.attr("title", "Retained native document")], []),
 				Engine.element("video", [Engine.test_id("video"), Engine.attr("src", "/startup.webm"), Engine.attr("muted", ""), Engine.attr("loop", ""), Engine.attr("preload", "auto"), Engine.attr("width", "32"), Engine.attr("height", "24")], []),
 				Engine.element("p", [Engine.test_id("counter")], [Engine.text_s(state.signal().map(|value| value.count.to_str()))]),
 				Engine.element("p", [Engine.test_id("environment")], [Engine.text_s(state.signal().map(|value| value.environment))]),
-				Html.button("Increment", [Engine.test_id("increment")], state.update(|value| { ..value, count: value.count + 1 })),
+				Html.button({ attrs: [Engine.test_id("increment")], on_click: state.update(|value| { ..value, count: value.count + 1 }) }, ["Increment"]),
 				Engine.watch(Engine.const({}), |_| [Engine.again({})], state.on_result(|value, _, _| { ..value, count: value.count + 1 })),
 				Engine.watch(
 					Engine.const({}),

@@ -35,20 +35,19 @@ board = { cards: AppStore.cells.cards, filter: AppStore.cells.filter, limit: App
 page : Signal(ctx, Kanban.Tally) -> Elem(ctx)
 	where [ctx.store : () -> Engine.Reach(ctx, _)]
 page = |sizes| Html.div(
-	"app-shell app-shell-wide",
+	{ class: "app-shell app-shell-wide" },
 	[
 		Html.section(
-			"Kanban Board",
-			"app-header",
+			{ label: "Kanban Board", class: "app-header" },
 			[
-				Html.h1("Kanban Board", "app-title"),
-				Html.p("Drag a card by its handle to move it across columns or change its order. The arrow buttons do the same with a keyboard. Filter by title and watch the column counts and WIP limits.", "app-subtitle"),
+				Html.h1({ class: "app-title" }, ["Kanban Board"]),
+				Html.p({ class: "app-subtitle" }, ["Drag a card by its handle to move it across columns or change its order. The arrow buttons do the same with a keyboard. Filter by title and watch the column counts and WIP limits."]),
 			],
 		),
 		controls({}),
 		Board.drag_status(board, sizes),
 		summary(sizes),
-		Html.div("grid gap-4 md:grid-cols-2 xl:grid-cols-4", Kanban.all_columns.map(|column| Board.lane(board, column, sizes))),
+		Html.div({ class: "grid gap-4 md:grid-cols-2 xl:grid-cols-4" }, Kanban.all_columns.map(|column| Board.lane(board, column, sizes))),
 	],
 )
 
@@ -65,49 +64,54 @@ controls = |{}| Engine.state(
 		cards = AppStore.cells.cards
 		status = draft.signal().map2(cards.signal(), |text, table| Kanban.add_status(text, |title| table.contains(title)))
 		Html.section(
-			"Board controls",
-			"panel grid gap-4 p-5",
+			{ label: "Board controls", class: "panel grid gap-4 p-5" },
 			[
 				Html.div(
-					"toolbar",
+					{ class: "toolbar" },
 					[
 						labelled_field(
 							{ label: "Filter cards", look: "min-w-0 flex-1 basis-56" },
-							Html.text_input(
-								"Filter cards",
-								"text",
-								AppStore.cells.filter.signal(),
-								[Engine.class("input"), Engine.attr("placeholder", "Search titles, e.g. billing")],
-								Engine.handle(|text| [AppStore.cells.filter.set(text)]),
-							),
+							Html.input({
+								label: "Filter cards",
+								value: AppStore.cells.filter.signal(),
+								on_input: Engine.handle(|text| [AppStore.cells.filter.set(text)]),
+								class: "input",
+								attrs: [Engine.attr("placeholder", "Search titles, e.g. billing")],
+							}),
 						),
 						labelled_field(
 							{ label: "WIP limit", look: "w-28 shrink-0" },
-							Html.number_input(
-								"WIP limit",
-								AppStore.cells.limit.signal(),
-								[Engine.class("input"), Engine.attr("placeholder", "3"), Engine.attr("min", "0")],
-								Engine.handle(|text| [AppStore.cells.limit.set(text)]),
-							),
+							Html.input({
+								label: "WIP limit",
+								type: Number,
+								value: AppStore.cells.limit.signal(),
+								on_input: Engine.handle(|text| [AppStore.cells.limit.set(text)]),
+								class: "input",
+								attrs: [Engine.attr("placeholder", "3"), Engine.attr("min", "0")],
+							}),
 						),
 						labelled_field(
 							{ label: "New card title", look: "min-w-0 flex-1 basis-56" },
-							Html.text_input(
-								"New card title",
-								"text",
-								draft.signal(),
-								[Engine.class("input"), Engine.attr("placeholder", "Write release notes")],
-								draft.set_value(|_, text| text),
-							),
+							Html.input({
+								label: "New card title",
+								value: draft.signal(),
+								on_input: draft.set_value(|_, text| text),
+								class: "input",
+								attrs: [Engine.attr("placeholder", "Write release notes")],
+							}),
 						),
 						Html.button(
-							"Add card",
-							[Engine.attr("type", "button"), Engine.class("button-primary shrink-0"), Html.disabled(status.map(|now| !Kanban.AddStatus.is_ready(now)))],
-							Engine.handle_by(draft.signal(), |text, _| Board.added(cards, text)).also(draft.update(|_| "")),
+							{
+								class: "button-primary shrink-0",
+								disabled: status.map(|now| !Kanban.AddStatus.is_ready(now)),
+								attrs: [Engine.attr("type", "button")],
+								on_click: Engine.handle_by(draft.signal(), |text, _| Board.added(cards, text)).also(draft.update(|_| "")),
+							},
+							["Add card"],
 						),
 					],
 				),
-				Html.p_s(status.map(Kanban.AddStatus.to_str), [Engine.class_s(status.map(Kanban.AddStatus.class)), Engine.test_id("add-status")]),
+				Html.p({ class: status.map(Kanban.AddStatus.class), attrs: [Engine.test_id("add-status")] }, [Html.text(status.map(Kanban.AddStatus.to_str))]),
 			],
 		)
 	},
@@ -119,11 +123,10 @@ summary : Signal(ctx, Kanban.Tally) -> Elem(ctx)
 summary = |sizes| {
 	over = sizes.map2(AppStore.cells.limit.signal(), |tally, text| Kanban.columns_over(tally, Kanban.Limit.from_str(text)))
 	Html.section(
-		"Board summary",
-		"panel grid gap-4 p-5",
+		{ label: "Board summary", class: "panel grid gap-4 p-5" },
 		[
 			Html.div(
-				"stat-grid",
+				{ class: "stat-grid" },
 				[
 					stat_tile({ label: "Board total", id: "board-total" }, "${sizes.map(Kanban.cards_held)}"),
 					stat_tile({ label: "Matching filter", id: "board-matching" }, "${sizes.map(Kanban.cards_shown)}"),
@@ -132,7 +135,7 @@ summary = |sizes| {
 			),
 			Engine.when(
 				over.map(|count| count > 0),
-				|| Html.p("Rebalance the board: at least one column is over its WIP limit.", "notice notice-warn"),
+				|| Html.p({ class: "notice notice-warn" }, ["Rebalance the board: at least one column is over its WIP limit."]),
 				|| Engine.text(""),
 			),
 		],
@@ -141,7 +144,7 @@ summary = |sizes| {
 
 ## A control under its caption.
 labelled_field : { label : Str, look : Str }, Elem(ctx) -> Elem(ctx)
-labelled_field = |{ label, look }, control| Html.div("field ${look}", [Html.p(label, "field-label"), control])
+labelled_field = |{ label, look }, control| Html.div({ class: Engine.const("field ${look}") }, [Html.p({ class: "field-label" }, [Engine.text(label)]), control])
 
 ## One figure of the summary, under its caption.
 stat_tile : { label : Str, id : Str }, Signal(ctx, Str) -> Elem(ctx)

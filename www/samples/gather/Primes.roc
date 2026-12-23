@@ -67,17 +67,17 @@ Primes := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"primes",
+			{ class: "primes" },
 			[
-				Html.number_input(Engine.const("Shards"), v.map(|s| s.shards.to_str()), [], st.set_value(|s, text| { ..s, shards: U64.from_str(text) ?? s.shards })),
+				Html.input({ label: "Shards", type: Number, value: v.map(|s| s.shards.to_str()), on_input: st.set_value(|s, text| { ..s, shards: U64.from_str(text) ?? s.shards }) }),
 				Worker.gather(
 					Primes.count,
 					v.map(|s| Primes.split(s)),
 					|gathered| Html.div(
-						"result",
+						{ class: "result" },
 						[
-							Html.p_s(gathered.map(|g| Str.join_with(g.jobs.map(Primes.show_job), " ")), [Engine.test_id("shards")]),
-							Html.p_s(gathered.map(|g| Primes.show_total(g.all)), [Engine.test_id("total")]),
+							Html.p({ attrs: [Engine.test_id("shards")] }, [Html.text(gathered.map(|g| Str.join_with(g.jobs.map(Primes.show_job), " ")))]),
+							Html.p({ attrs: [Engine.test_id("total")] }, [Html.text(gathered.map(|g| Primes.show_total(g.all)))]),
 						],
 					),
 				),

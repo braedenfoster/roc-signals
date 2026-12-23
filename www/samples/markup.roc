@@ -28,7 +28,7 @@ view = |state| {
 		"section",
 		[],
 		[
-			Html.button("Add", [], state.update(|before| before + 1)),
+			Html.button({ on_click: state.update(|before| before + 1) }, ["Add"]),
 			card.to_elem(),
 			drawing.to_elem(),
 		],

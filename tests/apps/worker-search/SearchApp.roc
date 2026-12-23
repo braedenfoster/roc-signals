@@ -105,8 +105,8 @@ SearchApp := [].{
 						},
 					),
 				),
-				Html.p_s(st.signal().map(|s| if (s.summary == "") "Computing…" else s.summary), [Engine.test_id("summary")]),
-				Html.button("Retry", [], st.update(|s| { ..s, attempt: s.attempt + 1, summary: "" })),
+				Html.p({ attrs: [Engine.test_id("summary")] }, [Html.text(st.signal().map(|s| if (s.summary == "") "Computing…" else s.summary))]),
+				Html.button({ on_click: st.update(|s| { ..s, attempt: s.attempt + 1, summary: "" }) }, ["Retry"]),
 			],
 		)
 
@@ -114,9 +114,9 @@ SearchApp := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"search",
+			{ class: "search" },
 			[
-				Html.text_input(Engine.const("Search"), "search", v.map(|s| s.query), [], st.set_value(|s, t| { ..s, query: t })),
+				Html.input({ label: "Search", type: "search", value: v.map(|s| s.query), on_input: st.set_value(|s, t| { ..s, query: t }) }),
 				Engine.watch_latest(
 					v.map(|s| s.query),
 					|q| if (q == "") [] else [SearchApp.filter_task.ask(q)],
@@ -128,9 +128,9 @@ SearchApp := [].{
 							},
 					),
 				),
-				Html.p_s(v.map(SearchApp.status), [Engine.test_id("status")]),
-				Html.p_s(v.map(|s| s.results), [Engine.test_id("results")]),
-				Html.button("Report", [], st.update(|s| { ..s, report: !s.report, summary: "" })),
+				Html.p({ attrs: [Engine.test_id("status")] }, [Html.text(v.map(SearchApp.status))]),
+				Html.p({ attrs: [Engine.test_id("results")] }, [Html.text(v.map(|s| s.results))]),
+				Html.button({ on_click: st.update(|s| { ..s, report: !s.report, summary: "" }) }, ["Report"]),
 				Engine.when(v.map(|s| s.report), || SearchApp.report_view(st), || Engine.text("")),
 			],
 		)

@@ -235,22 +235,22 @@ DeepApp := [].{
 
 	## A labelled output.
 	output : State(Ctx, S), (Shown -> Str), Str -> Elem(Ctx)
-	output = |st, field, id| Html.p_s(st.signal().map(|s| field(s.shown)), [Engine.test_id(id)])
+	output = |st, field, id| Html.p({ attrs: [Engine.test_id(id)] }, [Html.text(st.signal().map(|s| field(s.shown)))])
 
 	view : State(Ctx, S) -> Elem(Ctx)
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"deep-payload",
+			{ class: "deep-payload" },
 			[
-				Html.text_input(Engine.const("Levels"), "text", v.map(|s| s.levels), [], st.set_value(|s, levels| { ..s, levels })),
-				Html.button("Send", [], st.update(|s| { ..s, sent: DeepApp.pressed(s, s.sent), shown: { ..s.shown, sent: "sending" } })),
-				Html.button("Ask", [], st.update(|s| { ..s, asked: DeepApp.pressed(s, s.asked), shown: { ..s.shown, asked: "asking" } })),
-				Html.button("Grow", [], st.update(|s| { ..s, grown: DeepApp.pressed(s, s.grown), shown: { ..s.shown, grown: "growing" } })),
-				Html.button("Echo nested", [], st.update(|s| { ..s, nested: DeepApp.pressed(s, s.nested), shown: { ..s.shown, nested: "echoing" } })),
-				Html.button("Echo fat", [], st.update(|s| { ..s, fat: DeepApp.pressed(s, s.fat), shown: { ..s.shown, fat: "echoing" } })),
-				Html.button("Send NaN keys", [], st.update(|s| { ..s, nan_sent: DeepApp.pressed(s, s.nan_sent), shown: { ..s.shown, nan_sent: "sending" } })),
-				Html.button("Ask NaN keys", [], st.update(|s| { ..s, nan_asked: DeepApp.pressed(s, s.nan_asked), shown: { ..s.shown, nan_asked: "asking" } })),
+				Html.input({ label: "Levels", value: v.map(|s| s.levels), on_input: st.set_value(|s, levels| { ..s, levels }) }),
+				Html.button({ on_click: st.update(|s| { ..s, sent: DeepApp.pressed(s, s.sent), shown: { ..s.shown, sent: "sending" } }) }, ["Send"]),
+				Html.button({ on_click: st.update(|s| { ..s, asked: DeepApp.pressed(s, s.asked), shown: { ..s.shown, asked: "asking" } }) }, ["Ask"]),
+				Html.button({ on_click: st.update(|s| { ..s, grown: DeepApp.pressed(s, s.grown), shown: { ..s.shown, grown: "growing" } }) }, ["Grow"]),
+				Html.button({ on_click: st.update(|s| { ..s, nested: DeepApp.pressed(s, s.nested), shown: { ..s.shown, nested: "echoing" } }) }, ["Echo nested"]),
+				Html.button({ on_click: st.update(|s| { ..s, fat: DeepApp.pressed(s, s.fat), shown: { ..s.shown, fat: "echoing" } }) }, ["Echo fat"]),
+				Html.button({ on_click: st.update(|s| { ..s, nan_sent: DeepApp.pressed(s, s.nan_sent), shown: { ..s.shown, nan_sent: "sending" } }) }, ["Send NaN keys"]),
+				Html.button({ on_click: st.update(|s| { ..s, nan_asked: DeepApp.pressed(s, s.nan_asked), shown: { ..s.shown, nan_asked: "asking" } }) }, ["Ask NaN keys"]),
 				Engine.watch_latest(
 					v.map(|s| s.sent),
 					|{ n, levels }| if (n == 0) [] else [DeepApp.take.ask(DeepApp.chain(levels))],

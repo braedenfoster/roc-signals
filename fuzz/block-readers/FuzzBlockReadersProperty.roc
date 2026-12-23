@@ -122,7 +122,7 @@ reader = |byte, near, chosen| {
 padding = |pads| List.repeat(cells.quiet.signal(), pads).map(|quiet| Engine.element("p", [], [Engine.text_s(quiet.map(U64.to_str))]))
 
 ## A popover, and what a report that it opened or closed does.
-popover = |name, on_toggle| Engine.popover_element({ label: name, open: cells.open.signal(), on_toggle, dismiss: Manual, attrs: [Engine.test_id(name)], children: [] })
+popover = |name, on_toggle| Engine.popover_element({ label: Engine.const(name), open: cells.open.signal(), on_toggle, dismiss: Manual, attrs: [Engine.test_id(name)], children: [] })
 
 view : Page, U64 -> _
 view = |{ readers, events }, pads| {

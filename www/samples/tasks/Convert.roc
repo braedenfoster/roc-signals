@@ -108,7 +108,7 @@ Convert := [].{
 	save_button : Str, Engine.Signal(ctx, List(File)) -> Elem(ctx)
 	save_button = |label, files| Engine.outbox(
 		Engine.on_post(|file| [Engine.command(File.download(file, {}))], Engine.ignore({})),
-		|saving| Html.button(label, [], saving.post_by(files.lift(), |held, _| held.take_first(1))),
+		|saving| Html.button({ on_click: saving.post_by(files.lift(), |held, _| held.take_first(1)) }, [Engine.text(label)]),
 	)
 	# endregion save
 
@@ -116,9 +116,9 @@ Convert := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"convert",
+			{ class: "convert" },
 			[
-				Html.file_input(Engine.const("CSV file"), { accept: Types(".csv") }, st.set_value(Convert.chosen)),
+				Html.file_input({ label: "CSV file", accept: Types(".csv"), on_files: st.set_value(Convert.chosen) }),
 				# region derive
 				# The conversion follows the chosen file: a newer file stops
 				# the job for the older one. The answer's file is the page's.
@@ -129,17 +129,21 @@ Convert := [].{
 						"section",
 						[Html.aria_label("converted")],
 						[
-							Html.p_s(
-								r.map(
-									|remote| match Worker.status(remote) {
-										Working => "converting"
-										Answered(f) => "converted ${f.name()} (${f.size().to_str()} bytes)"
-										Failed(e) => "conversion failed: ${Str.inspect(e)}"
-										Unasked => "choose a CSV file"
-										other => "no answer: ${Str.inspect(other)}"
-									},
-								),
-								[Engine.test_id("converted")],
+							Html.p(
+								{ attrs: [Engine.test_id("converted")] },
+								[
+									Html.text(
+										r.map(
+											|remote| match Worker.status(remote) {
+												Working => "converting"
+												Answered(f) => "converted ${f.name()} (${f.size().to_str()} bytes)"
+												Failed(e) => "conversion failed: ${Str.inspect(e)}"
+												Unasked => "choose a CSV file"
+												other => "no answer: ${Str.inspect(other)}"
+											},
+										),
+									),
+								],
 							),
 							# A save the user asks for: the click reads the
 							# answer's file.
@@ -152,7 +156,7 @@ Convert := [].{
 				# Each click asks for one job; its answer replaces the log,
 				# and `logging` goes back to `Idle` so the request's input,
 				# which holds the old log, is not kept alive.
-				Html.button("Log a line", [], st.update(|s| { ..s, entries: s.entries + 1, logging: Append({ log: s.log, line: "entry ${(s.entries + 1).to_str()}" }) })),
+				Html.button({ on_click: st.update(|s| { ..s, entries: s.entries + 1, logging: Append({ log: s.log, line: "entry ${(s.entries + 1).to_str()}" }) }) }, ["Log a line"]),
 				Engine.watch_latest(
 					v.map(|s| s.logging),
 					|logging| match logging {
@@ -167,13 +171,13 @@ Convert := [].{
 						},
 					),
 				),
-				Html.p_s(v.map(|s| "log: ${Convert.describe(s.log)}"), [Engine.test_id("log")]),
+				Html.p({ attrs: [Engine.test_id("log")] }, [Html.text(v.map(|s| "log: ${Convert.describe(s.log)}"))]),
 				Convert.save_button("Save log", v.map(|s| s.log)),
 				# endregion log
 				# region fetch
 				# A download into a file: the body stays in the browser, and
 				# a task measures it.
-				Html.button("Download data", [], st.update(|s| { ..s, download: Get("/data/sales.csv") })),
+				Html.button({ on_click: st.update(|s| { ..s, download: Get("/data/sales.csv") }) }, ["Download data"]),
 				Engine.watch_latest(
 					v.map(|s| s.download),
 					|d| match d {
@@ -196,13 +200,13 @@ Convert := [].{
 							_ => Skip
 						},
 					),
-					|r| Html.p_s(
-						r.map(|remote| remote.answered().map_ok(|n| "${n.to_str()} lines downloaded") ?? "nothing downloaded"),
-						[Engine.test_id("downloaded")],
+					|r| Html.p(
+						{ attrs: [Engine.test_id("downloaded")] },
+						[Html.text(r.map(|remote| remote.answered().map_ok(|n| "${n.to_str()} lines downloaded") ?? "nothing downloaded"))],
 					),
 				),
 				# endregion fetch
-				Html.p_s(v.map(|s| s.status), [Engine.test_id("status")]),
+				Html.p({ attrs: [Engine.test_id("status")] }, [Html.text(v.map(|s| s.status))]),
 			],
 		)
 	}

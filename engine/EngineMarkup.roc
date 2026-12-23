@@ -12,7 +12,7 @@ EngineMarkup := [].{
 	placeholder = |ready, static, body| Core.placeholder(SignalCore.to_core(ready), static, body)
 
 	## Build a link whose extra attributes cannot replace its destination.
-	checked_link : Str, Web.Link, List(Engine.Attr(ctx)) -> Engine.Elem(ctx)
+	checked_link : Web.Link, List(Engine.Attr(ctx)), List(Engine.Elem(ctx)) -> Engine.Elem(ctx)
 	checked_link = Core.checked_link
 
 	## Build an opaque HTML wrapper with no engine-owned children. Content is

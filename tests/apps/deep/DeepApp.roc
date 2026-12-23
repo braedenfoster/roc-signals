@@ -65,15 +65,15 @@ DeepApp := [].{
 
 	## A line naming a number, read by a reader with test id `name`.
 	reader : Str, Signal(ctx, I64) -> Elem(ctx)
-	reader = |name, v| Html.p_s(v.map(|n| "${name}=${n.to_str()}"), [Engine.test_id(name)])
+	reader = |name, v| Html.p({ attrs: [Engine.test_id(name)] }, [Html.text(v.map(|n| "${name}=${n.to_str()}"))])
 
 	## The counter `n` named `name`: its reader and its button, above `below`.
 	counter : Str, State(ctx, I64), Elem(ctx) -> Elem(ctx)
 	counter = |name, n, below| Html.div(
-		name,
+		{ class: Engine.const(name) },
 		[
 			DeepApp.reader(name, n.signal()),
-			Html.button("${name}+1", [], n.update(|v| v + 1)),
+			Html.button({ on_click: n.update(|v| v + 1) }, [Engine.text("${name}+1")]),
 			below,
 		],
 	)
@@ -110,7 +110,7 @@ DeepApp := [].{
 						a12 = DeepApp.down4(DeepApp.down4(DeepApp.down4(a)))
 						s12 = DeepApp.down4(DeepApp.down4(DeepApp.down4(s)))
 						Html.div(
-							"past-64",
+							{ class: "past-64" },
 							[
 								Engine.resource(
 									Engine.const("r"),
@@ -130,7 +130,7 @@ DeepApp := [].{
 	## sixteen layers below, and the rows state sixteen layers below `e`.
 	below_d : State(ctx, I64), State(ctx, I64), Signal(ctx, I64) -> Elem(ctx)
 	below_d = |a, s, d| Html.div(
-		"d",
+		{ class: "d" },
 		[
 			DeepApp.reader("d", d),
 			DeepApp.reader("far", a.signal()),
@@ -151,18 +151,18 @@ DeepApp := [].{
 	## also read `s`.
 	bottom : State(ctx, I64), State(ctx, List(DeepApp.Item)) -> Elem(ctx)
 	bottom = |s, rs| Html.div(
-		"rows",
+		{ class: "rows" },
 		[
 			DeepApp.reader("rows", rs.signal().map(|items| items.fold(0, |sum, it| sum + it.n))),
-			Html.button("Reset rows", [], rs.update(|_| DeepApp.rows)),
+			Html.button({ on_click: rs.update(|_| DeepApp.rows) }, ["Reset rows"]),
 			Engine.each(
 				rs.signal().map(|items| Engine.Rows.distinct(items, |it| it.id)),
 				|r| Html.li(
-					[],
+					{},
 					[
-						Html.p_s(r.field(|it| "${it.id}=${it.n.to_str()}"), [Engine.test_id_s(r.key())]),
-						Html.p_s(s.lift_row().signal().map(|n| "seen=${n.to_str()}"), [Engine.test_id_s(r.key().map(|k| "seen-${k}"))]),
-						Html.button("row+1", [Engine.test_id_s(r.key().map(|k| "inc-${k}"))], rs.lift_row().update_by(r.key(), DeepApp.bump_row)),
+						Html.p({ attrs: [Engine.test_id_s(r.key())] }, [Html.text(r.field(|it| "${it.id}=${it.n.to_str()}"))]),
+						Html.p({ attrs: [Engine.test_id_s(r.key().map(|k| "seen-${k}"))] }, [Html.text(s.lift_row().signal().map(|n| "seen=${n.to_str()}"))]),
+						Html.button({ attrs: [Engine.test_id_s(r.key().map(|k| "inc-${k}"))], on_click: rs.lift_row().update_by(r.key(), DeepApp.bump_row) }, ["row+1"]),
 					],
 				),
 			),

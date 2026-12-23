@@ -84,10 +84,10 @@ Comments :: { slug : Str, loaded : Fetch.Loaded(List(Api.Comment)), refetch : U6
 		session = props.session.signal()
 		mine = r.field(|c| c.author.username).map2(session, |name, s| name == s.username())
 		Html.div(
-			"my-4 overflow-hidden border border-zinc-950 bg-white p-4",
+			{ class: "my-4 overflow-hidden border border-zinc-950 bg-white p-4" },
 			[
-				Html.p_s(r.field(|c| c.body), []),
-				Html.p_s(r.field(|c| "${c.author.username} on ${Format.display_date(c.created_at)}"), [Engine.class("text-sm text-zinc-500")]),
+				Html.p({}, [Html.text(r.field(|c| c.body))]),
+				Html.p({ class: "text-sm text-zinc-500" }, [Html.text(r.field(|c| "${c.author.username} on ${Format.display_date(c.created_at)}"))]),
 				Engine.when(
 					mine,
 					|| Parts.button("Delete Comment", "mt-3 ${Styles.danger_button}", Engine.handle_by(r.key().map2(session, |key, s| { key, token: s.token() }), |asked, _| [props.comments.update(|c| Comments.deleting(c, asked))])),
@@ -106,17 +106,17 @@ Comments :: { slug : Str, loaded : Fetch.Loaded(List(Api.Comment)), refetch : U6
 		session = props.session.signal()
 		list = comments.signal().map(Comments.current)
 		Html.div(
-			"mt-10 border-t border-zinc-200 pt-8",
+			{ class: "mt-10 border-t border-zinc-200 pt-8" },
 			[
 				Engine.element("h3", [Engine.class("mb-5 text-2xl font-semibold tracking-normal text-zinc-950")], [Engine.text("Comments")]),
-				Engine.when(session.map(|s| s.is_signed_in()), || form, || Html.p("Sign in to add a comment.", "")),
-				Html.p_s(comments.signal().map(delete_error), [Engine.class("text-red-700")]),
+				Engine.when(session.map(|s| s.is_signed_in()), || form, || Html.p({}, ["Sign in to add a comment."])),
+				Html.p({ class: "text-red-700" }, [Html.text(comments.signal().map(delete_error))]),
 				Engine.when(
 					list.map(Api.is_loading),
-					|| Html.p("Loading comments...", ""),
+					|| Html.p({}, ["Loading comments..."]),
 					|| Engine.when(
 						list.map(Api.is_failed),
-						|| Html.p_s(list.map(Api.failure_message), [Engine.class("text-red-700")]),
+						|| Html.p({ class: "text-red-700" }, [Html.text(list.map(Api.failure_message))]),
 						|| Engine.element(
 							"div",
 							[],

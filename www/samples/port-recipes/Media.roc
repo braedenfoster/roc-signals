@@ -24,9 +24,9 @@ Media := [].{
 	view = |_| Engine.state(
 		{ enabled: False, text: "Camera stopped" },
 		|state| Html.div(
-			"recipe",
+			{ class: "recipe" },
 			[
-				Html.button("Toggle camera", [], state.update(|s| { ..s, enabled: !s.enabled })),
+				Html.button({ on_click: state.update(|s| { ..s, enabled: !s.enabled }) }, ["Toggle camera"]),
 				Engine.when(
 					state.signal().map(|s| s.enabled),
 					|| Engine.watch(
@@ -43,7 +43,7 @@ Media := [].{
 					),
 					|| Engine.text(""),
 				),
-				Html.p_s(state.signal().map(|s| s.text), [Engine.test_id("camera-result")]),
+				Html.p({ attrs: [Engine.test_id("camera-result")] }, [Html.text(state.signal().map(|s| s.text))]),
 			],
 		),
 	)

@@ -27,16 +27,16 @@ RemountApp := [].{
 	detail = |id| Engine.state(
 		"",
 		|draft| Html.div(
-			"detail",
+			{ class: "detail" },
 			[
-				Html.p_s(id.lift().map(|i| "Message ${i}"), [Engine.test_id("message")]),
-				Html.text_input(Engine.const("Reply"), "text", draft.signal(), [], draft.set_value(|_, v| v)),
+				Html.p({ attrs: [Engine.test_id("message")] }, [Html.text(id.lift().map(|i| "Message ${i}"))]),
+				Html.input({ label: "Reply", value: draft.signal(), on_input: draft.set_value(|_, v| v) }),
 				Engine.state(
 					"loading",
 					|body| Html.div(
-						"body",
+						{ class: "body" },
 						[
-							Html.p_s(body.signal(), [Engine.test_id("body")]),
+							Html.p({ attrs: [Engine.test_id("body")] }, [Html.text(body.signal())]),
 							Engine.watch(
 								id.lift().lift(),
 								|i| [Engine.http_body({ url: "/messages/${i}" })],
@@ -55,10 +55,10 @@ RemountApp := [].{
 		|| Engine.state(
 			"a",
 			|open| Html.div(
-				"mail",
+				{ class: "mail" },
 				[
-					Html.button("Open a", [], open.update(|_| "a")),
-					Html.button("Open b", [], open.update(|_| "b")),
+					Html.button({ on_click: open.update(|_| "a") }, ["Open a"]),
+					Html.button({ on_click: open.update(|_| "b") }, ["Open b"]),
 					Engine.remount_on(open.signal(), || RemountApp.detail(open.signal())),
 				],
 			),

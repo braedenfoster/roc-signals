@@ -103,13 +103,13 @@ Tools := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"tools",
+			{ class: "tools" },
 			[
-				Html.file_input(Engine.const("File"), {}, st.set_value(Tools.chosen)),
-				Html.button("Upload", [], st.update(|s| Tools.do(s, |f| Uploading(f)))),
-				Html.button("Digest", [], st.update(|s| Tools.do(s, |f| Digesting(f)))),
-				Html.button("Preview", [], st.update(|s| Tools.do(s, |f| Previewing(f)))),
-				Html.button("Read", [], st.update(|s| Tools.do(s, |f| Reading(f)))),
+				Html.file_input({ label: "File", on_files: st.set_value(Tools.chosen) }),
+				Html.button({ on_click: st.update(|s| Tools.do(s, |f| Uploading(f))) }, ["Upload"]),
+				Html.button({ on_click: st.update(|s| Tools.do(s, |f| Digesting(f))) }, ["Digest"]),
+				Html.button({ on_click: st.update(|s| Tools.do(s, |f| Previewing(f))) }, ["Preview"]),
+				Html.button({ on_click: st.update(|s| Tools.do(s, |f| Reading(f))) }, ["Read"]),
 				Engine.resource(
 					v.map(|s| s.doing),
 					{
@@ -119,9 +119,9 @@ Tools := [].{
 						resolve: |_, _, res| Tools.answer(res),
 					},
 					|shown| Html.div(
-						"result",
+						{ class: "result" },
 						[
-							Html.p_s(shown.map(Tools.describe), [Engine.test_id("result")]),
+							Html.p({ attrs: [Engine.test_id("result")] }, [Html.text(shown.map(Tools.describe))]),
 							Engine.element("img", [Engine.attr_presence("src", shown.map(Tools.preview_src)), Engine.attr("alt", "")], []),
 						],
 					),

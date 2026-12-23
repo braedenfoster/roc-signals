@@ -44,9 +44,9 @@ Recipes := [].{
 	program = Engine.program_boot(
 		{ media: ["(prefers-reduced-motion: reduce)"] },
 		|boot| Html.div(
-			"recipes",
+			{ class: "recipes" },
 			[
-				Html.h1("Port recipes", ""),
+				Html.h1({}, ["Port recipes"]),
 				Sockets.view({ seed: boot.seed }),
 				Notifications.view({}),
 				Share.view({}),

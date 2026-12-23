@@ -49,7 +49,7 @@ shown_count : () -> Elem(Engine.StoreRoot(_))
 shown_count = || Engine.selected_in(
 	cells.contacts,
 	{ query: cells.search.signal(), plan },
-	|{ count, .. }| Html.p_s(count.map(|n| "${n.to_str()} of them shown"), [Engine.test_id("shown")]),
+	|{ count, .. }| Html.p({ attrs: [Engine.test_id("shown")] }, [Html.text(count.map(|n| "${n.to_str()} of them shown"))]),
 )
 
 # endregion count
@@ -136,25 +136,29 @@ page : () -> Elem(Engine.StoreRoot(_))
 page = || {
 	contacts = cells.contacts
 	Html.div(
-		"contacts",
+		{ class: "contacts" },
 		[
-			Html.p_s(contacts.selection.len_with_hidden().map(|count| "${count.to_str()} selected"), [Engine.test_id("count")]),
-			Html.button("Select all", [], Engine.does([contacts.selection.select([1, 2, 3])])),
-			Html.button("Clear", [], Engine.does([contacts.selection.clear()])),
-			Html.text_input(Engine.const("Search"), "search", cells.search.signal(), [], Engine.handle(|typed| [cells.search.set(typed)])),
+			Html.p({ attrs: [Engine.test_id("count")] }, [Html.text(contacts.selection.len_with_hidden().map(|count| "${count.to_str()} selected"))]),
+			Html.button({ on_click: Engine.does([contacts.selection.select([1, 2, 3])]) }, ["Select all"]),
+			Html.button({ on_click: Engine.does([contacts.selection.clear()]) }, ["Clear"]),
+			Html.input({ label: "Search", value: cells.search.signal(), type: "search", on_input: Engine.handle(|typed| [cells.search.set(typed)]) }),
 			shown_count(),
-			Html.button("Delete", [], delete()),
-			Html.p_s(
-				cells.open.signal().map(
-					|open| match open {
-						Open(key) => "Contact ${key.to_str()} is open"
-						Nobody => "No contact is open"
-					},
-				),
-				[Engine.test_id("open")],
+			Html.button({ on_click: delete() }, ["Delete"]),
+			Html.p(
+				{ attrs: [Engine.test_id("open")] },
+				[
+					Html.text(
+						cells.open.signal().map(
+							|open| match open {
+								Open(key) => "Contact ${key.to_str()} is open"
+								Nobody => "No contact is open"
+							},
+						),
+					),
+				],
 			),
 			Html.ul(
-				[Engine.test_id("contacts")],
+				{ attrs: [Engine.test_id("contacts")] },
 				[
 					Engine.element("input", [Html.aria_label("Gesture")], []),
 					contact_list(),
@@ -167,9 +171,6 @@ page = || {
 row : Signal(r, U64), State(r, Contact), Signal(r, Bool) -> Elem(r)
 	where [r.store : () -> Engine.Reach(r, _)]
 row = |key, contact, is_selected|
-	Html.li(
-		[Engine.class_s(is_selected.map(|yes| if (yes) "selected" else ""))],
-		[Html.button_s(contact.signal().map(|held| held.name), [], Engine.handle_by(key, |id, _| [cells.contacts.selection.add([id])]))],
-	)
+	Html.li({ class: is_selected.map(|yes| if (yes) "selected" else "") }, [Html.button({ on_click: Engine.handle_by(key, |id, _| [cells.contacts.selection.add([id])]) }, [Html.text(contact.signal().map(|held| held.name))])])
 
 # endregion page

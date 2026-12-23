@@ -37,23 +37,23 @@ GridApp := [].{
 		name = row.map(|r| r.name)
 		named = |what| Engine.test_id_s(id.map(|k| "row-${what}-${k.to_str()}"))
 		Html.div(
-			"${GridApp.grid_cols} border-b border-zinc-100 px-3 py-2",
+			{ class: Engine.const("${GridApp.grid_cols} border-b border-zinc-100 px-3 py-2") },
 			[
-				Html.checkbox(name.map(|n| "Select ${n}"), row.map(|r| r.selection == Selected), [Engine.class("checkbox")], held.set_value(|r, checked| GridData.marked(r, selection_of(checked)))),
-				Html.p_s(name, [Engine.class("${GridApp.cell_class} font-medium numeric"), named("name")]),
-				Html.p_s(row.map(|r| r.team.to_str()), [Engine.class(GridApp.cell_class), named("team")]),
-				Html.p_s(row.map(|r| r.score.to_str()), [Engine.class("text-sm text-zinc-800 numeric text-right"), named("score")]),
-				Html.text_input(name.map(|n| "Note for ${n}"), "text", row.map(|r| r.note), [Engine.class("input"), Engine.attr("placeholder", "e.g. needs review")], held.set_value(GridData.noted)),
+				Html.checkbox({ label: name.map(|n| "Select ${n}"), checked: row.map(|r| r.selection == Selected), on_change: held.set_value(|r, checked| GridData.marked(r, selection_of(checked))), class: "checkbox" }),
+				Html.p({ class: Engine.const("${GridApp.cell_class} font-medium numeric"), attrs: [named("name")] }, [Html.text(name)]),
+				Html.p({ class: Engine.const(GridApp.cell_class), attrs: [named("team")] }, [Html.text(row.map(|r| r.team.to_str()))]),
+				Html.p({ class: "text-sm text-zinc-800 numeric text-right", attrs: [named("score")] }, [Html.text(row.map(|r| r.score.to_str()))]),
+				Html.input({ label: name.map(|n| "Note for ${n}"), value: row.map(|r| r.note), on_input: held.set_value(GridData.noted), class: "input", attrs: [Engine.attr("placeholder", "e.g. needs review")] }),
 			],
 		)
 	}
 
 	stat_tile : Str, Signal(ctx, Str), Str -> Elem(ctx)
-	stat_tile = |label, figure, id| Html.div("stat", [Html.p(label, "stat-label"), Html.p_s(figure, [Engine.class("stat-value numeric"), Engine.test_id(id)])])
+	stat_tile = |label, figure, id| Html.div({ class: "stat" }, [Html.p({ class: "stat-label" }, [Engine.text(label)]), Html.p({ class: "stat-value numeric", attrs: [Engine.test_id(id)] }, [Html.text(figure)])])
 
 	sort_button : Str, GridData.SortKey -> Elem(ctx)
 		where [ctx.store : () -> Engine.Reach(ctx, _)]
-	sort_button = |label, key| Html.button(label, [Engine.class("button button-sm")], Engine.does(GridStore.sorted_by(key)))
+	sort_button = |label, key| Html.button({ class: "button button-sm", on_click: Engine.does(GridStore.sorted_by(key)) }, [Engine.text(label)])
 
 	## The page shown: the page asked for, or the last page when the filter
 	## matches too few rows to reach it.
@@ -67,27 +67,26 @@ GridApp := [].{
 	controls = |{}| {
 		n = GridData.row_count.to_str()
 		Html.section(
-			"Grid controls",
-			"panel grid gap-4 p-5",
+			{ label: "Grid controls", class: "panel grid gap-4 p-5" },
 			[
-				Html.h2("Filter and sort", "panel-title"),
+				Html.h2({ class: "panel-title" }, ["Filter and sort"]),
 				Html.div(
-					"toolbar",
+					{ class: "toolbar" },
 					[
 						Html.div(
-							"field min-w-64 grow",
+							{ class: "field min-w-64 grow" },
 							[
-								Html.p("Filter rows", "field-label"),
-								Html.text_input(Engine.const("Filter"), "text", GridStore.cells.filter.signal(), [Engine.class("input"), Engine.attr("placeholder", "Node-0042 or Atlas")], Engine.handle(GridStore.filtered)),
-								Html.p("Matches on name or team across all ${n} rows.", "hint"),
+								Html.p({ class: "field-label" }, ["Filter rows"]),
+								Html.input({ label: "Filter", value: GridStore.cells.filter.signal(), on_input: Engine.handle(GridStore.filtered), class: "input", attrs: [Engine.attr("placeholder", "Node-0042 or Atlas")] }),
+								Html.p({ class: "hint" }, [Engine.text("Matches on name or team across all ${n} rows.")]),
 							],
 						),
 						Html.div(
-							"field",
+							{ class: "field" },
 							[
-								Html.p("Sort by", "field-label"),
+								Html.p({ class: "field-label" }, ["Sort by"]),
 								Html.div(
-									"flex flex-wrap items-center gap-2",
+									{ class: "flex flex-wrap items-center gap-2" },
 									[
 										GridApp.sort_button("Sort by id", ById),
 										GridApp.sort_button("Sort by name", ByName),
@@ -95,7 +94,7 @@ GridApp := [].{
 										GridApp.sort_button("Sort by score", ByScore),
 									],
 								),
-								Html.p_s(GridStore.cells.sort.signal().map(GridData.sort_caption), [Engine.class("badge badge-info w-fit"), Engine.test_id("sort-caption")]),
+								Html.p({ class: "badge badge-info w-fit", attrs: [Engine.test_id("sort-caption")] }, [Html.text(GridStore.cells.sort.signal().map(GridData.sort_caption))]),
 							],
 						),
 					],
@@ -107,12 +106,11 @@ GridApp := [].{
 	## The summary tiles.
 	summary_panel : Signal(ctx, GridData.Summary) -> Elem(ctx)
 	summary_panel = |summary| Html.section(
-		"Summary",
-		"panel grid gap-4 p-5",
+		{ label: "Summary", class: "panel grid gap-4 p-5" },
 		[
-			Html.h2("Summary", "panel-title"),
+			Html.h2({ class: "panel-title" }, ["Summary"]),
 			Html.div(
-				"stat-grid",
+				{ class: "stat-grid" },
 				[
 					GridApp.stat_tile("Matching rows", summary.map(|s| s.matching.to_str()), "summary-matching"),
 					GridApp.stat_tile("Total score", summary.map(|s| s.total.to_str()), "summary-total"),
@@ -133,45 +131,44 @@ GridApp := [].{
 	rows_panel = |summary| {
 		shown = GridApp.shown_page(summary)
 		Html.section(
-			"Rows",
-			"panel",
+			{ label: "Rows", class: "panel" },
 			[
 				Html.div(
-					"panel-head",
+					{ class: "panel-head" },
 					[
-						Html.h2("Rows", "panel-title"),
+						Html.h2({ class: "panel-title" }, ["Rows"]),
 						Html.div(
-							"check-row",
+							{ class: "check-row" },
 							[
-								Html.checkbox(
-									Engine.const("Select all matching rows"),
-									summary.map(|s| s.matching > 0 and s.selected_here == s.matching),
-									[Engine.class("checkbox")],
-									Engine.handle_by(GridStore.cells.filter.signal(), |filter, checked| GridStore.marked_matching(filter, selection_of(checked))),
-								),
-								Html.p("Select all matching rows", "text-sm text-zinc-700"),
+								Html.checkbox({
+									label: "Select all matching rows",
+									checked: summary.map(|s| s.matching > 0 and s.selected_here == s.matching),
+									on_change: Engine.handle_by(GridStore.cells.filter.signal(), |filter, checked| GridStore.marked_matching(filter, selection_of(checked))),
+									class: "checkbox",
+								}),
+								Html.p({ class: "text-sm text-zinc-700" }, ["Select all matching rows"]),
 							],
 						),
-						Html.p_s(shown.map2(summary, |page, s| "Showing ${GridData.rows_on(page, s.matching).to_str()} of ${s.matching.to_str()} rows"), [Engine.class("hint numeric"), Engine.test_id("rows-showing")]),
+						Html.p({ class: "hint numeric", attrs: [Engine.test_id("rows-showing")] }, [Html.text(shown.map2(summary, |page, s| "Showing ${GridData.rows_on(page, s.matching).to_str()} of ${s.matching.to_str()} rows"))]),
 					],
 				),
 				Html.div(
-					"panel-body",
+					{ class: "panel-body" },
 					[
 						Html.div(
-							"table-scroll",
+							{ class: "table-scroll" },
 							[
 								Html.div(
-									"min-w-[46rem]",
+									{ class: "min-w-[46rem]" },
 									[
 										Html.div(
-											"${GridApp.grid_cols} border-b border-zinc-200 bg-zinc-50 px-3 py-2",
+											{ class: Engine.const("${GridApp.grid_cols} border-b border-zinc-200 bg-zinc-50 px-3 py-2") },
 											[
-												Html.p("Select", "text-xs font-semibold uppercase tracking-wide text-zinc-500"),
-												Html.p("Name", "text-xs font-semibold uppercase tracking-wide text-zinc-500"),
-												Html.p("Team", "text-xs font-semibold uppercase tracking-wide text-zinc-500"),
-												Html.p("Score", "text-xs font-semibold uppercase tracking-wide text-zinc-500 text-right"),
-												Html.p("Note", "text-xs font-semibold uppercase tracking-wide text-zinc-500"),
+												Html.p({ class: "text-xs font-semibold uppercase tracking-wide text-zinc-500" }, ["Select"]),
+												Html.p({ class: "text-xs font-semibold uppercase tracking-wide text-zinc-500" }, ["Name"]),
+												Html.p({ class: "text-xs font-semibold uppercase tracking-wide text-zinc-500" }, ["Team"]),
+												Html.p({ class: "text-xs font-semibold uppercase tracking-wide text-zinc-500 text-right" }, ["Score"]),
+												Html.p({ class: "text-xs font-semibold uppercase tracking-wide text-zinc-500" }, ["Note"]),
 											],
 										),
 										Engine.table_view(
@@ -185,8 +182,8 @@ GridApp := [].{
 						),
 						Engine.when(
 							summary.map(|s| s.matching > 0),
-							|| Html.p("Notes are per row and survive sorting and paging.", "hint"),
-							|| Html.div("empty-state", [Engine.element("p", [], [Engine.text("No rows match the filter")])]),
+							|| Html.p({ class: "hint" }, ["Notes are per row and survive sorting and paging."]),
+							|| Html.div({ class: "empty-state" }, [Engine.element("p", [], [Engine.text("No rows match the filter")])]),
 						),
 					],
 				),
@@ -202,12 +199,11 @@ GridApp := [].{
 		last = summary.map(|s| GridData.last_page_of(s.matching))
 		turn = |to| Engine.on_click(Engine.handle_by(shown, |page, _| GridStore.paged(page, to)))
 		Html.section(
-			"Paging",
-			"panel flex flex-wrap items-center justify-between gap-3 p-4",
+			{ label: "Paging", class: "panel flex flex-wrap items-center justify-between gap-3 p-4" },
 			[
-				Html.p_s(shown.map2(last, |page, end| "Page ${(page + 1).to_str()} of ${(end + 1).to_str()}"), [Engine.class("value numeric"), Engine.test_id("page-label")]),
+				Html.p({ class: "value numeric", attrs: [Engine.test_id("page-label")] }, [Html.text(shown.map2(last, |page, end| "Page ${(page + 1).to_str()} of ${(end + 1).to_str()}"))]),
 				Html.div(
-					"flex flex-wrap items-center gap-2",
+					{ class: "flex flex-wrap items-center gap-2" },
 					[
 						Engine.element("button", [Engine.class("button-ghost"), turn(First)], [Engine.text("First page")]),
 						Engine.element("button", [Engine.class("button"), Html.disabled(shown.map(|page| page == 0)), turn(Previous)], [Engine.text("Previous page")]),
@@ -225,15 +221,14 @@ GridApp := [].{
 		Engine.derive(
 			GridStore.summary({}),
 			|summary| Html.div(
-				"app-shell app-shell-wide",
+				{ class: "app-shell app-shell-wide" },
 				[
 					Html.section(
-						"Data Grid",
-						"app-header",
+						{ label: "Data Grid", class: "app-header" },
 						[
-							Html.h1("Data Grid", "app-title"),
-							Html.p("Sort, filter, select, and edit a generated ${n}-row dataset while rendering only ${GridData.page_size.to_str()} rows at a time.", "app-subtitle"),
-							Html.p("Dataset rows: ${n}", "badge badge-neutral numeric w-fit"),
+							Html.h1({ class: "app-title" }, ["Data Grid"]),
+							Html.p({ class: "app-subtitle" }, [Engine.text("Sort, filter, select, and edit a generated ${n}-row dataset while rendering only ${GridData.page_size.to_str()} rows at a time.")]),
+							Html.p({ class: "badge badge-neutral numeric w-fit" }, [Engine.text("Dataset rows: ${n}")]),
 						],
 					),
 					GridApp.controls({}),

@@ -20,9 +20,9 @@ main = Engine.program_boot(
 		Engine.state(
 			initial,
 			|dark| Html.div(
-				"",
+				{},
 				[
-					Html.p_s(dark.signal().map(|matches| if (matches) "Dark colors" else "Light colors"), []),
+					Html.p({}, [Html.text(dark.signal().map(|matches| if (matches) "Dark colors" else "Light colors"))]),
 					Engine.watch(
 						Engine.const({}),
 						|_| [Engine.media_changes(color_query)],
@@ -56,7 +56,7 @@ observations = |_args| Engine.state(
 			Html.on_size(facts.set_value(|before, size| { ..before, size })),
 			Html.on_seen({ ahead: True }, facts.set_value(|before, seen| { ..before, seen })),
 		],
-		[Html.p_s(facts.signal().map(|current| "${current.size.width.to_str()} × ${current.size.height.to_str()}, visible ${Str.inspect(current.seen.intersecting)}"), [])],
+		[Html.p({}, [Html.text(facts.signal().map(|current| "${current.size.width.to_str()} × ${current.size.height.to_str()}, visible ${Str.inspect(current.seen.intersecting)}"))])],
 	),
 )
 # endregion observations

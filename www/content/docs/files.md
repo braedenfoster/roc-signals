@@ -49,8 +49,8 @@ decide)` also gives it the value `v` holds when the files arrive
 makes one handler of two, so a drop can write local state and run a
 decision as one event.
 
-`Html.file_input` takes a props record: `{}` for one file of any type,
-`selection: Multiple` to let the user choose several at once, and
+`Html.file_input` takes a `label` and an `on_files` handler, which is enough
+for one file of any type. Add `selection: Multiple` to let the user choose several at once, and
 `accept: Types(".txt,text/plain")` for the types its chooser offers first.
 The browser opens its own chooser when the user clicks the file input, so
 there is nothing to set up for permissions. A drop target lets a dropped

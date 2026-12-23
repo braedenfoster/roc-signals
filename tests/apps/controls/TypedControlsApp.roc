@@ -18,26 +18,25 @@ TypedControlsApp := [].{
 				"section",
 				[],
 				[
-					Html.checkbox(Engine.const("Typed checkbox"), value.map(|s| s.ticked), [], state.set_value(|s, ticked| { ..s, ticked, checks: s.checks + 1 })),
-					Html.p_s(value.map(|s| "${if (s.ticked) "checked" else "unchecked"}:${s.checks.to_str()}"), [Engine.test_id("typed-checked")]),
-					Html.select(
-						Engine.const("Typed choice"),
-						value.map(|s| s.selected),
-						value.map(|s| Engine.Rows.distinct(s.offered, |choice| choice.key)),
-						{ key: |choice| choice.key, label: |choice| choice.title },
-						[],
-						state.set_value(
+					Html.checkbox({ label: "Typed checkbox", checked: value.map(|s| s.ticked), on_change: state.set_value(|s, ticked| { ..s, ticked, checks: s.checks + 1 }) }),
+					Html.p({ attrs: [Engine.test_id("typed-checked")] }, [Html.text(value.map(|s| "${if (s.ticked) "checked" else "unchecked"}:${s.checks.to_str()}"))]),
+					Html.select({
+						label: "Typed choice",
+						value: value.map(|s| s.selected),
+						choices: value.map(|s| Engine.Rows.distinct(s.offered, |choice| choice.key)),
+						option: { key: |choice| choice.key, label: |choice| choice.title },
+						on_change: state.set_value(
 							|s, picked| match picked {
 								Chose(selected) => { ..s, selected, status: "chose:${selected.key}:${selected.revision.to_str()}" }
 								NotOffered => { ..s, status: "not-offered" }
 							},
 						),
-					),
-					Html.p_s(value.map(|s| s.status), [Engine.test_id("typed-choice-status")]),
-					Html.p_s(value.map(|s| "${s.selected.key}:${s.selected.revision.to_str()}"), [Engine.test_id("typed-selected")]),
-					Html.button("Remove teal choice", [], state.update(|s| { ..s, offered: s.offered.keep_if(|choice| choice.key != "teal") })),
-					Html.button("Refresh choices", [], state.update(|s| { ..s, offered: TypedControlsApp.choices(s.revision + 1), revision: s.revision + 1 })),
-					Html.button("Reverse choices", [], state.update(|s| { ..s, offered: s.offered.fold([], |reversed, choice| [choice].concat(reversed)) })),
+					}),
+					Html.p({ attrs: [Engine.test_id("typed-choice-status")] }, [Html.text(value.map(|s| s.status))]),
+					Html.p({ attrs: [Engine.test_id("typed-selected")] }, [Html.text(value.map(|s| "${s.selected.key}:${s.selected.revision.to_str()}"))]),
+					Html.button({ on_click: state.update(|s| { ..s, offered: s.offered.keep_if(|choice| choice.key != "teal") }) }, ["Remove teal choice"]),
+					Html.button({ on_click: state.update(|s| { ..s, offered: TypedControlsApp.choices(s.revision + 1), revision: s.revision + 1 }) }, ["Refresh choices"]),
+					Html.button({ on_click: state.update(|s| { ..s, offered: s.offered.fold([], |reversed, choice| [choice].concat(reversed)) }) }, ["Reverse choices"]),
 					Engine.element("input", [Engine.attr("type", "text"), Engine.attr("aria-label", "Wrong checked target"), Engine.on_checked(state.set_value(|s, _| { ..s, status: "wrong-target-fired" }))], []),
 					Engine.element("input", [Engine.attr("type", "RaDiO"), Engine.attr("aria-label", "Typed radio"), Engine.on_checked(state.set_value(|s, ticked| { ..s, ticked, checks: s.checks + 1 }))], []),
 					Engine.element(

@@ -107,9 +107,9 @@ cost the imported content. Engine updates never traverse imported descendants.
 `Html.link` requires `Web.Link`. A literal is checked during compilation;
 `Web.Link.from_str` returns `Try` for computed text. Handle
 `UnsupportedScheme(scheme)` explicitly. `Html.href` sets a checked destination
-on a custom layout; `Html.href_s` takes `Absent` or `Present(Web.Link)`.
+on a custom layout; `Html.href_maybe` takes `Absent` or `Present(Web.Link)`.
 Choosing `Absent` removes an earlier destination; repeated absence prunes.
-Extra attributes passed to `Html.link` cannot override its destination.
+An `href` among the `attrs` of `Html.link` cannot override its destination.
 
 The policy accepts relative references and explicit HTTP, HTTPS, mailto and tel
 schemes. It detects schemes after the browser's C0/space trimming, TAB/LF/CR

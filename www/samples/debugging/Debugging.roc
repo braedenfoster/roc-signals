@@ -17,10 +17,10 @@ Debugging := [].{
 	view = |_unit| Engine.state(
 		0.I64,
 		|count| Html.div(
-			"counter",
+			{ class: "counter" },
 			[
-				Html.p_s(count.signal().map(I64.to_str), [Engine.test_id("count")]),
-				Html.button("Add one", [], count.update(Debugging.add_one)),
+				Html.p({ attrs: [Engine.test_id("count")] }, [Html.text(count.signal().map(I64.to_str))]),
+				Html.button({ on_click: count.update(Debugging.add_one) }, ["Add one"]),
 			],
 		),
 	)

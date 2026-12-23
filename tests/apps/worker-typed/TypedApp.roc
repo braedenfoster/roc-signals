@@ -135,28 +135,28 @@ TypedApp := [].{
 	view = |st| {
 		v = st.signal()
 		Html.div(
-			"typed",
+			{ class: "typed" },
 			[
-				Html.text_input(Engine.const("Query"), "search", v.map(|s| s.query), [], st.set_value(|s, query| { ..s, query })),
+				Html.input({ label: "Query", type: "search", value: v.map(|s| s.query), on_input: st.set_value(|s, query| { ..s, query }) }),
 				Worker.resource_when(
 					TypedApp.filter,
 					v.map(|s| if (s.query == "") Skip else Run({ query: s.query, words: TypedApp.words })),
-					|matches| Html.p_s(matches.map(TypedApp.show_matches), [Engine.test_id("matches")]),
+					|matches| Html.p({ attrs: [Engine.test_id("matches")] }, [Html.text(matches.map(TypedApp.show_matches))]),
 				),
-				Html.text_input(Engine.const("Text"), "text", v.map(|s| s.text), [], st.set_value(|s, text| { ..s, text })),
+				Html.input({ label: "Text", value: v.map(|s| s.text), on_input: st.set_value(|s, text| { ..s, text }) }),
 				Worker.resource(
 					TypedApp.measure,
 					v.map(|s| s.text),
-					|measured| Html.p_s(measured.map(TypedApp.show_measure), [Engine.test_id("measure")]),
+					|measured| Html.p({ attrs: [Engine.test_id("measure")] }, [Html.text(measured.map(TypedApp.show_measure))]),
 				),
-				Html.button("Parse", [], st.update(|s| { ..s, submitted: { n: s.submitted.n + 1, text: s.text }, parsed: "parsing" })),
+				Html.button({ on_click: st.update(|s| { ..s, submitted: { n: s.submitted.n + 1, text: s.text }, parsed: "parsing" }) }, ["Parse"]),
 				Engine.watch_latest(
 					v.map(|s| s.submitted),
 					|{ n, text }| if (n == 0) [] else [TypedApp.parse.ask(text)],
 					st.on_result(|s, _, res| { ..s, parsed: TypedApp.show_parsed(res) }),
 				),
-				Html.p_s(v.map(|s| s.parsed), [Engine.test_id("parsed")]),
-				Html.button("Shout", [], st.update(|s| { ..s, shouted: { n: s.shouted.n + 1, text: s.text } })),
+				Html.p({ attrs: [Engine.test_id("parsed")] }, [Html.text(v.map(|s| s.parsed))]),
+				Html.button({ on_click: st.update(|s| { ..s, shouted: { n: s.shouted.n + 1, text: s.text } }) }, ["Shout"]),
 				Engine.watch_latest(
 					v.map(|s| s.shouted),
 					|{ n, text }| if (n == 0) [] else [TypedApp.loud.ask(text)],
@@ -167,8 +167,8 @@ TypedApp := [].{
 					|{ n, text }| if (n == 0) [] else [TypedApp.checked.ask(text)],
 					st.on_result(|s, _, res| { ..s, checked: TypedApp.show_checked(res) }),
 				),
-				Html.p_s(v.map(|s| s.loud), [Engine.test_id("loud")]),
-				Html.p_s(v.map(|s| s.checked), [Engine.test_id("checked")]),
+				Html.p({ attrs: [Engine.test_id("loud")] }, [Html.text(v.map(|s| s.loud))]),
+				Html.p({ attrs: [Engine.test_id("checked")] }, [Html.text(v.map(|s| s.checked))]),
 			],
 		)
 	}

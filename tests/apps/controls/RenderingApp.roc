@@ -40,11 +40,11 @@ RenderingApp := [].{
 			"section",
 			[],
 			[
-				Html.button("Reverse SVG rows", [], state.update(|s| { ..s, rows: s.rows.fold([], |reversed, key| [key].concat(reversed)) })),
-				Html.button("Remove SVG row", [], state.update(|s| { ..s, rows: s.rows.keep_if(|key| key != "a") })),
-				Html.button("Restore SVG rows", [], state.update(|s| { ..s, rows: ["a", "b"] })),
-				Html.button("Change SVG length", [], state.update(|s| { ..s, length: "20" })),
-				Html.button("Animate SVG mount", [], state.update(|s| { ..s, animated: True })),
+				Html.button({ on_click: state.update(|s| { ..s, rows: s.rows.fold([], |reversed, key| [key].concat(reversed)) }) }, ["Reverse SVG rows"]),
+				Html.button({ on_click: state.update(|s| { ..s, rows: s.rows.keep_if(|key| key != "a") }) }, ["Remove SVG row"]),
+				Html.button({ on_click: state.update(|s| { ..s, rows: ["a", "b"] }) }, ["Restore SVG rows"]),
+				Html.button({ on_click: state.update(|s| { ..s, length: "20" }) }, ["Change SVG length"]),
+				Html.button({ on_click: state.update(|s| { ..s, animated: True }) }, ["Animate SVG mount"]),
 				Engine.watch_changes(state.signal().map(|s| s.animated), |_| [Engine.command(ViewTransition(["rendering"]))], Engine.ignore({})),
 				RenderingApp.scene(state.signal().map(|s| s.rows), state.signal().map(|s| s.length), "plain-svg"),
 				Engine.when(
@@ -52,12 +52,12 @@ RenderingApp := [].{
 					|| RenderingApp.scene(state.signal().map(|s| s.rows), state.signal().map(|s| s.length), "animated-svg"),
 					|| Engine.text(""),
 				),
-				Html.button("Show findable", [], state.update(|s| { ..s, hidden: Shown })),
-				Html.button("Hide findable", [], state.update(|s| { ..s, hidden: Hidden })),
-				Html.button("Findable until found", [], state.update(|s| { ..s, hidden: UntilFound })),
+				Html.button({ on_click: state.update(|s| { ..s, hidden: Shown }) }, ["Show findable"]),
+				Html.button({ on_click: state.update(|s| { ..s, hidden: Hidden }) }, ["Hide findable"]),
+				Html.button({ on_click: state.update(|s| { ..s, hidden: UntilFound }) }, ["Findable until found"]),
 				Engine.element(
 					"details",
-					[Engine.test_id("findable"), Engine.attr("open", "true"), Html.hidden_s(state.signal().map(|s| s.hidden))],
+					[Engine.test_id("findable"), Engine.attr("open", "true"), Html.hidden(state.signal().map(|s| s.hidden))],
 					[
 						Engine.element("summary", [], [Engine.text("Findable details")]),
 						Engine.element("p", [], [Engine.text("until-found needle225")]),

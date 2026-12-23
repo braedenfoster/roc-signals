@@ -145,23 +145,23 @@ DbgApp := [].{
 	## Contract-only fault buttons do not participate in seeded native walks.
 	view : State(Ctx, I64) -> Elem(Ctx)
 	view = |count| Html.div(
-		"dbg",
+		{ class: "dbg" },
 		[
-			Html.button("Increment", [], count.update(DbgApp.bump)),
-			Html.button("Reset", [], count.update(|_previous| 0)),
-			Html.button("Many", [], count.update(DbgApp.many)),
-			Html.button("Long", [], count.update(DbgApp.long)),
-			Html.button("Finish", [], count.update(|_previous| -1)),
-			Html.button("Task crash", [], count.update(|_previous| -2)),
-			Html.button("Empty prefix", [], count.update(|_previous| -4)),
-			Html.button("Stop", [], count.update(|_previous| -3)),
-			Html.button("Crash", [], count.update(DbgApp.boom)),
-			Html.button("Recurse", [], count.update(DbgApp.recurse)),
-			Html.p_s(count.signal().map(DbgApp.shown), [Engine.test_id("count")]),
+			Html.button({ on_click: count.update(DbgApp.bump) }, ["Increment"]),
+			Html.button({ on_click: count.update(|_previous| 0) }, ["Reset"]),
+			Html.button({ on_click: count.update(DbgApp.many) }, ["Many"]),
+			Html.button({ on_click: count.update(DbgApp.long) }, ["Long"]),
+			Html.button({ on_click: count.update(|_previous| -1) }, ["Finish"]),
+			Html.button({ on_click: count.update(|_previous| -2) }, ["Task crash"]),
+			Html.button({ on_click: count.update(|_previous| -4) }, ["Empty prefix"]),
+			Html.button({ on_click: count.update(|_previous| -3) }, ["Stop"]),
+			Html.button({ on_click: count.update(DbgApp.boom) }, ["Crash"]),
+			Html.button({ on_click: count.update(DbgApp.recurse) }, ["Recurse"]),
+			Html.p({ attrs: [Engine.test_id("count")] }, [Html.text(count.signal().map(DbgApp.shown))]),
 			Engine.when(
 				count.signal().map(|value| value == -3),
-				|| Worker.resource(DbgApp.stop, count.signal(), |remote| Html.p_s(remote.map(DbgApp.stop_answer), [Engine.test_id("answer")])),
-				|| Worker.resource(DbgApp.echo, count.signal().map(|value| { init: if (value == -4) "" else "kept", input: value }), |remote| Html.p_s(remote.map(DbgApp.answer), [Engine.test_id("answer")])),
+				|| Worker.resource(DbgApp.stop, count.signal(), |remote| Html.p({ attrs: [Engine.test_id("answer")] }, [Html.text(remote.map(DbgApp.stop_answer))])),
+				|| Worker.resource(DbgApp.echo, count.signal().map(|value| { init: if (value == -4) "" else "kept", input: value }), |remote| Html.p({ attrs: [Engine.test_id("answer")] }, [Html.text(remote.map(DbgApp.answer))])),
 			),
 		],
 	)

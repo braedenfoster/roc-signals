@@ -8,6 +8,6 @@ CommandView := [].{
 	view : { label : Str, port : Port.Command(input), argument : Engine.Signal(ctx, input) } -> Engine.Elem(ctx)
 	view = |props| Engine.outbox(
 		Engine.on_post_by(props.argument, |argument, _| [Engine.command(props.port.send(argument))], Engine.ignore({})),
-		|sending| Html.div("recipe-command", [Html.button(props.label, [], sending.post({}))]),
+		|sending| Html.div({ class: "recipe-command" }, [Html.button({ on_click: sending.post({}) }, [Engine.text(props.label)])]),
 	)
 }

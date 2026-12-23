@@ -65,7 +65,7 @@ StoreApp := [Hundred].{
 
 	## A line naming a value, read by a reader with test id `name`.
 	reader : Str, Signal(ctx, Str) -> Elem(ctx)
-	reader = |name, v| Html.p_s(v.map(|s| "${name}=${s}"), [Engine.test_id(name)])
+	reader = |name, v| Html.p({ attrs: [Engine.test_id(name)] }, [Html.text(v.map(|s| "${name}=${s}"))])
 
 	button : Str, Engine.HandlerOf(ctx, Engine.Click) -> Elem(ctx)
 	button = |label, h| Engine.element("button", [Engine.on_click(h)], [Engine.text(label)])
@@ -74,7 +74,7 @@ StoreApp := [Hundred].{
 	cell_view : Cell(st, I64), Str -> Elem(ctx)
 		where [ctx.store : () -> Engine.Reach(ctx, st)]
 	cell_view = |c, name| Html.div(
-		"",
+		{},
 		[
 			StoreApp.reader(name, c.signal().map(|n| n.to_str())),
 			StoreApp.button("Bump ${name}", Engine.handle(|_| [c.update(|n| n + 1)])),
@@ -87,7 +87,7 @@ StoreApp := [Hundred].{
 	layer = |name, inner| Engine.state(
 		0,
 		|s| Html.div(
-			name,
+			{ class: Engine.const(name) },
 			[
 				StoreApp.reader(name, s.signal().map(|n| n.to_str())),
 				StoreApp.button("Bump ${name}", s.update(|n| n + 1)),
@@ -111,15 +111,15 @@ StoreApp := [Hundred].{
 				),
 			],
 		),
-		Html.div("cells", StoreApp.cells.map_with_index(|c, i| StoreApp.cell_view(c, "c${i.to_str()}"))),
+		Html.div({ class: "cells" }, StoreApp.cells.map_with_index(|c, i| StoreApp.cell_view(c, "c${i.to_str()}"))),
 	]
 
 	reader_row : Signal(ctx, Str) -> Elem(ctx)
-	reader_row = |v| Html.p_s(v, [Engine.test_id("row")])
+	reader_row = |v| Html.p({ attrs: [Engine.test_id("row")] }, [Html.text(v)])
 
 	view : {} -> Elem(Engine.StoreRoot(_))
 	view = |{}| Html.div(
-		"app",
+		{ class: "app" },
 		[
 			StoreApp.reader("root-c7", StoreApp.at(7).signal().map(|n| n.to_str())),
 			StoreApp.layer(

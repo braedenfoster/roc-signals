@@ -56,7 +56,7 @@ WritesApp := [Writes].{
 
 	## A line naming a value, read by a reader with test id `name`.
 	reader : Str, Signal(ctx, Str) -> Elem(ctx)
-	reader = |name, v| Html.p_s(v.map(|s| "${name}=${s}"), [Engine.test_id(name)])
+	reader = |name, v| Html.p({ attrs: [Engine.test_id(name)] }, [Html.text(v.map(|s| "${name}=${s}"))])
 
 	## `left` and `right` as one reading.
 	sides : {} -> Signal(ctx, { left : I64, right : I64 })
@@ -67,13 +67,13 @@ WritesApp := [Writes].{
 	buttons : {} -> Elem(ctx)
 		where [ctx.store : () -> Engine.Reach(ctx, _)]
 	buttons = |{}| Html.div(
-		"buttons",
+		{ class: "buttons" },
 		[
-			Html.button("Swap", [], Engine.handle_by(WritesApp.sides({}), |at, _| [WritesApp.cells.left.set(at.right), WritesApp.cells.right.set(at.left)])),
-			Html.button("Swap, other order", [], Engine.handle_by(WritesApp.sides({}), |at, _| [WritesApp.cells.right.set(at.left), WritesApp.cells.left.set(at.right)])),
-			Html.button("Grow left", [], Engine.handle_by(WritesApp.cells.left.signal(), |n, _| if (n < 3) [WritesApp.cells.left.set(n + 1)] else [])),
-			Html.button("Set then add", [], Engine.handle(|_| [WritesApp.cells.total.set(10), WritesApp.cells.total.update(|n| n + 1)])),
-			Html.text_input(Engine.const("Echo"), "text", WritesApp.cells.echo.signal(), [], Engine.handle(|typed| [WritesApp.cells.echo.set(typed)])),
+			Html.button({ on_click: Engine.handle_by(WritesApp.sides({}), |at, _| [WritesApp.cells.left.set(at.right), WritesApp.cells.right.set(at.left)]) }, ["Swap"]),
+			Html.button({ on_click: Engine.handle_by(WritesApp.sides({}), |at, _| [WritesApp.cells.right.set(at.left), WritesApp.cells.left.set(at.right)]) }, ["Swap, other order"]),
+			Html.button({ on_click: Engine.handle_by(WritesApp.cells.left.signal(), |n, _| if (n < 3) [WritesApp.cells.left.set(n + 1)] else []) }, ["Grow left"]),
+			Html.button({ on_click: Engine.handle(|_| [WritesApp.cells.total.set(10), WritesApp.cells.total.update(|n| n + 1)]) }, ["Set then add"]),
+			Html.input({ label: "Echo", value: WritesApp.cells.echo.signal(), on_input: Engine.handle(|typed| [WritesApp.cells.echo.set(typed)]) }),
 		],
 	)
 
@@ -86,7 +86,7 @@ WritesApp := [Writes].{
 		|_outer| Engine.state(
 			0.I64,
 			|clicks| Html.div(
-				"deep",
+				{ class: "deep" },
 				[
 					WritesApp.reader("clicks", clicks.signal().map(|n| n.to_str())),
 					Engine.element(
@@ -125,10 +125,10 @@ WritesApp := [Writes].{
 	## state: the profile's name, and a button that changes the profile.
 	card : State(ctx, Profile) -> Elem(ctx)
 	card = |held| Html.div(
-		"card",
+		{ class: "card" },
 		[
 			WritesApp.reader("name", held.signal().map(|p| p.name)),
-			Html.button("Rename", [], held.update(|p| { name: "lee", visits: p.visits + 1 })),
+			Html.button({ on_click: held.update(|p| { name: "lee", visits: p.visits + 1 }) }, ["Rename"]),
 		],
 	)
 
@@ -139,14 +139,14 @@ WritesApp := [Writes].{
 	form = |{}| {
 		group = WritesApp.cells.form
 		Html.div(
-			"form",
+			{ class: "form" },
 			[
 				WritesApp.reader("draft", group.cells.draft.signal()),
 				WritesApp.reader("sent", group.cells.sent.signal().map(|n| n.to_str())),
-				Html.text_input(Engine.const("Draft"), "text", group.cells.draft.signal(), [], Engine.handle(|typed| [group.cells.draft.set(typed)])),
-				Html.button("Send", [], Engine.handle_by(group.cells.draft.signal(), |draft, _| [WritesApp.cells.log.set(draft), group.cells.sent.update(|n| n + 1)])),
-				Html.button("Start again", [], Engine.handle(|_| [group.reset])),
-				Html.button("Start again, counted", [], Engine.handle_by(group.cells.sent.signal(), |sent, _| [group.reset, group.cells.sent.set(sent)])),
+				Html.input({ label: "Draft", value: group.cells.draft.signal(), on_input: Engine.handle(|typed| [group.cells.draft.set(typed)]) }),
+				Html.button({ on_click: Engine.handle_by(group.cells.draft.signal(), |draft, _| [WritesApp.cells.log.set(draft), group.cells.sent.update(|n| n + 1)]) }, ["Send"]),
+				Html.button({ on_click: Engine.handle(|_| [group.reset]) }, ["Start again"]),
+				Html.button({ on_click: Engine.handle_by(group.cells.sent.signal(), |sent, _| [group.reset, group.cells.sent.set(sent)]) }, ["Start again, counted"]),
 			],
 		)
 	}
@@ -166,10 +166,10 @@ WritesApp := [Writes].{
 			|taps| {
 				seen = taps.signal().map2(doubled.lift(), |t, d| "${t.to_str()}/${d.to_str()}")
 				Html.div(
-					"paired",
+					{ class: "paired" },
 					[
 						WritesApp.reader("paired", seen),
-						Html.button("Tap and score", [], taps.update(|n| n + 1).also(Engine.handle(|_| [WritesApp.cells.score.update(|n| n + 1)]))),
+						Html.button({ on_click: taps.update(|n| n + 1).also(Engine.handle(|_| [WritesApp.cells.score.update(|n| n + 1)])) }, ["Tap and score"]),
 						Engine.watch_changes(seen, |text| [Engine.command(Engine.title("paired ${text}")), Engine.timer(10)], Engine.ignore({})),
 					],
 				)
@@ -192,10 +192,10 @@ WritesApp := [Writes].{
 			|doubled| {
 				seen = doubled.map2(WritesApp.cells.bonus.signal(), |d, b| "${d.to_str()}/${b.to_str()}")
 				Html.div(
-					"rewarded",
+					{ class: "rewarded" },
 					[
 						WritesApp.reader("rewarded", seen),
-						Html.button("Tap and reward", [], taps.lift().update(|n| n + 1).also(Engine.does([WritesApp.cells.bonus.update(|n| n + 1)]))),
+						Html.button({ on_click: taps.lift().update(|n| n + 1).also(Engine.does([WritesApp.cells.bonus.update(|n| n + 1)])) }, ["Tap and reward"]),
 						Engine.watch_changes(seen, |text| [Engine.command(Engine.title("rewarded ${text}")), Engine.timer(10)], Engine.ignore({})),
 					],
 				)
@@ -205,7 +205,7 @@ WritesApp := [Writes].{
 
 	view : {} -> Elem(Engine.StoreRoot(_))
 	view = |{}| Html.div(
-		"app",
+		{ class: "app" },
 		[
 			WritesApp.reader("left", WritesApp.cells.left.signal().map(|n| n.to_str())),
 			WritesApp.reader("right", WritesApp.cells.right.signal().map(|n| n.to_str())),
