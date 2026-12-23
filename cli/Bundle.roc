@@ -17,8 +17,10 @@ import "../examples/component-kit/kit/Button.roc" as kit_button_roc : Str
 import "../examples/component-kit/kit/Card.roc" as kit_card_roc : Str
 import "../examples/component-kit/kit/Cn.roc" as kit_cn_roc : Str
 import "../examples/component-kit/kit/Dialog.roc" as kit_dialog_roc : Str
+import "../examples/component-kit/kit/DropdownMenu.roc" as kit_dropdownmenu_roc : Str
 import "../examples/component-kit/kit/Field.roc" as kit_field_roc : Str
 import "../examples/component-kit/kit/Input.roc" as kit_input_roc : Str
+import "../examples/component-kit/kit/RadioGroup.roc" as kit_radiogroup_roc : Str
 import "../examples/component-kit/kit/Select.roc" as kit_select_roc : Str
 import "../examples/component-kit/kit/Tabs.roc" as kit_tabs_roc : Str
 import "../examples/component-kit/kit/kit.css" as kit_kit_css : Str
@@ -72,8 +74,10 @@ Bundle := [].{
 		{ path: "kit/Card.roc", text: kit_card_roc },
 		{ path: "kit/Cn.roc", text: kit_cn_roc },
 		{ path: "kit/Dialog.roc", text: kit_dialog_roc },
+		{ path: "kit/DropdownMenu.roc", text: kit_dropdownmenu_roc },
 		{ path: "kit/Field.roc", text: kit_field_roc },
 		{ path: "kit/Input.roc", text: kit_input_roc },
+		{ path: "kit/RadioGroup.roc", text: kit_radiogroup_roc },
 		{ path: "kit/Select.roc", text: kit_select_roc },
 		{ path: "kit/Tabs.roc", text: kit_tabs_roc },
 		{ path: "kit/kit.css", text: kit_kit_css },

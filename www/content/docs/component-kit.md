@@ -38,8 +38,8 @@ Then import a component by its place in your app, such as `import kit/Button`.
 ## Components
 
 Each has a `view` that takes a props record and, where it has content, its
-children. Every record also takes `class` and `attrs`, except `Dialog.footer`,
-which takes its children alone.
+children. Records also take `class` and `attrs` unless the table says not.
+`Dialog.footer` takes its children alone.
 
 | Component | Use | Main fields |
 |---|---|---|
@@ -49,10 +49,17 @@ which takes its children alone.
 | `Field` | `Field.view({ id: "email", label: "Email" }, \|field\| ...)` | `description`; `validity`, a signal of `Valid` or `Invalid(reason)` |
 | `Input` | `Input.view({ field, value, on_input })` | `type`, `placeholder`, `disabled` |
 | `Select` | `Select.view({ field, value, options, on_change })` | `options`, a fixed list of your own type, which needs `to_str` and `is_eq`; `disabled` |
-| `Tabs` | `Tabs.view({ name, label, value, on_change }, tabs)` | A tab is `{ value, label, panel }`, and may be `disabled`; `variant`: `Default`, `Line` |
+| `Tabs` | `Tabs.view({ id, label, value, on_change }, tabs)` | A tab is `{ value, label, panel }`, and may be `disabled`; `variant`: `Default`, `Line` |
+| `RadioGroup` | `RadioGroup.view({ id, label, value, on_change }, radios)` | A radio is `{ value, label }`, and may be `disabled`. It takes no `class` or `attrs` |
+| `DropdownMenu` | `DropdownMenu.view({ id, label }, actions)` | An action is `{ label, on_select }`, and may be `disabled`. It takes no `class` or `attrs` |
 | `Dialog` | `Dialog.view({ title, open, on_close }, [...])` | `description`; `Dialog.footer` for its buttons; `Dialog.closing(on_close)` for a Cancel button |
 
-Your app holds the state: the chosen tab, whether a dialog is open and what a
+`Tabs`, `RadioGroup` and `DropdownMenu` are built on the `ui` package, which
+holds their keys, focus and ARIA states. No release publishes that package
+yet, so `signals.roc add` does not offer them and they build only in the
+roc-signals repository.
+
+Your app holds the state: the selected tab, whether a dialog is open and what a
 field contains. A component only shows it and tells you what the user did.
 
 ## Fields
@@ -62,9 +69,10 @@ id, the name and the error state, so the caption, the help text and the
 message always belong to that control. For a control the kit does not have,
 add `field.attrs()` to its `attrs` and use `field.label` as its `label`.
 
-## Ids and names
+## Ids
 
-A field's `id` and the `name` of tabs must be unique on the page. In a row of
+The `id` of a field, tabs, a radio group or a menu must be unique on the page.
+A menu's may hold only letters, digits and `-`. In a row of
 a list, build them from the row's key: `id: "role-${row.key()}"`.
 
 ## Themes and styles

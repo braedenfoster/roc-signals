@@ -4,8 +4,10 @@ import kit/Badge
 import kit/Button
 import kit/Card
 import kit/Dialog
+import kit/DropdownMenu
 import kit/Field
 import kit/Input
+import kit/RadioGroup
 import kit/Select
 import kit/Tabs
 
@@ -24,6 +26,10 @@ Settings := [].{
 			Light => "Light"
 			Dark => "Dark"
 		}
+	}
+
+	Notices := [All, Mentions, Digest, Off].{
+		is_eq : _
 	}
 
 	Role := [Owner, Editor, Viewer].{
@@ -45,6 +51,7 @@ Settings := [].{
 		email : Str,
 		saves : U64,
 		theme : Theme,
+		notices : Notices,
 		members : List(Member),
 		confirming : Bool,
 		deleted : Bool,
@@ -59,6 +66,7 @@ Settings := [].{
 		email: "ada@example.com",
 		saves: 0,
 		theme: Light,
+		notices: All,
 		members: [
 			{ id: "ada", name: "Ada Lovelace", role: Owner },
 			{ id: "grace", name: "Grace Hopper", role: Editor },
@@ -103,7 +111,7 @@ Settings := [].{
 			[
 				h1({ class: "text-2xl font-semibold" }, ["Settings"]),
 				Tabs.view(
-					{ name: "settings", label: "Settings sections", value: now.map(|m| m.section), on_change: model.set_value(|m, section| { ..m, section }) },
+					{ id: "settings", label: "Settings sections", value: now.map(|m| m.section), on_change: model.set_value(|m, section| { ..m, section }) },
 					[
 						{ value: Profile, label: "Profile", panel: || profile(model) },
 						{ value: Appearance, label: "Appearance", panel: || appearance(model) },
@@ -142,6 +150,15 @@ profile = |model| {
 					Field.view(
 						{ id: "email", label: "Email", description: "We send receipts here.", validity: now.map(|m| Settings.email_validity(m.email)) },
 						|field| Input.view({ field, type: Email, placeholder: "you@example.com", value: now.map(|m| m.email), on_input: model.set_value(|m, email| { ..m, email }) }),
+					),
+					RadioGroup.view(
+						{ id: "notices", label: "Email me about", value: now.map(|m| m.notices), on_change: model.set_value(|m, notices| { ..m, notices }) },
+						[
+							{ value: All, label: "Everything" },
+							{ value: Mentions, label: "Mentions only" },
+							{ value: Digest, label: "A weekly digest (coming soon)", disabled: True },
+							{ value: Off, label: "Nothing" },
+						],
 					),
 				],
 			),
@@ -220,7 +237,14 @@ member_row = |model, row| {
 				{ id: "role-${row.key()}", label: "Role of ${name}", class: "grow" },
 				|field| Select.view({ field, value: row.field(|member| member.role), options: [Owner, Editor, Viewer], on_change: model.lift_row().set_value_by(row.key(), |m, id, role| Settings.with_role(m, id, role)) }),
 			),
-			Button.view({ variant: Outline, label: "Remove ${name}", on_click: model.lift_row().update_by(row.key(), Settings.without_member) }, ["Remove"]),
+			DropdownMenu.view(
+				{ id: "actions-${row.key()}", label: "Actions for ${name}" },
+				[
+					{ label: "Make owner", on_select: model.lift_row().update_by(row.key(), |m, id| Settings.with_role(m, id, Owner)) },
+					{ label: "Send a message", disabled: True, on_select: model.lift_row().update(|m| m) },
+					{ label: "Remove", on_select: model.lift_row().update_by(row.key(), Settings.without_member) },
+				],
+			),
 		],
 	)
 }

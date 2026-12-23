@@ -35,8 +35,8 @@
 
 :where([class^="kit-"], [class*=" kit-"]) { box-sizing: border-box; }
 
-.kit-button, .kit-badge, .kit-input, .kit-select, .kit-tabs-trigger { font: inherit; }
-:is(.kit-button, .kit-input, .kit-select, .kit-tabs-trigger):focus-visible {
+.kit-button, .kit-badge, .kit-input, .kit-select, .kit-tabs-trigger, .kit-radio, .kit-menu-item { font: inherit; }
+:is(.kit-button, .kit-input, .kit-select, .kit-tabs-trigger, .kit-radio):focus-visible {
   outline: none; border-color: var(--ring);
   box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
 }
@@ -127,11 +127,34 @@
   color: inherit; cursor: pointer; font-size: 0.875rem; font-weight: 500; white-space: nowrap;
 }
 .kit-tabs-trigger:hover { color: var(--foreground); }
-.kit-tabs-trigger:disabled { pointer-events: none; opacity: 0.5; }
+.kit-tabs-trigger:where([aria-disabled="true"]) { cursor: default; opacity: 0.5; }
 .kit-tabs-trigger:where([aria-selected="true"]) { background: var(--background); color: var(--foreground); box-shadow: 0 1px 3px rgb(0 0 0 / 12%); }
 :where(.dark) .kit-tabs-trigger:where([aria-selected="true"]) { border-color: var(--input); background: color-mix(in oklab, var(--input) 30%, transparent); }
 .kit-tabs-list-line { gap: 0.25rem; border-radius: 0; background: transparent; }
 :where(.kit-tabs-list-line) .kit-tabs-trigger:where([aria-selected="true"]) { border-bottom: 2px solid var(--foreground); border-radius: 0; background: transparent; box-shadow: none; }
+
+.kit-radio-field { display: grid; gap: 0.75rem; }
+.kit-radio-group { display: grid; justify-items: start; gap: 0.75rem; }
+.kit-radio {
+  display: flex; align-items: center; gap: 0.5rem; padding: 0; border: 0; border-radius: 0.25rem;
+  background: none; color: inherit; cursor: pointer; font-size: 0.875rem;
+}
+.kit-radio:disabled { cursor: default; opacity: 0.5; }
+.kit-radio-dot { width: 1rem; height: 1rem; border: 1px solid var(--input); border-radius: 50%; }
+.kit-radio:where([aria-checked="true"]) .kit-radio-dot { border: 5px solid var(--primary); }
+
+/* `Menu` anchors the content to its trigger, so only the side is chosen here. */
+.kit-menu {
+  position: absolute; inset: auto; margin: 0.25rem 0; position-area: bottom span-right; position-try-fallbacks: flip-block, flip-inline;
+  min-width: 10rem; padding: 0.25rem; border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--popover); color: var(--popover-foreground); box-shadow: 0 4px 12px rgb(0 0 0 / 12%);
+}
+.kit-menu-item {
+  display: block; width: 100%; padding: 0.375rem 0.5rem; border: 0; border-radius: calc(var(--radius) * 0.6);
+  background: none; color: inherit; cursor: pointer; font-size: 0.875rem; text-align: left;
+}
+.kit-menu-item:is(:focus, :hover) { outline: none; background: var(--accent); color: var(--accent-foreground); }
+.kit-menu-item:where([aria-disabled="true"]) { cursor: default; opacity: 0.5; }
 
 /* The dialog's children exist only while it is open, so the grid is set on
    the open dialog: `display` on a closed one would show it. */
