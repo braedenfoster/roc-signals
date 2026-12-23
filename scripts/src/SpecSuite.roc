@@ -33,7 +33,7 @@ SpecSuite := [].{
 
 	## The examples under `examples/`, each with its specs.
 	apps : List(Str)
-	apps = ["form-builder", "kanban-board", "data-grid", "markdown-editor", "conduit", "field-notes", "status-page", "spreadsheet-lite", "worker-lab", "csv-converter", "reading-list", "log-explorer", "million-row-explorer"]
+	apps = ["form-builder", "kanban-board", "data-grid", "markdown-editor", "conduit", "field-notes", "status-page", "spreadsheet-lite", "worker-lab", "csv-converter", "reading-list", "log-explorer", "million-row-explorer", "component-kit"]
 
 	## Test apps under `tests/apps/` whose `specs/` run like an app's: the
 	## browser services, work counters, worker jobs (byte-level and typed) and

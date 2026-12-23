@@ -5,6 +5,7 @@ import Bundle
 import Compiler
 import Dist
 import Init
+import Kit
 import Serve
 import Specs
 
@@ -14,6 +15,7 @@ import Specs
 ##
 ## ```sh
 ## roc signals.roc init my-app   # create an app
+## roc signals.roc add button    # copy a component into it
 ## roc signals.roc serve         # develop it in a browser
 ## roc signals.roc build         # build it for deployment, into dist/
 ## roc signals.roc test          # run its specs
@@ -30,7 +32,7 @@ Signals :: [].{
 	}
 
 	## What the user asked for.
-	Command : [Help, CommandHelp(Str), Init(Str), Serve({ port : U16, store_reload : Bool }), Build(BuildProps), Test]
+	Command : [Help, CommandHelp(Str), Init(Str), Add(List(Str)), Serve({ port : U16, store_reload : Bool }), Build(BuildProps), Test]
 
 	## Run the tool on the arguments `roc signals.roc` passed it. Every
 	## failure is explained in a sentence on standard error and ends the
@@ -42,6 +44,7 @@ Signals :: [].{
 			Ok(Help) => Stdout.line!(Signals.usage)
 			Ok(CommandHelp(command)) => Stdout.line!(Signals.command_usage(command))
 			Ok(Init(dir)) => Init.run!(dir)
+			Ok(Add(names)) => Kit.run!(names)
 			Ok(Serve(options)) => Serve.run!(options)
 			Ok(Build(options)) => Dist.run!({ pictures: options.pictures, no_prerender: options.no_prerender })
 			Ok(Test) => Specs.run!()
@@ -65,9 +68,10 @@ Signals :: [].{
 		match args {
 			[] => Ok(Help)
 			["help", ..] | ["--help", ..] | ["-h", ..] => Ok(Help)
-			[command, "--help"] | [command, "-h"] if ["init", "serve", "build", "test"].contains(command) => Ok(CommandHelp(command))
+			[command, "--help"] | [command, "-h"] if ["init", "add", "serve", "build", "test"].contains(command) => Ok(CommandHelp(command))
 			["init"] => Ok(Init("."))
 			["init", dir] if !dir.starts_with("-") => Ok(Init(dir))
+			["add", .. as names] if !names.any(|name| name.starts_with("-")) => Ok(Add(names))
 			["serve"] => Ok(Serve({ port: 8000, store_reload: False }))
 			["serve", "--store-reload"] => Ok(Serve({ port: 8000, store_reload: True }))
 			["serve", "--port", value] | ["serve", "--store-reload", "--port", value] | ["serve", "--port", value, "--store-reload"] =>
@@ -83,7 +87,7 @@ Signals :: [].{
 				),
 			)
 			["test"] => Ok(Test)
-			[command, .. as extra] if ["init", "serve", "build", "test"].contains(command) => Err(UnexpectedArguments({ command, extra }))
+			[command, .. as extra] if ["init", "add", "serve", "build", "test"].contains(command) => Err(UnexpectedArguments({ command, extra }))
 			[command, ..] => Err(UnknownCommand(command))
 		}
 
@@ -92,6 +96,8 @@ Signals :: [].{
 		\\from the app's directory:
 		\\
 		\\  roc signals.roc init [DIR]        Create an app in DIR, or in this directory.
+		\\  roc signals.roc add [NAME...]     Copy components of the component kit into
+		\\                                    kit/, or list them.
 		\\  roc signals.roc serve [--store-reload] [--port N]
 		\\                                    Rebuild on save at http://127.0.0.1:8000/
 		\\                                    or the port you choose.
@@ -113,6 +119,14 @@ Signals :: [].{
 				\\
 				\\DIR defaults to the current directory. Existing files are never overwritten.
 				\\Keep signals.roc in the directory you run init from; a new app gets a copy.
+			"add" =>
+				\\Copy components of the component kit into the app, to use and to change.
+				\\
+				\\Usage: roc signals.roc add [NAME...]
+				\\
+				\\Run from the app's directory, containing main.roc. With no NAME it lists
+				\\the components. Each comes with the modules it imports and kit/kit.css.
+				\\Existing files are never overwritten.
 			"serve" =>
 				\\Develop the app in a browser, rebuilding and reloading when files change.
 				\\
@@ -147,7 +161,7 @@ Signals :: [].{
 				\\A failed spec exits with an error and reports the step that failed.
 			_ => return Signals.usage
 		}
-		docs = if (command == "test") "testing" else "getting-started"
+		docs = if (command == "test") "testing" else if (command == "add") "component-kit" else "getting-started"
 		"${description}\n\nThis is roc-signals ${Bundle.version}, tested with Roc ${Bundle.nightly}.\nDocumentation: https://lukewilliamboswell.github.io/roc-signals/docs/${docs}/"
 	}
 
@@ -167,7 +181,7 @@ Signals :: [].{
 	explain : _ -> { text : Str, code : I32 }
 	explain = |problem|
 		match problem {
-			UnknownCommand(command) => { code: 2, text: "There is no command \"${command}\". The commands are init, serve, build and test; `roc signals.roc help` describes them." }
+			UnknownCommand(command) => { code: 2, text: "There is no command \"${command}\". The commands are init, add, serve, build and test; `roc signals.roc help` describes them." }
 			UnexpectedArguments({ command, extra }) => { code: 2, text: "${command} does not take ${Str.join_with(extra.map(|a| "\"${a}\""), " ")}. ${Signals.synopsis(command)}" }
 			BadPort(value) => { code: 2, text: "--port takes a port number from 1 to 65535, and \"${value}\" is not one." }
 			RocMissing => { code: 1, text: "The Roc compiler is not on your PATH as `roc`, so the app cannot be built. Install Roc ${Bundle.nightly}, the nightly roc-signals ${Bundle.version} was tested with, from https://github.com/roc-lang/nightlies/releases, and put it on your PATH as `roc`." }
@@ -197,6 +211,7 @@ Signals :: [].{
 			BuildIoFailed(path) => { code: 1, text: "The build finished, but its output could not be moved into ${path}." }
 			PortsBusy({ first, last }) => { code: 1, text: "Ports ${first.to_str()} to ${last.to_str()} are all in use. Stop the server that holds them, or choose another port with --port N." }
 			InitWouldOverwrite(path) => { code: 1, text: "${path} already exists, so init changed nothing: it only creates files that are not there yet. Choose a new directory, for example `roc signals.roc init my-app`." }
+			UnknownComponent(name) => { code: 2, text: "The component kit has no \"${name}\". It has ${Str.join_with(Kit.names, ", ")}." }
 			NoToolToCopy(dir) => { code: 1, text: "init copies signals.roc into the new app, but there is no signals.roc in this directory, so ${dir} was not created. Run init from the directory that holds signals.roc." }
 			other => { code: 1, text: "signals.roc stopped on an error it did not expect: ${Str.inspect(other)}" }
 		}
@@ -206,6 +221,7 @@ Signals :: [].{
 	synopsis = |command|
 		match command {
 			"init" => "Use it as `roc signals.roc init [DIR]`."
+			"add" => "Use it as `roc signals.roc add [NAME...]`."
 			"serve" => "Use it as `roc signals.roc serve [--store-reload] [--port N]`."
 			"build" => "Use it as `roc signals.roc build [--no-prerender | --picture URL...]`."
 			_ => "Use it as `roc signals.roc ${command}`, with nothing after it."
@@ -214,21 +230,21 @@ Signals :: [].{
 
 ## Each command line names its command, with the defaults filled in.
 expect {
-	actual = [["init"], ["init", "my-app"], ["serve"], ["serve", "--port", "9000"], ["build"], ["test"], [], ["help"]].map(Signals.parse)
-	expected = [Ok(Init(".")), Ok(Init("my-app")), Ok(Serve({ port: 8000, store_reload: False })), Ok(Serve({ port: 9000, store_reload: False })), Ok(Build({ pictures: [] })), Ok(Test), Ok(Help), Ok(Help)]
+	actual = [["init"], ["init", "my-app"], ["add"], ["add", "button", "card"], ["serve"], ["serve", "--port", "9000"], ["build"], ["test"], [], ["help"]].map(Signals.parse)
+	expected = [Ok(Init(".")), Ok(Init("my-app")), Ok(Add([])), Ok(Add(["button", "card"])), Ok(Serve({ port: 8000, store_reload: False })), Ok(Serve({ port: 9000, store_reload: False })), Ok(Build({ pictures: [] })), Ok(Test), Ok(Help), Ok(Help)]
 	actual == expected
 }
 
 ## A misused command line is refused with what was wrong.
 expect {
-	actual = [["srve"], ["serve", "--port", "http"], ["serve", "--port", "0"], ["build", "--watch"], ["init", "--blueprint"]].map(Signals.parse)
-	expected = [Err(UnknownCommand("srve")), Err(BadPort("http")), Err(BadPort("0")), Err(UnexpectedArguments({ command: "build", extra: ["--watch"] })), Err(UnexpectedArguments({ command: "init", extra: ["--blueprint"] }))]
+	actual = [["srve"], ["serve", "--port", "http"], ["serve", "--port", "0"], ["build", "--watch"], ["init", "--blueprint"], ["add", "--all"]].map(Signals.parse)
+	expected = [Err(UnknownCommand("srve")), Err(BadPort("http")), Err(BadPort("0")), Err(UnexpectedArguments({ command: "build", extra: ["--watch"] })), Err(UnexpectedArguments({ command: "init", extra: ["--blueprint"] })), Err(UnexpectedArguments({ command: "add", extra: ["--all"] }))]
 	actual == expected
 }
 
 ## Help belongs to an exact known command, with no effects or app required.
 expect {
-	["init", "serve", "build", "test"].all(
+	["init", "add", "serve", "build", "test"].all(
 		|command| ["--help", "-h"].all(|flag| Signals.parse([command, flag]) == Ok(CommandHelp(command))),
 	)
 }
@@ -242,7 +258,7 @@ expect {
 
 ## Each help page carries its own usage and the release/compiler/docs context.
 expect {
-	["init", "serve", "build", "test"].all(
+	["init", "add", "serve", "build", "test"].all(
 		|command| {
 			text = Signals.command_usage(command)
 			text.contains("Usage: roc signals.roc ${command}") and text.contains("roc-signals ${Bundle.version}") and text.contains("tested with Roc ${Bundle.nightly}") and text.contains("Documentation: https://lukewilliamboswell.github.io/roc-signals/docs/")

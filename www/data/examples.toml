@@ -72,6 +72,17 @@ features = ["Store", "Tables and views", "Forms", "Dialogs", "Popovers", "Scroll
 what_to_try = "Add and reorder a few fields, save the definition, then reload and reopen it. Try submitting the preview with a required field empty."
 
 [[examples]]
+slug = "component-kit"
+title = "Component Kit"
+description = "Buttons, cards, fields, selects, tabs and dialogs to copy into an app and change there. A settings page uses every one of them, with a light and a dark theme."
+source = "examples/component-kit/main.roc"
+specs = "examples/component-kit/specs"
+public = true
+section = "basics"
+features = ["Components", "Forms", "Dialogs", "Keyed lists", "Keyboard input"]
+what_to_try = "Move between the tabs with the arrow keys, clear the email address, choose the dark theme, then open the delete dialog and press Escape."
+
+[[examples]]
 slug = "kanban-board"
 title = "Kanban Board"
 description = "Drag cards between four columns or reorder them within a column. The board uses one table of cards, a view for each column, and counts derived once for each write."

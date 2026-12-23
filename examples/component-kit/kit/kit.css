@@ -1,0 +1,152 @@
+/* The component kit's theme and rules. The theme variables have shadcn/ui's
+   names, so a theme written for it can be pasted over these. Put `dark` on
+   an element to give it and what it holds the dark theme.
+
+   Load this file before your own stylesheet. `:where` keeps a resting look
+   one class strong, so a class of yours that comes later wins. */
+:root {
+  --radius: 0.625rem;
+  --background: oklch(1 0 0); --foreground: oklch(0.145 0 0);
+  --card: oklch(1 0 0); --card-foreground: oklch(0.145 0 0);
+  --popover: oklch(1 0 0); --popover-foreground: oklch(0.145 0 0);
+  --primary: oklch(0.205 0 0); --primary-foreground: oklch(0.985 0 0);
+  --secondary: oklch(0.97 0 0); --secondary-foreground: oklch(0.205 0 0);
+  --muted: oklch(0.97 0 0); --muted-foreground: oklch(0.556 0 0);
+  --accent: oklch(0.97 0 0); --accent-foreground: oklch(0.205 0 0);
+  --destructive: oklch(0.577 0.245 27.325);
+  --border: oklch(0.922 0 0); --input: oklch(0.922 0 0); --ring: oklch(0.708 0 0);
+}
+
+.dark {
+  color-scheme: dark;
+  --background: oklch(0.145 0 0); --foreground: oklch(0.985 0 0);
+  --card: oklch(0.205 0 0); --card-foreground: oklch(0.985 0 0);
+  --popover: oklch(0.205 0 0); --popover-foreground: oklch(0.985 0 0);
+  --primary: oklch(0.922 0 0); --primary-foreground: oklch(0.205 0 0);
+  --secondary: oklch(0.269 0 0); --secondary-foreground: oklch(0.985 0 0);
+  --muted: oklch(0.269 0 0); --muted-foreground: oklch(0.708 0 0);
+  --accent: oklch(0.269 0 0); --accent-foreground: oklch(0.985 0 0);
+  --destructive: oklch(0.704 0.191 22.216);
+  --border: oklch(1 0 0 / 10%); --input: oklch(1 0 0 / 15%); --ring: oklch(0.556 0 0);
+}
+
+/* The theme's surface, for the element that holds the app. */
+.kit-page { background: var(--background); color: var(--foreground); }
+
+:where([class^="kit-"], [class*=" kit-"]) { box-sizing: border-box; }
+
+.kit-button, .kit-badge, .kit-input, .kit-select, .kit-tabs-trigger { font: inherit; }
+:is(.kit-button, .kit-input, .kit-select, .kit-tabs-trigger):focus-visible {
+  outline: none; border-color: var(--ring);
+  box-shadow: 0 0 0 3px color-mix(in oklab, var(--ring) 50%, transparent);
+}
+
+.kit-button {
+  display: inline-flex; flex-shrink: 0; align-items: center; justify-content: center; gap: 0.5rem;
+  border: 1px solid transparent; border-radius: calc(var(--radius) * 0.8);
+  background: transparent; color: inherit; cursor: pointer;
+  font-size: 0.875rem; font-weight: 500; line-height: 1.25rem; white-space: nowrap; text-decoration: none;
+  transition: background-color 0.15s, color 0.15s, box-shadow 0.15s;
+}
+.kit-button:disabled { pointer-events: none; opacity: 0.5; }
+.kit-button-default { background: var(--primary); color: var(--primary-foreground); }
+.kit-button-default:hover { background: color-mix(in oklab, var(--primary) 90%, transparent); }
+.kit-button-destructive { background: var(--destructive); color: white; }
+.kit-button-destructive:hover { background: color-mix(in oklab, var(--destructive) 90%, transparent); }
+:where(.dark) .kit-button-destructive { background: color-mix(in oklab, var(--destructive) 60%, transparent); }
+.kit-button-outline { border-color: var(--input); background: var(--background); color: var(--foreground); box-shadow: 0 1px 2px rgb(0 0 0 / 5%); }
+:where(.dark) .kit-button-outline { background: color-mix(in oklab, var(--input) 30%, transparent); }
+.kit-button-outline:hover, .kit-button-ghost:hover { background: var(--accent); color: var(--accent-foreground); }
+:where(.dark) .kit-button-outline:hover { background: color-mix(in oklab, var(--input) 50%, transparent); }
+.kit-button-secondary { background: var(--secondary); color: var(--secondary-foreground); }
+.kit-button-secondary:hover { background: color-mix(in oklab, var(--secondary) 80%, transparent); }
+.kit-button-link { color: var(--primary); text-underline-offset: 4px; }
+.kit-button-link:hover { text-decoration: underline; }
+.kit-button-md { height: 2.25rem; padding: 0.5rem 1rem; }
+.kit-button-xs { height: 1.5rem; padding: 0 0.5rem; font-size: 0.75rem; }
+.kit-button-sm { height: 2rem; padding: 0 0.75rem; }
+.kit-button-lg { height: 2.5rem; padding: 0 1.5rem; }
+.kit-button-icon { width: 2.25rem; height: 2.25rem; padding: 0; }
+
+.kit-badge {
+  display: inline-flex; width: fit-content; align-items: center; justify-content: center;
+  border: 1px solid transparent; border-radius: 999px; padding: 0.125rem 0.5rem;
+  font-size: 0.75rem; font-weight: 500; line-height: 1rem; white-space: nowrap;
+}
+.kit-badge-default { background: var(--primary); color: var(--primary-foreground); }
+.kit-badge-secondary { background: var(--secondary); color: var(--secondary-foreground); }
+.kit-badge-destructive { background: var(--destructive); color: white; }
+:where(.dark) .kit-badge-destructive { background: color-mix(in oklab, var(--destructive) 60%, transparent); }
+.kit-badge-outline { border-color: var(--border); color: var(--foreground); }
+
+.kit-card {
+  display: flex; flex-direction: column; gap: 1.5rem; padding: 1.5rem 0;
+  border: 1px solid var(--border); border-radius: calc(var(--radius) * 1.4);
+  background: var(--card); color: var(--card-foreground); box-shadow: 0 1px 3px rgb(0 0 0 / 8%);
+}
+.kit-card-header { display: grid; grid-auto-rows: min-content; align-items: start; gap: 0.5rem; padding: 0 1.5rem; }
+.kit-card-header:where(:has(> .kit-card-action)) { grid-template-columns: 1fr auto; }
+.kit-card-title { margin: 0; font-size: 1rem; font-weight: 600; line-height: 1; }
+.kit-card-description { margin: 0; color: var(--muted-foreground); font-size: 0.875rem; line-height: 1.25rem; }
+.kit-card-action { grid-column: 2; grid-row: 1 / span 2; }
+.kit-card-content { padding: 0 1.5rem; }
+.kit-card-footer { display: flex; align-items: center; gap: 0.5rem; padding: 0 1.5rem; }
+
+.kit-field { display: flex; flex-direction: column; gap: 0.5rem; }
+.kit-field-label { width: fit-content; font-size: 0.875rem; font-weight: 500; line-height: 1.375; }
+.kit-field-description { margin: 0; color: var(--muted-foreground); font-size: 0.875rem; }
+.kit-field-error:empty { display: none; }
+.kit-field-error { margin: 0; color: var(--destructive); font-size: 0.875rem; }
+:where(.kit-field:has([aria-invalid="true"])) .kit-field-label { color: var(--destructive); }
+
+.kit-input, .kit-select {
+  width: 100%; height: 2.25rem; padding: 0.25rem 0.75rem;
+  border: 1px solid var(--input); border-radius: calc(var(--radius) * 0.8);
+  background-color: transparent; color: var(--foreground); font-size: 0.875rem;
+  box-shadow: 0 1px 2px rgb(0 0 0 / 5%); transition: border-color 0.15s, box-shadow 0.15s;
+}
+:where(.dark) :is(.kit-input, .kit-select) { background-color: color-mix(in oklab, var(--input) 30%, transparent); }
+.kit-input::placeholder { color: var(--muted-foreground); }
+:is(.kit-input, .kit-select):disabled { cursor: not-allowed; opacity: 0.5; }
+:is(.kit-input, .kit-select):where([aria-invalid="true"]) { border-color: var(--destructive); }
+:is(.kit-input, .kit-select):where([aria-invalid="true"]):focus-visible { box-shadow: 0 0 0 3px color-mix(in oklab, var(--destructive) 20%, transparent); }
+.kit-select {
+  appearance: none; padding-right: 2.25rem; background-repeat: no-repeat; background-position: right 0.75rem center;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='16' height='16' fill='none' stroke='%23888' stroke-width='2' stroke-linecap='round' stroke-linejoin='round' viewBox='0 0 24 24'%3E%3Cpath d='m6 9 6 6 6-6'/%3E%3C/svg%3E");
+}
+.kit-select option { background: var(--popover); color: var(--popover-foreground); }
+
+.kit-tabs { display: flex; flex-direction: column; gap: 0.5rem; }
+.kit-tabs-list {
+  display: inline-flex; width: fit-content; height: 2.25rem; padding: 3px;
+  border-radius: var(--radius); background: var(--muted); color: var(--muted-foreground);
+}
+.kit-tabs-trigger {
+  display: inline-flex; flex: 1; align-items: center; justify-content: center; padding: 0.25rem 0.5rem;
+  border: 1px solid transparent; border-radius: calc(var(--radius) * 0.8); background: transparent;
+  color: inherit; cursor: pointer; font-size: 0.875rem; font-weight: 500; white-space: nowrap;
+}
+.kit-tabs-trigger:hover { color: var(--foreground); }
+.kit-tabs-trigger:disabled { pointer-events: none; opacity: 0.5; }
+.kit-tabs-trigger:where([aria-selected="true"]) { background: var(--background); color: var(--foreground); box-shadow: 0 1px 3px rgb(0 0 0 / 12%); }
+:where(.dark) .kit-tabs-trigger:where([aria-selected="true"]) { border-color: var(--input); background: color-mix(in oklab, var(--input) 30%, transparent); }
+.kit-tabs-list-line { gap: 0.25rem; border-radius: 0; background: transparent; }
+:where(.kit-tabs-list-line) .kit-tabs-trigger:where([aria-selected="true"]) { border-bottom: 2px solid var(--foreground); border-radius: 0; background: transparent; box-shadow: none; }
+
+/* The dialog's children exist only while it is open, so the grid is set on
+   the open dialog: `display` on a closed one would show it. */
+.kit-dialog {
+  width: calc(100% - 2rem); max-width: 32rem; margin: auto; padding: 1.5rem;
+  border: 1px solid var(--border); border-radius: var(--radius);
+  background: var(--background); color: var(--foreground); box-shadow: 0 10px 25px rgb(0 0 0 / 15%);
+}
+.kit-dialog:where([open]) { display: grid; gap: 1rem; transition: opacity 0.2s, scale 0.2s; }
+@starting-style { .kit-dialog:where([open]) { opacity: 0; scale: 0.95; } }
+.kit-dialog::backdrop { background: rgb(0 0 0 / 50%); }
+.kit-dialog-header { display: flex; flex-direction: column; gap: 0.5rem; }
+.kit-dialog-title { margin: 0; font-size: 1.125rem; font-weight: 600; line-height: 1; }
+.kit-dialog-description { margin: 0; color: var(--muted-foreground); font-size: 0.875rem; }
+.kit-dialog-footer { display: flex; flex-wrap: wrap; justify-content: flex-end; gap: 0.5rem; }
+.kit-dialog-corner { position: absolute; top: 0.5rem; right: 0.5rem; font-size: 1.25rem; opacity: 0.7; }
+
+@media (prefers-reduced-motion: reduce) { .kit-dialog:where([open]) { transition: none; } }

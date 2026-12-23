@@ -1,0 +1,15 @@
+(test "Component Kit — fields in list rows keep their own ids and write their own row"
+  (steps
+    (click (role tab :name "Team"))
+    (expect-visible (text "3 people can open this account."))
+    (expect-attr (label "Role of Grace Hopper") "id" "role-grace")
+    (expect-attr (label "Role of Alan Turing") "aria-describedby" "role-alan-error")
+    (select-option (label "Role of Alan Turing") "Editor")
+    (expect-value (label "Role of Alan Turing") "Editor")
+    (expect-value (label "Role of Ada Lovelace") "Owner")
+    (click (role button :name "Remove Grace Hopper"))
+    (expect-absent (label "Role of Grace Hopper"))
+    (expect-value (label "Role of Alan Turing") "Editor")
+    (expect-visible (text "2 people can open this account."))
+  )
+)

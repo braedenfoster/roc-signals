@@ -52,7 +52,7 @@ nightly you have.
 
 | File | Purpose |
 |---|---|
-| `signals.roc` | The tool, which runs `init`, `serve`, `build` and `test` |
+| `signals.roc` | The tool, which runs `init`, `add`, `serve`, `build` and `test` |
 | `Counter.roc` | The app: its state, view and `program` |
 | `main.roc` | The entry point, which names the platform: it builds for the browser and as the native spec runner |
 | `index.html` | The page that mounts the app |

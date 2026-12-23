@@ -27,7 +27,7 @@ ToolCheck := [].{
 	## written beside the build for the contributor to copy.
 	bundle_current! : SpecSuite.Options => Try(List(Str), _)
 	bundle_current! = |o| {
-		expected = ToolRelease.development_module({ scaffold: ToolRelease.scaffold_files!()?, bundle_files: Release.bundle_files })
+		expected = ToolRelease.development_module({ scaffold: ToolRelease.scaffold_files!()?, kit: ToolRelease.files_of!(ToolRelease.kit_dir)?, bundle_files: Release.bundle_files })
 		actual = Path.read_utf8!(Path.utf8("cli/Bundle.roc"))?
 		if actual == expected {
 			Ok([])
