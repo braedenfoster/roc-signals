@@ -213,10 +213,13 @@ jobs:
       fail-fast: false
       matrix:
         include:
-          - { name: macOS (Apple silicon), os: macos-15, target: arm64mac, exe: '' }
-          - { name: macOS (Intel), os: macos-15-intel, target: x64mac, exe: '' }
-          - { name: Windows, os: windows-2025, target: x64win, exe: .exe }
+          # GitHub often has no free Apple silicon runner for this repository and
+          # cancels the job, so its result does not decide the run.
+          - { name: macOS (Apple silicon), os: macos-15, target: arm64mac, exe: '', optional: true }
+          - { name: macOS (Intel), os: macos-15-intel, target: x64mac, exe: '', optional: false }
+          - { name: Windows, os: windows-2025, target: x64win, exe: .exe, optional: false }
     runs-on: ${{ matrix.os }}
+    continue-on-error: ${{ matrix.optional }}
     timeout-minutes: 50
     permissions:
       contents: read

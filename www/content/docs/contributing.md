@@ -391,7 +391,9 @@ run the `signals.roc` tool from the checkout's `cli/` on a new app beside
 `platform/`: `init`, `test` (with a spec that must fail), `build`, and
 `serve` answering with the right content types. A change to `cli/` that
 touches how it names files, starts programs or serves pages waits for those
-jobs too. A change to
+jobs too. The Apple silicon job is optional, because GitHub often has no free
+runner for it: a run can pass without it, so look at that job itself, or run
+the specs on such a Mac. A change to
 `platform/host/` that touches one system's file (`os_posix.zig` serves
 Linux and macOS, `os_windows.zig` Windows) is tested there and nowhere else,
 so it waits for those jobs.
