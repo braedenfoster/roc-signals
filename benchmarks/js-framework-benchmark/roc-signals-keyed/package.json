@@ -6,7 +6,7 @@
   "main": "dist/main.mjs",
   "js-framework-benchmark": {
     "frameworkVersion": "0.2.0",
-    "frameworkHomeURL": "https://github.com/lukewilliamboswell/roc-signals",
+    "frameworkHomeURL": "https://github.com/braedenfoster/roc-signals",
     "language": "WebAssembly"
   },
   "scripts": {

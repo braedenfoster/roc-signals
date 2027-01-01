@@ -67,6 +67,8 @@ ApiDocs := [].{
 	## public API names.
 	bump! : SpecSuite.Options, [Candidate, Release(Str)] => Try(List(Str), _)
 	bump! = |o, claim| {
+		# The baseline is upstream's: `latest` skips prereleases, so it answers
+		# 404 on this fork until the fork publishes a full release.
 		request = Request.from_method(GET)
 			.with_uri("https://api.github.com/repos/lukewilliamboswell/roc-signals/releases/latest")
 			.add_header("Accept", "application/vnd.github+json")
@@ -271,7 +273,7 @@ ApiDocs := [].{
 		Path.write_utf8!(Path.utf8("${input}/index.md"), "${intro}${ApiDocs.inherited(catalogue, public)?}")?
 		Proc.run!({
 			program: "roc-docs",
-			args: ["build", "--workspace", ".", "--docs-directory", input.drop_prefix("${o.root}/"), "--entrypoint", "index.md", "--output-directory", relative, "--api-entrypoint", "platform/main.roc", "--roc-command", o.compiler, "--pdf-filename", "roc-signals-api.pdf", "--docs-version", version, "--title", "Roc Signals API", "--site-url", "https://lukewilliamboswell.github.io/roc-signals/api/"],
+			args: ["build", "--workspace", ".", "--docs-directory", input.drop_prefix("${o.root}/"), "--entrypoint", "index.md", "--output-directory", relative, "--api-entrypoint", "platform/main.roc", "--roc-command", o.compiler, "--pdf-filename", "roc-signals-api.pdf", "--docs-version", version, "--title", "Roc Signals API", "--site-url", "https://braedenfoster.github.io/roc-signals/api/"],
 			cwd: o.root,
 		})?
 		problems = ApiDocs.rendered!(o, "${out}/site")?

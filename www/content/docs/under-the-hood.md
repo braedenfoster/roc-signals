@@ -10,7 +10,7 @@ template = "page.html"
 You do not need this page to write an app. It explains what happens between a
 click and the DOM update, which helps when reading a work assertion, a fault
 or a profile. The architecture and its rules are in
-[design.md](https://github.com/lukewilliamboswell/roc-signals/blob/main/design.md).
+[design.md](https://github.com/braedenfoster/roc-signals/blob/main/design.md).
 
 ## Three pieces
 

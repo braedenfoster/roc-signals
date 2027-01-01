@@ -95,7 +95,7 @@ Init :: [].{
 		width = paths.map(|path| path.count_utf8_bytes()).fold(0, |a, b| if (a > b) a else b)
 		rows = paths.map(|path| "  ${pad(path, width)}  ${describe(path)}")
 		next = if (dir == ".") "  roc signals.roc serve" else "  cd ${dir}\n  roc signals.roc serve"
-		"Created the app ${name}, a counter on roc-signals ${Bundle.version}:\n\n${Str.join_with(rows, "\n")}\n\nNext, serve it and open the address it prints:\n\n${next}\n\nThe page reloads when you save a change. Getting Started walks through each file:\nhttps://lukewilliamboswell.github.io/roc-signals/docs/getting-started/"
+		"Created the app ${name}, a counter on roc-signals ${Bundle.version}:\n\n${Str.join_with(rows, "\n")}\n\nNext, serve it and open the address it prints:\n\n${next}\n\nThe page reloads when you save a change. Getting Started walks through each file:\nhttps://github.com/braedenfoster/roc-signals/blob/main/www/content/docs/getting-started.md"
 	}
 }
 
@@ -158,8 +158,8 @@ expect {
 
 ## A long release URL changes without changing any source around its quotes.
 expect {
-	old = "https://github.com/lukewilliamboswell/roc-signals/releases/download/0.6.0/long-released-platform-bundle-name-123456789.tar.zst"
-	new = "https://github.com/lukewilliamboswell/roc-signals/releases/download/0.7.0-rc1/long-released-platform-bundle-name-123456789.tar.zst"
+	old = "https://github.com/braedenfoster/roc-signals/releases/download/0.6.0/long-released-platform-bundle-name-123456789.tar.zst"
+	new = "https://github.com/braedenfoster/roc-signals/releases/download/0.7.0-rc1/long-released-platform-bundle-name-123456789.tar.zst"
 	before = "app [main] { pf: platform \""
 	after = "\" }\n\nimport Counter\n\nmain = Counter.program\n"
 	Init.with_platform("${before}${old}${after}", new) == "${before}${new}${after}"

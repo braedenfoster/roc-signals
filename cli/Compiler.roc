@@ -43,7 +43,7 @@ Compiler :: [].{
 		if version == Bundle.nightly {
 			""
 		} else {
-			"This release of roc-signals (${Bundle.version}) was built and tested with Roc ${Bundle.nightly}, and `roc version` says ${version}. If the errors are not in your code, install ${Bundle.nightly} from https://github.com/roc-lang/nightlies/releases and put it first on your PATH."
+			"This release of roc-signals (${Bundle.version}) was built and tested with Roc ${Bundle.nightly}, and `roc version` says ${version}. If the errors are not in your code, install ${Bundle.nightly} from https://github.com/roc-lang/roc/releases and put it first on your PATH."
 		}
 
 	## The command for a build. `ROC_SIGNALS_PLATFORM`, when set, names a
@@ -206,6 +206,6 @@ expect ["a/long-basename-abcdefghijklmnopqrstuvwxyz-123456789.wasm", "a/éñ.was
 
 ## Released platform URLs exclude the quote that ends their header field.
 expect {
-	url = "https://github.com/lukewilliamboswell/roc-signals/releases/download/0.7.0-rc1/long-released-platform-bundle-name-123456789.tar.zst"
+	url = "https://github.com/braedenfoster/roc-signals/releases/download/0.7.0-rc1/long-released-platform-bundle-name-123456789.tar.zst"
 	Compiler.platform_of("app [main] { pf: platform \"${url}\" }\n\nimport Counter\n\nmain = Counter.program\n") == Ok(url)
 }

@@ -13,10 +13,10 @@ deployment.
 
 ## Set up
 
-First open the [current Roc Signals release notes](https://github.com/lukewilliamboswell/roc-signals/releases/latest).
-Under **Compilers**, find the Roc nightly that release was built and tested
-with. Install that nightly from
-[roc-lang/nightlies](https://github.com/roc-lang/nightlies/releases) and put
+First open the [current Roc Signals release notes](https://github.com/braedenfoster/roc-signals/releases).
+Under **Compilers**, find the Roc version that release was built and tested
+with. Install that version from
+[roc-lang/roc](https://github.com/roc-lang/roc/releases) and put
 its `roc` executable on your `PATH`.
 
 Check the installed version before downloading the tool:
@@ -25,9 +25,9 @@ Check the installed version before downloading the tool:
 roc version
 ```
 
-The version should match the nightly named in the Signals release notes.
+The version should match the one named in the Signals release notes.
 Those notes also describe any compiler or dependency limitations affecting
-the release; a newer nightly may behave differently.
+the release; a newer Roc may behave differently.
 
 `signals.roc` is a small Roc program that creates, serves, builds and tests
 an app. Use the tool matching these docs: it generates an entry point for
@@ -44,7 +44,7 @@ cd counter
 `roc` downloads what `signals.roc` needs the first time it runs: the
 roc-signals package it names, and the basic-cli platform it runs on.
 `roc signals.roc help` lists the commands and says which release and
-nightly you have.
+Roc version it was tested with.
 
 ## The files of an app
 
@@ -93,7 +93,7 @@ several parts of an app share lives in a store instead, and
 The example uses `<package release URL here>` as a placeholder. Keep the
 actual platform URL that `init` wrote in your file. If writing an entry
 point by hand, use the platform bundle URL from the
-[Roc Signals release notes](https://github.com/lukewilliamboswell/roc-signals/releases/latest).
+[Roc Signals release notes](https://github.com/braedenfoster/roc-signals/releases).
 
 {{ sample(file="counter/main.roc") }}
 
@@ -296,7 +296,7 @@ one of the native-runner systems listed above.
 
 To work on roc-signals itself, or to run this page's counter from
 `www/samples/counter/` in a checkout of
-[the repository](https://github.com/lukewilliamboswell/roc-signals),
+[the repository](https://github.com/braedenfoster/roc-signals),
 see [Contributing](@/docs/contributing.md): Blueprint provides the tools,
 and the platform builds from source.
 

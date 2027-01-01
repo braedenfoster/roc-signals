@@ -186,7 +186,7 @@ ToolRelease := [].{
 			\\	## The release's `ui` package, which some kit components need.
 			\\	ui_url = "${b.ui_url}"
 			\\
-			\\	## The Roc nightly the release was built and tested with.
+			\\	## The Roc version the release was built and tested with.
 			\\	nightly = "${b.nightly}"
 			\\
 			\\	## The targets the release's platform builds a native spec runner for.

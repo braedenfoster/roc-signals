@@ -33,7 +33,7 @@ import Targets
 ##   and the `runtime/check.mjs` helper that mounts each app;
 ## - `release-notes.md`, the draft release's body.
 Release := [].{
-	repo_url = "https://github.com/lukewilliamboswell/roc-signals"
+	repo_url = "https://github.com/braedenfoster/roc-signals"
 
 	## The versioned engine URL shared by the Web root and downstream platforms.
 	engine_asset_url : Str, Str -> Str
@@ -363,6 +363,8 @@ Release := [].{
 	notes = |version, bundle_url, { compiler, tooling }|
 		\\# Roc Signals ${version}
 		\\
+		\\This is a release of [braedenfoster/roc-signals](${Release.repo_url}), a fork of [lukewilliamboswell/roc-signals](https://github.com/lukewilliamboswell/roc-signals). Its versions are its own: the platform, `ui` package and tool of a release go together, and not with those of an upstream release.
+		\\
 		\\## Breaking: an outbox is made with what sends it
 		\\
 		\\An outbox was a value in a state or a cell, and an `Engine.on_post` on the page sent it. A second post in a turn ended the app, and a post while no `on_post` was on the page was lost. Now an outbox and its sender are made together, and every post is sent.
@@ -542,7 +544,7 @@ Release := [].{
 		\\
 		\\## Compilers
 		\\
-		\\- Built and tested with `${compiler}`, the Roc nightly resolved for this release.
+		\\- Built and tested with `${compiler}`, the Roc release that `Blueprint.roc` pins.
 		\\- Release tooling ran on `${tooling}` (`roc-stable`), which also checked, built and mounted the archived examples against this release's bundles before it was published.
 		\\${Release.store_ownership}
 

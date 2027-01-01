@@ -14,5 +14,5 @@ The modules the web platform exposes to apps:
 - `Port`: typed messages to JavaScript the page supplies. `PortJson` is the
   format they cross in, derived from their types.
 
-The [guide](https://lukewilliamboswell.github.io/roc-signals/docs/guide/)
+The [guide](https://github.com/braedenfoster/roc-signals/blob/main/www/content/docs/guide.md)
 teaches how they fit together.
