@@ -76,9 +76,14 @@ Kit :: [].{
 
 ## The kit's Roc modules: each one's name, the kit modules it imports, and
 ## whether it needs the `ui` package.
-modules : List({ name : Str, uses : List(Str), on_ui : Bool })
-modules = {
-	named = Bundle.kit.keep_if(|file| file.path.ends_with(".roc")).map(|file| { name: file.path.drop_prefix("kit/").drop_suffix(".roc"), lines: file.text.split_on("\n") })
+modules : List(Module)
+modules = describe(Bundle.kit)
+
+Module : { name : Str, uses : List(Str), on_ui : Bool }
+
+describe : List(Bundle.File) -> List(Module)
+describe = |files| {
+	named = files.keep_if(|file| file.path.ends_with(".roc")).map(|file| { name: file.path.drop_prefix("kit/").drop_suffix(".roc"), lines: file.text.split_on("\n").map(|line| line.drop_suffix("\r")) })
 	named.map(|m| { name: m.name, uses: named.map(|other| other.name).keep_if(|other| m.lines.contains("import ${other}")), on_ui: m.lines.any(|line| line.starts_with("import ui.")) })
 }
 
@@ -108,6 +113,9 @@ paths_of = |asked| match Kit.plan(asked) {
 expect paths_of(["badge"]) == ["kit/Badge.roc", "kit/Cn.roc", "kit/kit.css"]
 expect paths_of(["Dialog"]) == ["kit/Button.roc", "kit/Cn.roc", "kit/Dialog.roc", "kit/kit.css"]
 expect paths_of(["input", "select"]) == ["kit/Cn.roc", "kit/Field.roc", "kit/Input.roc", "kit/Select.roc", "kit/kit.css"]
+
+## A Windows checkout ends the kit's lines with CRLF.
+expect describe([{ path: "kit/A.roc", text: "import B\r\nimport ui.Tabs\r\n" }, { path: "kit/B.roc", text: "" }]) == [{ name: "A", uses: ["B"], on_ui: True }, { name: "B", uses: [], on_ui: False }]
 
 ## An unknown component is refused before anything is written, and the shared
 ## module is not offered as one.
