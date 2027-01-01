@@ -89,6 +89,13 @@ utilities.
 
 Pass classes in `class`, not in `attrs`: an element has one `class` attribute.
 
+## Build your own library
+
+The `ui` package has no look of its own, so you can build a library that looks
+nothing like the kit. The [Slab example](@/examples/slab.md) is one: its tabs are
+a numbered list, its radio group is a set of cards and its menu is a drawer.
+`signals.roc add` does not copy it. Copy `examples/slab/slab/` to start from it.
+
 ## Limits
 
 - A click on the backdrop does not close a dialog. Escape does.

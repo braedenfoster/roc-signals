@@ -1,0 +1,30 @@
+/* The look of Slab. Every class starts with `slab-`. Put `slab` on the element
+   that holds your app. */
+.slab { background: #ffe14d; font-family: ui-monospace, Menlo, monospace; }
+.slab-split { display: grid; grid-template-columns: 9rem 1fr; border: 3px solid #111; background: #fff; }
+.slab-pages { display: flex; flex-direction: column; border-right: 3px solid #111; }
+.slab-entry, .slab-card { font: inherit; color: inherit; text-align: left; background: #fff; border: 0; cursor: pointer; }
+.slab-entry { padding: 0.75rem; border-bottom: 3px solid #111; }
+.slab-entry-on { background: #111; color: #ffe14d; }
+.slab-entry[aria-disabled], .slab-card:disabled { text-decoration: line-through; opacity: 0.45; }
+.slab-number { margin-right: 0.6rem; opacity: 0.6; }
+.slab-page { padding: 1rem; }
+.slab-cards { display: grid; gap: 0.75rem; }
+.slab-card { display: grid; padding: 0.75rem; border: 3px solid #111; }
+.slab-card[aria-checked="true"] { background: #ff6b4a; }
+.slab-card-title { font-weight: 700; }
+.slab-mark { min-height: 1.5em; font-size: 0.8em; }
+.slab :focus-visible { outline: 4px solid #2458ff; outline-offset: -4px; }
+.slab-orders { margin-top: 1rem; }
+.slab-order-trigger { width: 100%; padding: 0.75rem; border: 3px solid #111; background: #111; color: #ffe14d; font: inherit; text-align: left; cursor: pointer; }
+.slab-drawer { position: absolute; inset: auto; margin: 0; position-area: top; position-try-fallbacks: flip-block; width: anchor-size(width); box-sizing: border-box; padding: 0; border: 3px solid #111; background: #fff; font: inherit; }
+.slab-order { display: flex; justify-content: space-between; width: 100%; padding: 0.75rem; border: 0; border-bottom: 1px dashed #111; background: none; color: inherit; font: inherit; cursor: pointer; }
+.slab-order:focus { background: #ff6b4a; }
+.slab-order[aria-disabled] { text-decoration: line-through; opacity: 0.45; }
+.slab-tools { display: flex; border: 3px solid #111; background: #fff; }
+.slab-tool { padding: 0.5rem 1rem; border: 0; background: none; color: inherit; font: inherit; font-weight: 700; cursor: pointer; }
+.slab-tool + .slab-tool { border-left: 3px solid #111; }
+.slab-tool:not([aria-disabled]):hover { background: #111; color: #ffe14d; }
+.slab-tool[aria-disabled] { text-decoration: line-through; opacity: 0.45; }
+.slab-button { padding: 0; border: 0; background: none; color: inherit; font: inherit; line-height: 1; cursor: pointer; }
+.slab-text { box-sizing: border-box; width: 100%; height: 100%; padding: 0.5rem; border: 0; background: none; color: inherit; font: inherit; resize: none; }

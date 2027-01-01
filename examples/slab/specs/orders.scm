@@ -1,0 +1,18 @@
+(test "Slab — the drawer runs an order, ignores a disabled one and gives focus back"
+  (steps
+    (click (role button :name "Orders"))
+    (expect-focused (role menuitem :name "Rename"))
+    (press "s")
+    (expect-focused (role menuitem :name "Share"))
+    (press "Enter")
+    (expect-text (test-id "last") "Last order: nothing")
+    (press "End")
+    (press "Enter")
+    (expect-text (test-id "last") "Last order: remove")
+    (expect-focused (role button :name "Orders"))
+    (press "ArrowDown")
+    (press "Escape")
+    (expect-focused (role button :name "Orders"))
+    (expect-text (test-id "last") "Last order: remove")
+  )
+)
