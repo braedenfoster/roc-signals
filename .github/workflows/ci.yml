@@ -350,6 +350,9 @@ jobs:
           echo "== init ($cli_url, $ROC_NIGHTLY)"
           roc signals.roc init tool-app || exit 1
           cd tool-app
+          echo "== add"
+          roc signals.roc add dialog || failed=1
+          ls kit/Dialog.roc kit/Button.roc kit/Cn.roc kit/kit.css || failed=1
           visible_path='parent/long-visible-directory-with-more-than-24-bytes/file.txt'
           hidden_path='parent/.hidden-directory-with-more-than-24-bytes/file.txt'
           mkdir -p parent/long-visible-directory-with-more-than-24-bytes parent/.hidden-directory-with-more-than-24-bytes

@@ -60,6 +60,8 @@ Read these in order; each builds on the one before.
   retained initial content, placeholders and later environment facts.
 - [Components](@/docs/components.md): a type, its operations and a view that
   is handed the cells it uses.
+- [Component Kit](@/docs/component-kit.md): buttons, fields, tabs and dialogs to
+  copy into an app and change there.
 - [Effects and the Browser](@/docs/effects-and-browser.md): HTTP, storage,
   timers, cryptography, navigation, focus and cleanup.
 - [Structuring an App](@/docs/app-architecture.md): modules, where each piece

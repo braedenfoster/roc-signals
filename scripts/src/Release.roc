@@ -17,6 +17,7 @@ import Targets
 ##   `runtime.mjs`, its fact readers `environment.mjs`, startup binder
 ##   `startup.mjs`, `file-service.mjs`, `handoffs.mjs` and `worker.mjs`;
 ## - the pure engine package, `engine-<hash>.tar.zst`, for other platforms;
+## - the unstyled primitives, `ui-<hash>.tar.zst`, pinned to that engine;
 ## - The runtime's JavaScript modules on their own, for pages that load an app
 ##   (the runtime loads the worker script from beside itself);
 ## - the `signals.roc` tool: its package, `signals-<hash>.tar.zst` (`cli/`
@@ -73,11 +74,7 @@ Release := [].{
 	pin_engine! : Str, Str, Str => Try({}, _)
 	pin_engine! = |root, stage, engine_url| {
 		source = Path.read_utf8!(Path.utf8("${root}/platform/main.roc"))?
-		local = "engine: \"../engine/main.roc\""
-		if source.split_on(local).len() != 2 {
-			return Err(NoEnginePath)
-		}
-		Path.write_utf8!(Path.utf8("${stage}/main.roc"), source.replace_each(local, "engine: \"${engine_url}\""))
+		Path.write_utf8!(Path.utf8("${stage}/main.roc"), Release.with_engine(source, engine_url)?)
 	}
 
 	## Bundle only the Web platform's own files. The released root points to
@@ -110,6 +107,47 @@ Release := [].{
 		}
 	}
 
+	## The primitives package's files, relative to `ui/`.
+	ui_files : List(Str)
+	ui_files = ["Menu", "RadioGroup", "RovingFocus", "SingleSelection", "Tabs", "Toolbar"].map(|name| "${name}.roc")
+
+	## Bundle the primitives on the same engine archive as the platform: an
+	## app that uses both does not type-check on two.
+	ui_bundle! : SpecSuite.Options, Str, Str, Str => Try(Str, _)
+	ui_bundle! = |o, engine_archive, engine_url, out| {
+		stage = "${o.build_dir}/release-ui"
+		packed = "${o.build_dir}/release-ui-packed"
+		SpecSuite.fresh_dir!(stage)?
+		SpecSuite.fresh_dir!(packed)?
+		root = Release.with_engine(Path.read_utf8!(Path.utf8("${o.root}/ui/main.roc"))?, engine_url)?
+		Path.write_utf8!(Path.utf8("${stage}/main.roc"), root)?
+		Path.copy!(Path.utf8("${o.root}/LICENSE"), Path.utf8("${stage}/LICENSE"))?
+		for file in Release.ui_files {
+			Path.copy!(Path.utf8("${o.root}/ui/${file}"), Path.utf8("${stage}/${file}"))?
+		}
+		Proc.run!({
+			program: o.node,
+			args: ["scripts/with_engine_archive.mjs", o.compiler, engine_archive, engine_url, stage, "${o.build_dir}/release-package-cache", "bundle", "main.roc", "LICENSE"].concat(Release.ui_files).concat(["--output-dir", packed]),
+			cwd: o.root,
+		})?
+		match SpecSuite.files_with!(packed, ".tar.zst")? {
+			[archive] => {
+				name = "ui-${archive.split_on("/").last() ?? archive}"
+				Path.copy!(Path.utf8(archive), Path.utf8("${out}/${name}"))?
+				Ok(name)
+			}
+			found => Err(UiBundleNotFound(Str.inspect(found)))
+		}
+	}
+
+	## A package root with the working-tree engine path replaced by the
+	## released archive.
+	with_engine : Str, Str -> Try(Str, [NoEnginePath])
+	with_engine = |source, engine_url| {
+		local = "engine: \"../engine/main.roc\""
+		if (source.split_on(local).len() == 2) Ok(source.replace_each(local, "engine: \"${engine_url}\"")) else Err(NoEnginePath)
+	}
+
 	archive_name : Str -> Str
 	archive_name = |version| "roc-signals-examples-${version}"
 
@@ -120,6 +158,14 @@ Release := [].{
 	is_archived = |file| {
 		name = file.split_on("/").last() ?? file
 		!(name.starts_with("fuzz-") and name.ends_with(".roc")) and !Targets.fuzz_targets.any(|member| member.property == file)
+	}
+
+	## Whether an example keeps this file in a directory of its own, such as
+	## `kit/`. Its specs are staged separately.
+	is_nested : Str -> Bool
+	is_nested = |file| match file.split_on("/") {
+		["examples", _, folder, _, ..] => folder != "specs" and !folder.starts_with(".")
+		_ => False
 	}
 
 	## An example's own files beside its Roc modules, directly in `dir`: the
@@ -139,11 +185,11 @@ Release := [].{
 	}
 
 	## An example's entry point with the working-tree platform path
-	## replaced by the released bundle.
-	released_main : Str, Str -> Try(Str, [NoPlatformPath])
-	released_main = |source, bundle_url| {
+	## replaced by the released bundle, and the primitives' where it uses them.
+	released_main : Str, { bundle_url : Str, ui_url : Str } -> Try(Str, [NoPlatformPath])
+	released_main = |source, { bundle_url, ui_url }| {
 		local = "platform \"../../platform/main.roc\""
-		if (source.contains(local)) Ok(source.replace_each(local, "platform \"${bundle_url}\"")) else Err(NoPlatformPath)
+		if (source.contains(local)) Ok(source.replace_each(local, "platform \"${bundle_url}\"").replace_each("\"../../ui/main.roc\"", "\"${ui_url}\"")) else Err(NoPlatformPath)
 	}
 
 	## A JSON string literal.
@@ -198,10 +244,11 @@ Release := [].{
 		engine_bundle = Release.engine_bundle!(o, out)?
 		engine_url = Release.engine_asset_url(version, engine_bundle)
 		bundle = Release.web_bundle!(o, "${out}/${engine_bundle}", engine_url, out)?
+		ui_url = Release.engine_asset_url(version, Release.ui_bundle!(o, "${out}/${engine_bundle}", engine_url, out)?)
 		SpecSuite.copy_runtime!(o.root, out)?
 		bundle_url = "${Release.repo_url}/releases/download/${version}/${bundle}"
 		compiler = Str.from_utf8_lossy(Proc.capture!({ program: o.compiler, args: ["version"], cwd: o.root })?).trim()
-		ToolRelease.build!(o, { version, download_url: "${Release.repo_url}/releases/download/${version}", platform_url: bundle_url, bundle_files: Release.bundle_files, nightly: compiler.split_on(" ").last() ?? compiler }, out)?
+		ToolRelease.build!(o, { version, download_url: "${Release.repo_url}/releases/download/${version}", platform_url: bundle_url, ui_url, bundle_files: Release.bundle_files, nightly: compiler.split_on(" ").last() ?? compiler }, out)?
 
 		# The examples archive.
 		name = Release.archive_name(version)
@@ -224,7 +271,7 @@ Release := [].{
 				target = "${dir}/${file.split_on("/").last() ?? file}"
 				if file.ends_with("/main.roc") {
 					source = Path.read_utf8!(Path.utf8(file))?
-					released = Release.released_main(source, bundle_url) ? |_| NoPlatformPath(file)
+					released = Release.released_main(source, { bundle_url, ui_url }) ? |_| NoPlatformPath(file)
 					Path.write_utf8!(Path.utf8(target), released)?
 				} else {
 					Path.copy!(Path.utf8(file), Path.utf8(target))?
@@ -232,6 +279,11 @@ Release := [].{
 			}
 			for file in Release.own_files!("examples/${example}")? {
 				Path.copy!(Path.utf8(file), Path.utf8("${dir}/${file.split_on("/").last() ?? file}"))?
+			}
+			for file in SpecSuite.files_under!("examples/${example}", "")?.keep_if(Release.is_nested) {
+				target = "${root}/${file}"
+				Path.create_all!(Path.utf8(Str.join_with(target.split_on("/").drop_last(1), "/")))?
+				Path.copy!(Path.utf8(file), Path.utf8(target))?
 			}
 			Path.create_all!(Path.utf8("${dir}/specs"))?
 			for spec in SpecSuite.files_with!("examples/${example}/specs", ".scm")? {
@@ -292,6 +344,12 @@ Release := [].{
 		\\- **Bounded HTTP, upload and worker responses:** `HttpProps` and `UploadProps` gain `max_bytes : U64 ?? 8388608` (capped by `maxFileBytes`); `HttpFailure` and `HttpError` gain `TooLarge`, answered by a streaming reader without exhausting Wasm memory. Worker answers exceeding `maxOutputBytes` fail as `WorkLost(ResourceLimit)`.
 		\\- **Typed request builders:** `Engine.raw` and `Engine.ask_of` leave the public API; `Engine.gather` now takes `(input -> Ask(output, error))`.
 		\\- **Internal fault class (class 8):** Protocol 26 appends `"internal"` as fault class 8 (`WorkFault.Internal`), distinguishing platform invariant bugs from `app_crash`. Every crash literal in `engine/` and `platform/` carries a host fault prefix, enforced by `check`.
+		\\
+		\\## Component kit
+		\\
+		\\`roc signals.roc add button dialog` copies components into your app, to use and to change: `Badge`, `Button`, `Card`, `Dialog`, `DropdownMenu`, `Field`, `Input`, `RadioGroup`, `Select` and `Tabs`, with a light and a dark theme.
+		\\
+		\\Its tabs, radio group and menu are built on the new `ui` package, `ui-<hash>.tar.zst`. Use the package to give your own component library the same keys, focus and ARIA states. Its URL must come from the same release as the platform's.
 		\\
 		\\## Breaking: Html elements take props records
 		\\
@@ -410,11 +468,11 @@ Release := [].{
 ## Examples name the released bundle instead of the working tree.
 expect {
 	source = "app [main] { pf: platform \"../../platform/main.roc\" }\n"
-	Release.released_main(source, "https://x/1.0.0/h.tar.zst") == Ok("app [main] { pf: platform \"https://x/1.0.0/h.tar.zst\" }\n")
+	Release.released_main(source, { bundle_url: "https://x/1.0.0/h.tar.zst", ui_url: "https://x/1.0.0/ui-h.tar.zst" }) == Ok("app [main] { pf: platform \"https://x/1.0.0/h.tar.zst\" }\n")
 }
 
 ## An entry point that does not name the working-tree platform is refused.
-expect Release.released_main("app [main] { pf: platform \"https://y\" }", "u") == Err(NoPlatformPath)
+expect Release.released_main("app [main] { pf: platform \"https://y\" }", { bundle_url: "u", ui_url: "v" }) == Err(NoPlatformPath)
 
 ## Recorded output is escaped as JSON.
 expect Release.json_str("a\"b\nc") == "\"a\\\"b\\nc\""
@@ -451,3 +509,9 @@ expect {
 	json.contains("{\"path\": \"examples/a/main.roc\", \"target\": \"wasm32\", \"run\"")
 		and json.contains("{\"path\": \"examples/b/main.roc\", \"target\": \"wasm32\", \"build_args\": [\"--specialize=yes\"], \"run\"")
 }
+
+## An example's `ui` path becomes the released package, and only where it
+## has one.
+expect Release.released_main("pf: platform \"../../platform/main.roc\", ui: \"../../ui/main.roc\"", { bundle_url: "P", ui_url: "U" }) == Ok("pf: platform \"P\", ui: \"U\"")
+
+expect ["examples/a/kit/B.roc", "examples/a/specs/b.scm", "examples/a/main.roc", "examples/a/.build/x"].map(Release.is_nested) == [True, False, False, False]

@@ -1,3 +1,6 @@
+/* The component kit loads first, so Tailwind's classes win over its own. */
+@import "../examples/component-kit/kit/kit.css";
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;

@@ -3,8 +3,8 @@ import Proc
 import SpecSuite
 
 ## The release's `signals.roc` tool: its package, staged from `cli/` with
-## the runtime files, the scaffold (the documentation's counter) and a
-## generated `Bundle.roc` naming the release, then bundled; and
+## the runtime files, the scaffold (the documentation's counter), the
+## component kit and a generated `Bundle.roc` naming the release, then bundled; and
 ## `signals.roc`, the app an author downloads to run it.
 ToolRelease := [].{
 
@@ -15,6 +15,9 @@ ToolRelease := [].{
 
 	## The documentation's counter, which the tool's `init` writes.
 	scaffold_dir = "www/samples/counter"
+
+	## The component kit, whose files the tool's `add` writes to `kit/`.
+	kit_dir = "examples/component-kit/kit"
 
 	## The targets a platform bundle builds a native spec runner for: every
 	## target but `wasm32` with link inputs under `targets/`, once each, in
@@ -36,7 +39,7 @@ ToolRelease := [].{
 	## What a release tells the tool: its version and the URL its assets
 	## are downloaded from, its platform bundle's URL and files, and the
 	## nightly it was built with.
-	Release : { version : Str, download_url : Str, platform_url : Str, bundle_files : List(Str), nightly : Str }
+	Release : { version : Str, download_url : Str, platform_url : Str, ui_url : Str, bundle_files : List(Str), nightly : Str }
 
 	## Build the `signals.roc` tool into `out`: stage `cli/` with the
 	## runtime files, the scaffold and a `Bundle.roc` naming the release;
@@ -67,14 +70,22 @@ ToolRelease := [].{
 			Path.create_all!(Path.utf8(Str.join_with(target.split_on("/").drop_last(1), "/")))?
 			Path.copy!(Path.utf8("${ToolRelease.scaffold_dir}/${file}"), Path.utf8(target))?
 		}
+		kit = ToolRelease.files_of!(ToolRelease.kit_dir)?
+		Path.create_all!(Path.utf8("${stage}/kit"))?
+		for file in kit {
+			Path.copy!(Path.utf8("${ToolRelease.kit_dir}/${file}"), Path.utf8("${stage}/kit/${file}"))?
+		}
 		bundle_source = ToolRelease.bundle_module({
 			version: release.version,
 			platform_url: release.platform_url,
+			ui_url: release.ui_url,
 			nightly: release.nightly,
 			spec_targets: ToolRelease.spec_targets(release.bundle_files),
 			runtime_dir: "",
 			scaffold_dir: "templates/",
 			scaffold,
+			kit_dir: "kit/",
+			kit,
 		})
 		Path.write_utf8!(Path.utf8("${stage}/Bundle.roc"), bundle_source)?
 		# `main.roc`, the package's root, goes first.
@@ -83,6 +94,7 @@ ToolRelease := [].{
 			.concat(["Bundle.roc"])
 			.concat(SpecSuite.runtime_files)
 			.concat(scaffold.map(|f| "templates/${f}"))
+			.concat(kit.map(|f| "kit/${f}"))
 		packed = "${stage}-bundle"
 		SpecSuite.fresh_dir!(packed)?
 		Proc.run!({ program: o.compiler, args: ["bundle"].concat(files).concat(["--output-dir", packed]), cwd: stage })?
@@ -99,9 +111,13 @@ ToolRelease := [].{
 
 	## The scaffold's files, relative to `scaffold_dir`, sorted.
 	scaffold_files! : () => Try(List(Str), _)
-	scaffold_files! = || {
-		prefix = "${ToolRelease.scaffold_dir}/"
-		found = SpecSuite.files_under!(ToolRelease.scaffold_dir, "")?
+	scaffold_files! = || ToolRelease.files_of!(ToolRelease.scaffold_dir)
+
+	## Every file under `dir`, relative to it, sorted.
+	files_of! : Str => Try(List(Str), _)
+	files_of! = |dir| {
+		prefix = "${dir}/"
+		found = SpecSuite.files_under!(dir, "")?
 		Ok(found.map(|f| f.drop_prefix(prefix)).sort_with(|a, b| SpecSuite.compare_str(a, b)))
 	}
 
@@ -116,21 +132,24 @@ ToolRelease := [].{
 	## What the tool's `Bundle.roc` names: the release, its platform and
 	## compiler, and where the runtime files and the scaffold are, relative
 	## to the module.
-	ToolBundle : { version : Str, platform_url : Str, nightly : Str, spec_targets : List(Str), runtime_dir : Str, scaffold_dir : Str, scaffold : List(Str) }
+	ToolBundle : { version : Str, platform_url : Str, ui_url : Str, nightly : Str, spec_targets : List(Str), runtime_dir : Str, scaffold_dir : Str, scaffold : List(Str), kit_dir : Str, kit : List(Str) }
 
 	## The development copy of the tool's `Bundle.roc`, checked in as
 	## `cli/Bundle.roc`: it reads the runtime and the scaffold from the
 	## checkout.
-	development_module : { scaffold : List(Str), bundle_files : List(Str) } -> Str
-	development_module = |{ scaffold, bundle_files }|
+	development_module : { scaffold : List(Str), kit : List(Str), bundle_files : List(Str) } -> Str
+	development_module = |{ scaffold, kit, bundle_files }|
 		ToolRelease.bundle_module({
 			version: "development",
 			platform_url: "../platform/main.roc",
+			ui_url: "../ui/main.roc",
 			nightly: "development",
 			spec_targets: ToolRelease.spec_targets(bundle_files),
 			runtime_dir: "../platform/",
 			scaffold_dir: "../${ToolRelease.scaffold_dir}/",
 			scaffold,
+			kit_dir: "../${ToolRelease.kit_dir}/",
+			kit,
 		})
 
 	## The tool's `Bundle.roc`, exactly as `roc fmt` writes it.
@@ -139,8 +158,10 @@ ToolRelease := [].{
 		import_lines = SpecSuite.runtime_files
 			.map(|f| "import \"${b.runtime_dir}${f}\" as ${ToolRelease.alias(f)} : Str")
 			.concat(b.scaffold.map(|f| "import \"${b.scaffold_dir}${f}\" as scaffold_${ToolRelease.alias(f)} : Str"))
+			.concat(b.kit.map(|f| "import \"${b.kit_dir}${f}\" as kit_${ToolRelease.alias(f)} : Str"))
 		runtime = SpecSuite.runtime_files.map(|f| "\t\t{ path: \"${f}\", text: ${ToolRelease.alias(f)} },")
 		scaffold = b.scaffold.map(|f| "\t\t{ path: \"${f}\", text: scaffold_${ToolRelease.alias(f)} },")
+		kit = b.kit.map(|f| "\t\t{ path: \"kit/${f}\", text: kit_${ToolRelease.alias(f)} },")
 		target_list = Str.join_with(b.spec_targets.map(|t| "\"${t}\""), ", ")
 		header =
 			\\# Generated by scripts/src/ToolRelease.roc: for each release, bundled beside
@@ -150,7 +171,7 @@ ToolRelease := [].{
 		body =
 			\\## What this copy of the tool ships with: the release it belongs to, that
 			\\## release's platform and compiler, the runtime it serves beside an app, and
-			\\## the files `init` writes.
+			\\## the files `init` and `add` write.
 			\\Bundle := [].{
 			\\
 			\\	## A file the tool writes or serves, by its path relative to the app.
@@ -161,6 +182,9 @@ ToolRelease := [].{
 			\\
 			\\	## The release's platform bundle, which `init` names in `main.roc`.
 			\\	platform_url = "${b.platform_url}"
+			\\
+			\\	## The release's `ui` package, which some kit components need.
+			\\	ui_url = "${b.ui_url}"
 			\\
 			\\	## The Roc nightly the release was built and tested with.
 			\\	nightly = "${b.nightly}"
@@ -178,7 +202,13 @@ ToolRelease := [].{
 			\\	## Started page.
 			\\	scaffold : List(File)
 			\\	scaffold = [
-		Str.join_with([header].concat(import_lines).concat(["", body]).concat(runtime).concat([middle]).concat(scaffold).concat(["\t]", "}", ""]), "\n")
+		kit_head =
+			\\	]
+			\\
+			\\	## The component kit, whose files `add` writes.
+			\\	kit : List(File)
+			\\	kit = [
+		Str.join_with([header].concat(import_lines).concat(["", body]).concat(runtime).concat([middle]).concat(scaffold).concat([kit_head]).concat(kit).concat(["\t]", "}", ""]), "\n")
 	}
 
 	## A Roc name for a file: its path in lower case, with `_` for anything
@@ -195,12 +225,13 @@ ToolRelease := [].{
 		\\# roc-signals app. Keep it beside the app's main.roc and run it with Roc:
 		\\#
 		\\#     roc signals.roc init my-app    create an app in my-app/
+		\\#     roc signals.roc add button     copy a component into it
 		\\#     roc signals.roc serve          serve it, reloading the page on a change
 		\\#     roc signals.roc build          build it for deployment, into dist/
 		\\#     roc signals.roc test           run its specs
 		\\#
 		\\# To move to another release, download that release's signals.roc over
-		\\# this one and change the platform in main.roc to match.
+		\\# this one and change the platform, and ui if it is named, in main.roc to match.
 		\\app [main!] {
 		\\	cli: platform "${basic_cli}",
 		\\	signals: "${package_url}",

@@ -127,3 +127,8 @@ A view that is generic over its context is compiled once for each kind of
 context it is drawn in. That is what lets one view read the store and be drawn
 in a row with no ceremony. Its price is code size: a large view drawn under
 several kinds of context is in the module once for each.
+
+## Ready-made components
+
+The [Component Kit](@/docs/component-kit.md) has buttons, fields, tabs, dialogs
+and more, which you copy into your app and change there.
