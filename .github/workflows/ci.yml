@@ -11,8 +11,7 @@ name: CI
 # CI never runs a fuzz campaign: campaigns are a
 # contributor's `blueprint run fuzz`. The macOS and Windows jobs run apps'
 # specs with the spec runner `roc build` makes there, as an app author on
-# that system does. A push to main also deploys that build to GitHub Pages,
-# so the published site always matches main.
+# that system does. The site is built as a check and is not published.
 
 on:
   workflow_dispatch:
@@ -376,29 +375,3 @@ jobs:
       - uses: ./.github/actions/setup-roc
       - run: blueprint run site
         shell: bash .github/retry-roc-downloads.sh {0}
-      - if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-        uses: actions/upload-pages-artifact@184611a949513b20f61dfa428290541c8711cfdf # v5.0.1
-        with:
-          path: dist
-
-  # Publishes the site the Site job built. Only main deploys: the
-  # github-pages environment admits no other branch. The deploy waits for
-  # Check and Fuzz smoke, so a main that fails its gate is never published.
-  deploy-site:
-    name: Deploy site
-    needs: [check, fuzz, site]
-    if: github.event_name == 'push' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-24.04
-    timeout-minutes: 10
-    permissions:
-      pages: write
-      id-token: write
-    concurrency:
-      group: github-pages
-      cancel-in-progress: false
-    environment:
-      name: github-pages
-      url: ${{ steps.deployment.outputs.page_url }}
-    steps:
-      - id: deployment
-        uses: actions/deploy-pages@368f82528645a54fb793d4d04e342629a3f51346 # v5.0.1

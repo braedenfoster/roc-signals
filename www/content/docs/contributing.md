@@ -9,7 +9,7 @@ template = "page.html"
 
 This page is for people changing the platform, its tests, the examples or this
 website. The architecture and its rules are in
-[design.md](https://github.com/lukewilliamboswell/roc-signals/blob/main/design.md);
+[design.md](https://github.com/braedenfoster/roc-signals/blob/main/design.md);
 repository-wide review guidelines are in `AGENTS.md`, and Roc conventions in the
 [Roc Style
 Guide](https://gist.github.com/lukewilliamboswell/241a4e8adb7c89c7e0e02f1d303a8fa1).
@@ -168,10 +168,12 @@ link onboarding downloads to a matching candidate `signals.roc`. That tool must
 name the candidate's platform and tool bundles at reachable URLs; changing the
 website link alone does not make an older release compatible. The override is
 written to `.build/site-config.toml`, leaving `www/config.toml` unchanged.
-Without an override, onboarding links download the latest published release.
+Without an override, onboarding links download the release that
+`www/templates/shortcodes/signals_tool_url.md` names.
 
-The published website is main: every push to main that passes CI's Check and
-Fuzz smoke jobs deploys CI's `blueprint run site` build to GitHub Pages.
+This fork publishes no website. CI's Site job runs `blueprint run site` as a
+check, and the README and `signals.roc` link to the Markdown under
+`www/content/docs/`.
 
 Builds go to `.build/`; set `ROC_SIGNALS_BUILD_DIR` to use another directory,
 for example to run two tasks at once.
@@ -193,8 +195,9 @@ class position and remains the app's.
 
 ## What `check` runs
 
-The API comparison discovers the latest published platform through GitHub's
-release API. CI supplies its read-only token as `GH_TOKEN`; local runs can
+The API comparison discovers upstream's latest published platform through
+GitHub's release API. GitHub's latest release is never a prerelease, so the
+baseline can move to this fork once it publishes a full release. CI supplies its read-only token as `GH_TOKEN`; local runs can
 also set `GH_TOKEN` when the anonymous API quota is exhausted. HTTP errors
 fail with their status and a bounded response excerpt. Discovery and baseline
 extraction failures fail the gate; the current source never replaces the
@@ -1450,8 +1453,7 @@ Each pull request is tested with the release that apps are built with. CI's
 `.github/actions/setup-roc` reads it from `Blueprint.roc`, checks the archive
 against the SHA-256 that the release publishes, and installs it as `roc`; locally,
 install the same release as `roc`. No Roc file outside `scripts/` names a compiler,
-and `check` fails if one does. The release workflow still builds with the latest
-nightly and checks what it built with `roc-stable`.
+and `check` fails if one does. The release workflow builds with the same release.
 
 To move the release, in one pull request:
 
@@ -1626,9 +1628,12 @@ The workflow builds the assets with `blueprint run release` and creates a draft 
 - `roc-signals-examples-<version>.zip`, each example's `main.roc` naming that
   bundle with its modules and specs, and the compatibility suite;
 - `roc-signals-docs-<version>.zip`, the API docs;
-- notes stating both compilers (the `roc` nightly that built and tested it,
-  and `roc-stable`), to which the maintainer adds the narrative on GitHub
+- notes stating both compilers (the `roc` that built and tested it, and
+  `roc-stable`), to which the maintainer adds the narrative on GitHub
   before publishing.
+
+The README and `www/templates/shortcodes/signals_tool_url.md` name the version
+that new apps start from. Change both in the commit that is released.
 
 Before the draft is created, a second job checks the same assets with
 `roc-stable`, the numbered Roc release, alone:
@@ -1636,9 +1641,7 @@ Before the draft is created, a second job checks the same assets with
 checks, builds and mounts every app of the examples archive exactly as its
 `spec.json` names it, against the candidate platform and engine bundles
 served from loopback in place of their release URLs, and runs the engine
-package contract on them. The draft is created only when both jobs pass, so
-a release works with the nightly that built it and with the latest numbered
-Roc release that `roc-stable` names. `check` runs the same check on its
+package contract on them. The draft is created only when both jobs pass. `check` runs the same check on its
 release dry run, so a pull request meets it first. Run the task on a local
 `blueprint run release` output to check it before dispatching.
 

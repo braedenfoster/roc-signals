@@ -13,8 +13,7 @@
 // ROC fetch them from it, as a first user's compiler would fetch them.
 //
 // The release workflow runs it with `roc-stable`, the numbered Roc release
-// Blueprint.roc pins, so a release is known to work on both the nightly that
-// built it and that release (`blueprint run release-candidate -- DIR`).
+// Blueprint.roc pins (`blueprint run release-candidate -- DIR`).
 import assert from "node:assert/strict";
 import { spawn } from "node:child_process";
 import { mkdtemp, readdir, readFile, rm } from "node:fs/promises";
