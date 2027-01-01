@@ -1,0 +1,15 @@
+(test "Slab — the tools add lines to the note, and the button clears it"
+  (steps
+    (click (role tab :name "Note"))
+    (fill (label "Note text") "Cut")
+    (click (role button :name "Rule"))
+    (expect-value (label "Note text") "Cut\n----")
+    (focus (role button :name "Rule"))
+    (press "ArrowLeft")
+    (expect-focused (role button :name "Sketch"))
+    (click (role button :name "Sketch"))
+    (expect-value (label "Note text") "Cut\n----")
+    (click (role button :name "Clear the note"))
+    (expect-value (label "Note text") "")
+  )
+)
