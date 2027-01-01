@@ -21,5 +21,5 @@ Share := [].{
 	# endregion declaration
 
 	view : {} -> Engine.Elem(ctx)
-	view = |_| CallView.view({ label: "Share", test_id: "share-result", port: Share.ports.share, argument: Engine.const({ title: "Roc Signals", text: "A pure engine and a browser host.", url: "https://lukewilliamboswell.github.io/roc-signals/" }), show: Str.inspect })
+	view = |_| CallView.view({ label: "Share", test_id: "share-result", port: Share.ports.share, argument: Engine.const({ title: "Roc Signals", text: "A pure engine and a browser host.", url: "https://github.com/braedenfoster/roc-signals" }), show: Str.inspect })
 }

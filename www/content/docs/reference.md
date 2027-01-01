@@ -597,7 +597,7 @@ Both reuse the existing counters.
 Clipboard and failed storage writes have typed results; paste
 text has its own payload kind. HTTP carries cache, credentials and an optional
 progress interval; transfer reports use tag 26 and counter 47. The full wire protocol is Appendix B of
-[design.md](https://github.com/lukewilliamboswell/roc-signals/blob/main/design.md).
+[design.md](https://github.com/braedenfoster/roc-signals/blob/main/design.md).
 
 ### Debug observations on faults
 

@@ -105,7 +105,7 @@ Signals :: [].{
 		\\  roc signals.roc test              Run the app's specs, specs/*.scm.
 		\\
 		\\This is roc-signals ${Bundle.version}, tested with Roc ${Bundle.nightly}.
-		\\Documentation: https://lukewilliamboswell.github.io/roc-signals/docs/getting-started/
+		\\Documentation: https://github.com/braedenfoster/roc-signals/blob/main/www/content/docs/getting-started.md
 
 	## Describe one command before inspecting an app, writing files or starting
 	## a build or server. Only exact help forms for known commands reach here.
@@ -162,7 +162,7 @@ Signals :: [].{
 			_ => return Signals.usage
 		}
 		docs = if (command == "test") "testing" else if (command == "add") "component-kit" else "getting-started"
-		"${description}\n\nThis is roc-signals ${Bundle.version}, tested with Roc ${Bundle.nightly}.\nDocumentation: https://lukewilliamboswell.github.io/roc-signals/docs/${docs}/"
+		"${description}\n\nThis is roc-signals ${Bundle.version}, tested with Roc ${Bundle.nightly}.\nDocumentation: https://github.com/braedenfoster/roc-signals/blob/main/www/content/docs/${docs}.md"
 	}
 
 	## The words for a spec run that is not accounted for, one sentence for
@@ -184,11 +184,11 @@ Signals :: [].{
 			UnknownCommand(command) => { code: 2, text: "There is no command \"${command}\". The commands are init, add, serve, build and test; `roc signals.roc help` describes them." }
 			UnexpectedArguments({ command, extra }) => { code: 2, text: "${command} does not take ${Str.join_with(extra.map(|a| "\"${a}\""), " ")}. ${Signals.synopsis(command)}" }
 			BadPort(value) => { code: 2, text: "--port takes a port number from 1 to 65535, and \"${value}\" is not one." }
-			RocMissing => { code: 1, text: "The Roc compiler is not on your PATH as `roc`, so the app cannot be built. Install Roc ${Bundle.nightly}, the nightly roc-signals ${Bundle.version} was tested with, from https://github.com/roc-lang/nightlies/releases, and put it on your PATH as `roc`." }
+			RocMissing => { code: 1, text: "The Roc compiler is not on your PATH as `roc`, so the app cannot be built. Install Roc ${Bundle.nightly}, the version roc-signals ${Bundle.version} was tested with, from https://github.com/roc-lang/roc/releases, and put it on your PATH as `roc`." }
 			NoDevRoc => { code: 1, text: "--store-reload needs dev.roc in the app directory. Use StoreReload.program_derived with an effect-free Store app." }
 			NoMainRoc => { code: 1, text: "There is no main.roc here, so there is no app to work on. Run this from your app's directory, or create an app with `roc signals.roc init my-app`." }
-			NoIndexHtml => { code: 1, text: "There is no index.html here, and the app needs a page to mount it. `roc signals.roc init` writes one; Getting Started shows what it holds: https://lukewilliamboswell.github.io/roc-signals/docs/getting-started/" }
-			NoSpecs => { code: 1, text: "There are no specs to run: specs/ holds no .scm files. `roc signals.roc init` writes specs/counter.scm as an example, and Testing describes the language: https://lukewilliamboswell.github.io/roc-signals/docs/testing/" }
+			NoIndexHtml => { code: 1, text: "There is no index.html here, and the app needs a page to mount it. `roc signals.roc init` writes one; Getting Started shows what it holds: https://github.com/braedenfoster/roc-signals/blob/main/www/content/docs/getting-started.md" }
+			NoSpecs => { code: 1, text: "There are no specs to run: specs/ holds no .scm files. `roc signals.roc init` writes specs/counter.scm as an example, and Testing describes the language: https://github.com/braedenfoster/roc-signals/blob/main/www/content/docs/testing.md" }
 			SpecsUnsupported(target) => { code: 1, text: "This machine runs ${Specs.system_name(target)}, and roc-signals ${Bundle.version} builds the native spec runner only for ${Str.join_with(Bundle.spec_targets.map(Specs.system_name), ", ")}, so `test` cannot run the specs here. Run them on one of those systems, for example in CI." }
 			SpecsFailed => { code: 1, text: "" }
 			RunnerFailed({ cause, detail }) => { code: 1, text: Signals.runner_failed(cause, detail) }
@@ -261,7 +261,7 @@ expect {
 	["init", "add", "serve", "build", "test"].all(
 		|command| {
 			text = Signals.command_usage(command)
-			text.contains("Usage: roc signals.roc ${command}") and text.contains("roc-signals ${Bundle.version}") and text.contains("tested with Roc ${Bundle.nightly}") and text.contains("Documentation: https://lukewilliamboswell.github.io/roc-signals/docs/")
+			text.contains("Usage: roc signals.roc ${command}") and text.contains("roc-signals ${Bundle.version}") and text.contains("tested with Roc ${Bundle.nightly}") and text.contains("Documentation: https://github.com/braedenfoster/roc-signals/blob/main/www/content/docs/")
 		},
 	)
 }

@@ -20,9 +20,24 @@ Decisions are tested as functions with `expect`. Behaviour is specified in
 `.scm` specs that run natively in milliseconds and replay in headless
 Chrome.
 
-[Documentation](https://lukewilliamboswell.github.io/roc-signals/docs/guide/) ·
-[Examples](https://lukewilliamboswell.github.io/roc-signals/examples/) ·
+[Documentation](www/content/docs/guide.md) ·
+[Examples](examples/) ·
 [Design](design.md)
+
+## This fork
+
+This repository is a fork of
+[lukewilliamboswell/roc-signals](https://github.com/lukewilliamboswell/roc-signals)
+with its own releases. It keeps its changes on top of upstream's `main`:
+
+- `Html` elements take one props record and their children.
+- `ui/` is a package of unstyled primitives: tabs, radio groups and menus with
+  their keys, focus and ARIA states.
+- `signals.roc add` copies components of the
+  [component kit](www/content/docs/component-kit.md) into an app.
+- `signals.roc serve --store-reload` keeps the store across a reload.
+
+[Slab](examples/slab) is a component library built on `ui/`.
 
 ## Roc Signals and Joy
 
@@ -51,7 +66,22 @@ that runs once, and state divided so that every write says what it touched.
 It also brings tables of rows edited by key, worker tasks for slow work, and
 specs that run natively against the same engine and replay in Chrome.
 
-## Try it
+## Start an app
+
+Install [Roc 0.1.0](https://github.com/roc-lang/roc/releases/tag/0.1.0) as
+`roc`, then:
+
+```sh
+curl -fLO https://github.com/braedenfoster/roc-signals/releases/download/0.13.0-rc1/signals.roc
+roc signals.roc init counter
+cd counter
+roc signals.roc serve
+```
+
+The [releases](https://github.com/braedenfoster/roc-signals/releases) name the
+platform and `ui` package URLs of each version.
+
+## Work on this repository
 
 Install Roc 0.1.0 as `roc` and
 [Blueprint](https://github.com/lukewilliamboswell/roc-blueprint), which
@@ -63,7 +93,7 @@ blueprint run site -- --base-url http://127.0.0.1:8000/roc-signals
 blueprint run serve                            # the docs and every example at http://127.0.0.1:8000/roc-signals/
 ```
 
-[Getting Started](https://lukewilliamboswell.github.io/roc-signals/docs/getting-started/)
+[Getting Started](www/content/docs/getting-started.md)
 walks through writing, testing and running a first app.
 
 ## Repository
@@ -79,7 +109,7 @@ walks through writing, testing and running a first app.
 | `scripts/` | The Roc scripts behind the Blueprint tasks |
 
 `blueprint run check` is the pull-request gate. See
-[Contributing](https://lukewilliamboswell.github.io/roc-signals/docs/contributing/).
+[Contributing](www/content/docs/contributing.md).
 
 ## License
 

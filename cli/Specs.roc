@@ -213,7 +213,7 @@ Specs :: [].{
 				.concat(if (failed > 0) ["${failed.to_str()} failed"] else [])
 				.concat(if (unreadable > 0) ["${unreadable.to_str()} could not be run"] else [])
 				.concat(if (passed > 0) ["${passed.to_str()} passed"] else [])
-			"Of ${total.to_str()} specs, ${Str.join_with(parts, ", ")}. Each failure names its file, line and step. The spec language is described at https://lukewilliamboswell.github.io/roc-signals/docs/testing/"
+			"Of ${total.to_str()} specs, ${Str.join_with(parts, ", ")}. Each failure names its file, line and step. The spec language is described at https://github.com/braedenfoster/roc-signals/blob/main/www/content/docs/testing.md"
 		}
 	}
 }
