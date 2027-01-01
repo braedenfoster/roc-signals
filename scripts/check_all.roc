@@ -112,7 +112,7 @@ main! = |raw_args| {
 		$run,
 		"formatting",
 		|| {
-			sources = check!({ program: o.compiler, args: ["fmt", "--check", "engine", "platform", "examples", "tests/apps", "tests/fixtures", "fuzz", "www/samples", "cli", "benchmarks/js-framework-benchmark/roc-signals-keyed/app"], cwd: "." }, "roc fmt --check")?
+			sources = check!({ program: o.compiler, args: ["fmt", "--check", "engine", "platform", "ui", "examples", "tests/apps", "tests/fixtures", "fuzz", "www/samples", "cli", "benchmarks/js-framework-benchmark/roc-signals-keyed/app"], cwd: "." }, "roc fmt --check")?
 			scripts = check!({ program: o.tooling, args: ["fmt", "--check", "scripts"], cwd: "." }, "roc-stable fmt --check scripts")?
 			Ok(sources.concat(scripts))
 		},
@@ -143,7 +143,8 @@ main! = |raw_args| {
 			shipped = check!({ program: o.compiler, args: ["test"].concat(cache).append("platform/main.roc"), cwd: "." }, "roc test platform/main.roc")?
 			engine = check!({ program: o.compiler, args: ["test"].concat(cache).append("engine/main-fuzz.roc"), cwd: "." }, "roc test engine/main-fuzz.roc")?
 			tool = check!({ program: o.compiler, args: ["test"].concat(cache).append("cli/main.roc"), cwd: "." }, "roc test cli/main.roc")?
-			Ok(shipped.concat(engine).concat(tool))
+			ui = check!({ program: o.compiler, args: ["test"].concat(cache).append("ui/main.roc"), cwd: "." }, "roc test ui/main.roc")?
+			Ok(shipped.concat(engine).concat(tool).concat(ui))
 		},
 	)?
 	$run = stage!(plan, $run, "app expects", || Checks.app_expects!(o))?
@@ -439,7 +440,7 @@ script_pins! = || {
 	if Path.exists!(Path.utf8(".roc-version"))? {
 		$out = $out.append(".roc-version pins a compiler; only scripts/ may")
 	}
-	for dir in ["platform", "examples", "tests", "fuzz", "www/samples", "cli", "benchmarks/js-framework-benchmark/roc-signals-keyed/app"] {
+	for dir in ["platform", "ui", "examples", "tests", "fuzz", "www/samples", "cli", "benchmarks/js-framework-benchmark/roc-signals-keyed/app"] {
 		for f in SpecSuite.files_under!(dir, ".roc")? {
 			header = Path.read_utf8!(Path.utf8(f))?.split_on("\n").take_first(6)
 			if header.any(|l| l.trim().starts_with("roc: \"")) {
