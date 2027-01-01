@@ -1,0 +1,15 @@
+(test "Slab — arrow keys open pages, and reach a disabled page without opening it"
+  (steps
+    (focus (role tab :name "Plan"))
+    (press "ArrowDown")
+    (expect-focused (role tab :name "Locked"))
+    (expect-attr (role tab :name "Plan") "aria-selected" "true")
+    (press "ArrowDown")
+    (expect-focused (role tab :name "Note"))
+    (expect-attr (role tab :name "Note") "aria-selected" "true")
+    (expect-visible (label "Note text"))
+    (press "Home")
+    (expect-focused (role tab :name "Plan"))
+    (expect-visible (role radio :name "Team, $12 for each person"))
+  )
+)

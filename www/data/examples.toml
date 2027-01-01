@@ -83,6 +83,17 @@ features = ["Components", "Forms", "Dialogs", "Keyed lists", "Keyboard input"]
 what_to_try = "Move between the tabs with the arrow keys, clear the email address, choose the dark theme, then open the delete dialog and press Escape."
 
 [[examples]]
+slug = "slab"
+title = "Slab"
+description = "A second component library on the same unstyled primitives as the Component Kit, with its own look and markup: numbered pages, radio cards, a toolbar and a drawer of actions."
+source = "examples/slab/main.roc"
+specs = "examples/slab/specs"
+public = true
+section = "basics"
+features = ["Components", "Forms", "Keyboard input"]
+what_to_try = "Move through the pages and the plans with the arrow keys, then open the orders and type the first letter of one."
+
+[[examples]]
 slug = "kanban-board"
 title = "Kanban Board"
 description = "Drag cards between four columns or reorder them within a column. The board uses one table of cards, a view for each column, and counts derived once for each write."
